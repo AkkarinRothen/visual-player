@@ -8,6 +8,20 @@ export interface TacticalGridConfig {
   opacity: number;
 }
 
+export type AoeShape = 'sphere' | 'cone' | 'cube' | 'line';
+
+export interface AoeTemplate {
+  id: string;
+  shape: AoeShape;
+  label?: string;
+  originX: number; // 0-100%
+  originY: number; // 0-100%
+  radiusFeet: number; // 1 cell = 5 ft
+  angleDeg: number; // 0-360 deg (cone, line, cube rotation)
+  color: string;
+  opacity?: number;
+}
+
 export type CombatCondition =
   | 'poisoned'
   | 'stunned'

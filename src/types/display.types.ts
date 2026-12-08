@@ -1,5 +1,5 @@
-import type { CombatState, TacticalGridConfig } from './combat.types';
-import type { DuckingProfile, LightingFilter, LightningConfig, SceneSituation, WeatherType } from './atmosphere.types';
+import type { AoeTemplate, CombatState, TacticalGridConfig } from './combat.types';
+import type { AmbientLayerState, DuckingProfile, LightingFilter, LightningConfig, SceneSituation, WeatherType } from './atmosphere.types';
 import type { CharacterOnScreen, ElementTransitionDirective } from './character.types';
 import type { BackgroundType, HandoutState, SceneInteraction, SceneLight, SceneOcclusionRegion, SceneProp, SceneVideoConfig, SceneZoneEmitter, StageWaypoint, VideoPlaybackState } from './scene.types';
 import type { CampaignRecap, CinematicDialogue } from './cinematic.types';
@@ -71,4 +71,6 @@ export interface DisplayState {
   videoConfig?: SceneVideoConfig;
   videoPlayback?: VideoPlaybackState | null;
   tacticalGrid?: TacticalGridConfig;
+  aoeTemplates?: AoeTemplate[];
+  ambientLayer?: AmbientLayerState;
 }

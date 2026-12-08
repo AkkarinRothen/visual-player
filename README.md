@@ -18,10 +18,11 @@ Herramienta interactiva y audiovisual para partidas de rol en vivo (Master & Tab
 
 ## 🛠️ Tecnologías
 
-- **Frontend**: React, TypeScript, Vite, Canvas API, Lucide Icons.
-- **Red & Sincronización**: WebRTC, PeerJS, STUN/TURN, Serverless Ephemeral Credentials.
-- **Persistencia**: Dexie.js (IndexedDB).
-- **Testing**: Vitest (29 tests de integración y contrato).
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, Zustand, Radix UI, Canvas API, Lucide Icons.
+- **Móvil & Nativo**: Capacitor 8 (Android), Nearby Connections local offline, PWA.
+- **Red & Sincronización**: WebRTC, PeerJS, STUN/TURN, Serverless Ephemeral Credentials (con soporte opcional Vercel KV / Upstash).
+- **Persistencia**: Dexie.js (IndexedDB v10).
+- **Testing & Calidad**: Vitest (116 suites / 631 tests automatizados) + Oxlint + GitHub Actions CI.
 
 ## 📦 Instalación y Desarrollo Local
 

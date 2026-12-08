@@ -2,6 +2,17 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-07 — MAN-156: Sprint 4 de Producto (Plantillas Tácticas AoE en Vivo y Audio Multicapa Procedural Offline)
+
+- **Walkthrough y entorno:** revisión de código, comprobación de lint (`npm run lint` con **0 errores** y 93 advertencias preexistentes en 464 archivos), tests unitarios en Vitest (**116 suites / 631 pruebas aprobadas** con `--maxWorkers=4`, incluyendo las nuevas suites `aoeTemplates.test.tsx` y `multilayerAudio.test.tsx`) y compilación de producción (`npm run build`: `tsc -b` código 0 y `vite build` en 3.00 s). No se realizó comprobación visual en Android físico, prueba de audio real en altavoces ni recorrido con mesa conectada por WebRTC real; la proyección visual real de plantillas AoE y la mezcla auditiva en vivo quedan pendientes de comprobación en dispositivo físico.
+- **Funciones y componentes afectados:**
+  1. `src/types/combat.types.ts`, `src/types/display.types.ts`, `src/domain/display/aoeGeometry.ts`, `src/components/display/AoeTemplatesLayer.tsx`, `src/components/display/StageViewport.tsx`, `src/components/master/modularControl/live/StageAoeMenu.tsx`, `LiveStageSection.tsx` y `LiveModularControlPanel.tsx`: nuevas **Plantillas de área de efecto (AoE)** proyectadas en el escenario 16:9 (esfera, cono 53°, cubo y línea escalados a `1 celda = 5 ft`) con presets de 1 toque (**Bola de Fuego 20 ft**, **Cono de Frío 30 ft**, **Telaraña 20 ft**, **Relámpago 60 ft**), desplazamiento con flechas, rotación `+45°` y botón **Limpiar AoE**.
+  2. `src/types/atmosphere.types.ts`, `src/services/soundEngine.ts`, `src/components/display/PlayerDisplay.tsx`, `ModularAudioCard.tsx`, `ModularCardsView.tsx` y `LiveModularControlPanel.tsx`: nueva **Capa ambiental** procedural 100% offline (**Off**, **Lluvia**, **Viento**, **Hoguera**, **Taberna**, **Mazmorra**) con volumen independiente que se mezcla en paralelo con la música principal y se silencia junto con el audio general ante Mute Total (`stopAmbient`).
+  3. `docs/manual/README.md` y `README.md`: actualización del manual de uso incorporando **Plantillas de área de efecto (AoE)** y **Capa ambiental** en el Panel Modular, y actualización de `README.md` con el stack actual y conteo real de pruebas.
+- **Manual:** actualizado `docs/manual/README.md` (sección Panel de Control Modular e Inspector).
+- **Evidencia técnica:** `npm run lint` código 0 (0 errores), `npx vitest run --maxWorkers=4` 631/631 aprobados (116 suites), `npm run build` código 0 (3.00 s).
+- **Resultado:** Sprint 4 (Plantillas AoE + Audio Multicapa) completado.
+
 ## 2026-12-07 — MAN-155: Sprint 3 de Pulido UX y Seguridad Serverless (GlobalConfirmDialog Radix y Endurecimiento de /api/session-token + KV Distribuido)
 
 - **Walkthrough y entorno:** revisión de código, comprobación de lint (`npm run lint` con **0 errores** y 93 advertencias preexistentes en 459 archivos), tests unitarios en Vitest (**114 suites / 625 pruebas aprobadas** con `--maxWorkers=4`, incluyendo las nuevas suites `GlobalConfirmDialog.test.tsx` y `sessionTokenSecurity.test.ts`) y compilación de producción (`npm run build`: `tsc -b` código 0 y `vite build` en 2.03 s). No se realizó comprobación visual en Android físico ni recorrido con mesa conectada por WebRTC real ni prueba contra un despliegue Vercel con KV/Upstash activo; la experiencia visual real del nuevo diálogo en pantalla completa de TV/Android y la persistencia multi-instancia en producción quedan pendientes de comprobación en entorno real.

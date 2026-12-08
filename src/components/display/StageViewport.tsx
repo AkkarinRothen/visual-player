@@ -7,6 +7,7 @@ import { SceneLightsLayer } from './SceneLightsLayer';
 import { ZoneEmittersLayer } from './ZoneEmittersLayer';
 import { CinematicDialogueLayer } from './CinematicDialogueLayer';
 import { InitiativeRibbon } from './InitiativeRibbon';
+import { AoeTemplatesLayer } from './AoeTemplatesLayer';
 import { computeDialogueGeometry } from '../../domain/display/dialogueGeometry';
 
 export interface StageViewportProps {
@@ -261,6 +262,14 @@ export const StageViewport: React.FC<StageViewportProps> = ({
           emitters={state.emitters}
           characters={state.characters}
           props={state.props || []}
+        />
+      )}
+
+      {/* Tactical AoE Templates Layer */}
+      {state.aoeTemplates && state.aoeTemplates.length > 0 && (
+        <AoeTemplatesLayer
+          templates={state.aoeTemplates}
+          tacticalGrid={state.tacticalGrid}
         />
       )}
 

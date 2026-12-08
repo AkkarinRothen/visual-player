@@ -1,9 +1,10 @@
 import React from 'react';
 import { Grid, Maximize2 } from 'lucide-react';
-import type { DisplayState } from '../../../../types';
+import type { AoeTemplate, DisplayState } from '../../../../types';
 import { StageViewport } from '../../../display/StageViewport';
 import { StageTouchOverlay } from '../StageTouchOverlay';
 import { StageFormationActionsMenu } from './StageFormationActionsMenu';
+import { StageAoeMenu } from './StageAoeMenu';
 
 interface LiveStageSectionProps {
   liveState: DisplayState;
@@ -23,6 +24,7 @@ interface LiveStageSectionProps {
   onSnapAllToGrid?: () => void;
   onDistributeHorizontally?: () => void;
   onFitScaleToGrid?: () => void;
+  onChangeAoeTemplates?: (templates: AoeTemplate[], description: string) => void;
 }
 
 export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
@@ -43,6 +45,7 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
   onSnapAllToGrid,
   onDistributeHorizontally,
   onFitScaleToGrid,
+  onChangeAoeTemplates,
 }) => {
   return (
     <section className="modular-stage-wrapper" aria-label="Escenario en vivo 16:9">
@@ -77,6 +80,13 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
             onDistributeHorizontally={onDistributeHorizontally}
             onFitScaleToGrid={onFitScaleToGrid}
             disabled={!liveState.characters || liveState.characters.length === 0}
+          />
+        )}
+
+        {onChangeAoeTemplates && (
+          <StageAoeMenu
+            templates={liveState.aoeTemplates || []}
+            onChangeTemplates={onChangeAoeTemplates}
           />
         )}
 

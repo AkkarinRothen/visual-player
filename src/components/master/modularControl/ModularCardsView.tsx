@@ -7,6 +7,7 @@ import type {
   WeatherType,
   LightingFilter,
   CombatState,
+  AmbientLayerState,
 } from '../../../types';
 import { ModularSceneCard } from './ModularSceneCard';
 import { ModularCharactersCard } from './ModularCharactersCard';
@@ -59,6 +60,8 @@ export interface ModularCardsViewProps {
   onNextTrack?: () => void;
   onPrevTrack?: () => void;
   onOpenSoundtrack?: () => void;
+  ambientLayer?: AmbientLayerState;
+  onChangeAmbientLayer?: (next: AmbientLayerState) => void;
 
   onUndo?: () => void;
   canUndo?: boolean;
@@ -106,6 +109,8 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
   onNextTrack,
   onPrevTrack,
   onOpenSoundtrack,
+  ambientLayer,
+  onChangeAmbientLayer,
   onUndo,
   canUndo = false,
   onSavePreset,
@@ -172,6 +177,8 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
         onNextTrack={onNextTrack}
         onPrevTrack={onPrevTrack}
         onOpenSoundtrack={onOpenSoundtrack}
+        ambientLayer={ambientLayer}
+        onChangeAmbientLayer={onChangeAmbientLayer}
       />
 
       {/* 5. Footer Actions: Deshacer & Guardar Preset */}

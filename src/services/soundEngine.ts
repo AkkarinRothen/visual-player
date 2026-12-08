@@ -1,6 +1,6 @@
 // Web Audio API Sound Synthesizer & Player with Ambient Crossfade & Audio Focus
 import { getPlatformBridge } from '../platform';
-import type { DuckingPreset, DuckingProfile } from '../types';
+import type { AmbientSoundscapePreset, DuckingPreset, DuckingProfile } from '../types';
 import { Howl } from 'howler';
 
 export const DUCKING_PRESETS: Record<DuckingPreset, DuckingProfile> = {
@@ -41,6 +41,14 @@ class SoundEngine {
   private currentGainMultiplier: number = 1.0;
   private duckingInterval: number | null = null;
   private activeSfxAudios: Set<Howl> = new Set();
+
+  // Independent Procedural Ambient Soundscape Layer (Multilayer Audio)
+  private ambientLayerPreset: AmbientSoundscapePreset = 'none';
+  private ambientLayerPlaying: boolean = false;
+  private ambientLayerVolume: number = 0.4;
+  private ambientLayerSource: AudioNode | null = null;
+  private ambientLayerLfo: OscillatorNode | null = null;
+  private ambientLayerGain: GainNode | null = null;
 
   constructor() {
     this.initLifecycleListeners();
@@ -605,6 +613,168 @@ class SoundEngine {
       clearInterval(this.crossfadeInterval);
       this.crossfadeInterval = null;
     }
+    this.stopAmbientLayer();
+  }
+
+  public getAmbientLayerState(): {
+    preset: AmbientSoundscapePreset;
+    playing: boolean;
+    volume: number;
+  } {
+    return {
+      preset: this.ambientLayerPreset,
+      playing: this.ambientLayerPlaying,
+      volume: this.ambientLayerVolume,
+    };
+  }
+
+  /**
+   * Independent procedural ambient soundscape layer (rain, wind, fireplace, tavern, dungeon)
+   * that mixes simultaneously alongside the main music track with 0 external asset dependencies.
+   */
+  public setAmbientLayer(
+    preset: AmbientSoundscapePreset,
+    playing: boolean,
+    volume: number = 0.4
+  ): void {
+    const safeVolume = Math.max(0, Math.min(1, volume));
+    this.ambientLayerVolume = safeVolume;
+
+    if (!playing || preset === 'none') {
+      this.stopAmbientLayer();
+      return;
+    }
+
+    // If same preset is already active, smoothly adjust gain without restarting nodes
+    if (this.ambientLayerPlaying && this.ambientLayerPreset === preset && this.ambientLayerGain) {
+      try {
+        const ctx = this.getAudioContext();
+        if (ctx) {
+          this.ambientLayerGain.gain.setTargetAtTime(safeVolume * 0.35, ctx.currentTime, 0.08);
+        }
+      } catch {
+        // Ignore Web Audio scheduling errors in headless environments
+      }
+      return;
+    }
+
+    this.stopAmbientLayer();
+    this.ambientLayerPreset = preset;
+    this.ambientLayerPlaying = true;
+
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx || typeof ctx.createGain !== 'function' || typeof ctx.createBiquadFilter !== 'function') {
+        return;
+      }
+
+      const gain = ctx.createGain();
+      gain.gain.value = safeVolume * 0.35;
+      gain.connect(ctx.destination);
+
+      const filter = ctx.createBiquadFilter();
+      filter.connect(gain);
+
+      if (preset === 'dungeon_drone') {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 58;
+        filter.type = 'lowpass';
+        filter.frequency.value = 180;
+        filter.Q.value = 3;
+        osc.connect(filter);
+        osc.start();
+        this.ambientLayerSource = osc;
+      } else {
+        // 2-second procedural noise buffer looped seamlessly
+        const sampleRate = ctx.sampleRate || 44100;
+        const length = sampleRate * 2;
+        const buffer = ctx.createBuffer(1, length, sampleRate);
+        const channel = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < length; i++) {
+          const white = Math.random() * 2 - 1;
+          if (preset === 'fireplace' || preset === 'tavern_murmur') {
+            lastOut = (lastOut + 0.04 * white) / 1.04;
+            channel[i] = lastOut * 3.2;
+          } else {
+            channel[i] = white * 0.55;
+          }
+        }
+
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+
+        if (preset === 'rain') {
+          filter.type = 'bandpass';
+          filter.frequency.value = 1400;
+          filter.Q.value = 0.7;
+        } else if (preset === 'wind') {
+          filter.type = 'lowpass';
+          filter.frequency.value = 420;
+          filter.Q.value = 2.4;
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          lfo.frequency.value = 0.18;
+          lfoGain.gain.value = 220;
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);
+          lfo.start();
+          this.ambientLayerLfo = lfo;
+        } else if (preset === 'fireplace') {
+          filter.type = 'lowpass';
+          filter.frequency.value = 280;
+          filter.Q.value = 1.0;
+        } else {
+          // tavern_murmur
+          filter.type = 'bandpass';
+          filter.frequency.value = 520;
+          filter.Q.value = 0.9;
+        }
+
+        source.connect(filter);
+        source.start();
+        this.ambientLayerSource = source;
+      }
+
+      this.ambientLayerGain = gain;
+    } catch {
+      // Keep state updated cleanly even if Web Audio API is mocked/unavailable
+    }
+  }
+
+  public stopAmbientLayer(): void {
+    try {
+      if (this.ambientLayerLfo) {
+        this.ambientLayerLfo.stop();
+        this.ambientLayerLfo.disconnect();
+      }
+    } catch {
+      // Ignore stop errors
+    }
+    try {
+      if (this.ambientLayerSource) {
+        if ('stop' in this.ambientLayerSource && typeof (this.ambientLayerSource as AudioBufferSourceNode).stop === 'function') {
+          (this.ambientLayerSource as AudioBufferSourceNode).stop();
+        }
+        this.ambientLayerSource.disconnect();
+      }
+    } catch {
+      // Ignore stop errors
+    }
+    try {
+      if (this.ambientLayerGain) {
+        this.ambientLayerGain.disconnect();
+      }
+    } catch {
+      // Ignore disconnect errors
+    }
+    this.ambientLayerSource = null;
+    this.ambientLayerLfo = null;
+    this.ambientLayerGain = null;
+    this.ambientLayerPreset = 'none';
+    this.ambientLayerPlaying = false;
   }
 }
 

@@ -536,6 +536,21 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
 
   // Real-time viewport telemetry on orientation or window resize (even without new scene commands)
   useEffect(() => {
+    const layer = state.ambientLayer;
+    if (layer && layer.playing && layer.preset !== 'none') {
+      soundEngine.setAmbientLayer(layer.preset, true, layer.volume);
+    } else {
+      soundEngine.stopAmbientLayer();
+    }
+  }, [state.ambientLayer]);
+
+  useEffect(() => {
+    return () => {
+      soundEngine.stopAmbientLayer();
+    };
+  }, []);
+
+  useEffect(() => {
     let resizeTimer: number;
     const handleResizeOrOrientation = () => {
       window.clearTimeout(resizeTimer);

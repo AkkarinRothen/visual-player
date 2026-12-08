@@ -175,6 +175,11 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
         onSnapAllToGrid={handleSnapAllToGrid}
         onDistributeHorizontally={handleDistributeHorizontally}
         onFitScaleToGrid={handleFitScaleToGrid}
+        onChangeAoeTemplates={
+          props.onUpdateDisplayField
+            ? (templates, desc) => props.onUpdateDisplayField?.('aoeTemplates', templates, desc)
+            : undefined
+        }
       />
 
       {/* 2. BODY: FLUID TRANSITION BETWEEN MODULAR CARDS & INSPECTOR */}
@@ -248,6 +253,17 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
           onToggleAudioPlay={onToggleAmbientAudio || (() => {})}
           onAudioVolumeChange={handleAudioVolumeChange}
           onOpenSoundtrack={onOpenSoundtrack}
+          ambientLayer={liveState.ambientLayer}
+          onChangeAmbientLayer={
+            props.onUpdateDisplayField
+              ? (next) =>
+                  props.onUpdateDisplayField?.(
+                    'ambientLayer',
+                    next,
+                    next.playing ? `Capa ambiental: ${next.preset}` : 'Capa ambiental desactivada'
+                  )
+              : undefined
+          }
           onUndo={onUndo}
           canUndo={canUndo}
           onSavePreset={onSavePreset}

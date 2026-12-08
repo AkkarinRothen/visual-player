@@ -1,7 +1,17 @@
 import React from 'react';
-import { Music, Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, ChevronRight } from 'lucide-react';
+import { Music, Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, ChevronRight, Waves } from 'lucide-react';
+import type { AmbientLayerState, AmbientSoundscapePreset } from '../../../types';
 import { useLiveStreamSlider } from '../../../hooks/useLiveStreamSlider';
 import { sessionCommandBus } from '../../../services/sessionCommandBus';
+
+const AMBIENT_LAYER_PRESETS: Array<{ id: AmbientSoundscapePreset; label: string }> = [
+  { id: 'none', label: 'Off' },
+  { id: 'rain', label: 'Lluvia' },
+  { id: 'wind', label: 'Viento' },
+  { id: 'fireplace', label: 'Hoguera' },
+  { id: 'tavern_murmur', label: 'Taberna' },
+  { id: 'dungeon_drone', label: 'Mazmorra' },
+];
 
 export interface ModularAudioCardProps {
   trackTitle?: string;
@@ -12,6 +22,8 @@ export interface ModularAudioCardProps {
   onNextTrack?: () => void;
   onPrevTrack?: () => void;
   onOpenSoundtrack?: () => void;
+  ambientLayer?: AmbientLayerState;
+  onChangeAmbientLayer?: (next: AmbientLayerState) => void;
 }
 
 export const ModularAudioCard: React.FC<ModularAudioCardProps> = ({
@@ -23,6 +35,8 @@ export const ModularAudioCard: React.FC<ModularAudioCardProps> = ({
   onNextTrack,
   onPrevTrack,
   onOpenSoundtrack,
+  ambientLayer,
+  onChangeAmbientLayer,
 }) => {
   const { localValue, sliderProps } = useLiveStreamSlider({
     value: Math.round(volume * 100),
@@ -134,6 +148,83 @@ export const ModularAudioCard: React.FC<ModularAudioCardProps> = ({
           {Math.round(localValue)}%
         </span>
       </div>
+
+      {/* Independent Procedural Ambient Soundscape Layer */}
+      {onChangeAmbientLayer && (
+        <div
+          style={{
+            marginTop: '10px',
+            paddingTop: '10px',
+            borderTop: '1px solid rgba(148, 163, 184, 0.16)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>
+              <Waves size={14} style={{ color: '#38bdf8' }} />
+              Capa ambiental
+            </span>
+            {ambientLayer?.playing && ambientLayer.preset !== 'none' && (
+              <span style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: 700 }}>
+                {Math.round((ambientLayer.volume ?? 0.4) * 100)}%
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+            {AMBIENT_LAYER_PRESETS.map((item) => {
+              const activePreset = ambientLayer?.playing ? ambientLayer.preset : 'none';
+              const isSelected = activePreset === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onChangeAmbientLayer({
+                      preset: item.id,
+                      playing: item.id !== 'none',
+                      volume: ambientLayer?.volume ?? 0.4,
+                    })
+                  }
+                  style={{
+                    padding: '4px 8px',
+                    borderRadius: '999px',
+                    border: `1px solid ${isSelected ? '#38bdf8' : 'rgba(148, 163, 184, 0.25)'}`,
+                    background: isSelected ? 'rgba(56, 189, 248, 0.2)' : 'rgba(15, 23, 42, 0.7)',
+                    color: isSelected ? '#e0f2fe' : '#cbd5e1',
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {ambientLayer?.playing && ambientLayer.preset !== 'none' && (
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round((ambientLayer.volume ?? 0.4) * 100)}
+              aria-label="Volumen de capa ambiental"
+              className="modular-range-slider"
+              style={{ accentColor: '#38bdf8' }}
+              onChange={(e) =>
+                onChangeAmbientLayer({
+                  preset: ambientLayer.preset,
+                  playing: true,
+                  volume: Number(e.target.value) / 100,
+                })
+              }
+            />
+          )}
+        </div>
+      )}
     </section>
   );
 };

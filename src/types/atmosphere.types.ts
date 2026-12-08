@@ -2,6 +2,20 @@ import type { SceneLight } from './scene.types';
 
 export type WeatherType = 'none' | 'rain' | 'storm' | 'snow' | 'fog' | 'embers' | 'fireflies';
 
+export type AmbientSoundscapePreset =
+  | 'none'
+  | 'rain'
+  | 'wind'
+  | 'fireplace'
+  | 'tavern_murmur'
+  | 'dungeon_drone';
+
+export interface AmbientLayerState {
+  preset: AmbientSoundscapePreset;
+  volume: number; // 0 to 1
+  playing: boolean;
+}
+
 export type LightingFilter = 'normal' | 'night' | 'sunset' | 'blood_moon' | 'torch_flicker' | 'mystic_violet';
 
 export type LightPreset = 'torch' | 'candle' | 'moonlight' | 'magic' | 'custom';
