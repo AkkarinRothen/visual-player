@@ -73,6 +73,8 @@ export interface MasterHeaderProps {
   activeTab: 'live' | 'moments' | 'combat' | 'notes' | 'library';
   setActiveTab: (tab: 'live' | 'moments' | 'combat' | 'notes' | 'library') => void;
   sessionViewMode: 'session' | 'classic';
+  hideMiniPreview?: boolean;
+  hideQuickActionsBar?: boolean;
   // Modals openers
   onOpenCampaignPicker: () => void;
   onOpenQuickMoments: () => void;
@@ -140,6 +142,8 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
   activeTab,
   setActiveTab,
   sessionViewMode,
+  hideMiniPreview = false,
+  hideQuickActionsBar = false,
   onOpenCampaignPicker,
   onOpenQuickMoments,
   onOpenHistory,
@@ -412,42 +416,44 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
         </div>
       </div>
 
-      {/* Live Mini Preview Carousel in Header */}
-      <LiveMiniPreview
-        liveState={liveState}
-        stagedState={stagedState}
-        operationMode={operationMode}
-        previewTab={previewTab}
-        onChangePreviewTab={setPreviewTab}
-        onOpenFullScreen={onOpenFullScreenPreview}
-        mesaTelemetry={mesaTelemetry}
-        isConnected={connectionStatus === 'connected'}
-        pendingCommandsCount={pendingCommandsCount}
-        campaignCharacters={campaign?.characters || []}
-        groundLineY={currentScene?.groundLineY ?? liveState.groundLineY}
-        savedCameraPresets={liveState.savedCameraPresets}
-        props={currentScene?.props || liveState.props}
-        occlusionRegions={currentScene?.occlusionRegions || liveState.occlusionRegions}
-        waypoints={currentScene?.waypoints || liveState.waypoints}
-        camera={liveState.camera}
-        onSaveCameraPreset={onSaveCameraPreset}
-        onSaveWaypoint={onSaveWaypoint}
-        onSaveOcclusionRegion={onSaveOcclusionRegion}
-        onDeleteWaypoint={onDeleteWaypoint}
-        onDeleteOcclusionRegion={onDeleteOcclusionRegion}
-        onUpdateCharacter={onUpdateCharacter}
-        onUpdateProp={onUpdateProp}
-        onReorderLayers={onReorderLayers}
-        onUpdateCampaignCharacter={onUpdateCampaignCharacter}
-        onUpdateMultipleCharacterPositions={onUpdateMultipleCharacterPositions}
-        onFocusCamera={onFocusCamera}
-        onUndo={undo}
-        canUndo={pastEvents.length > 0}
-        onOpenCharacterLibrary={onOpenCharacterLibrary}
-        onRemoveCharacters={onRemoveCharacters}
-        onAddCharacter={onAddCharacter}
-        onLiveDragMove={onLiveDragMove}
-      />
+      {/* Live Mini Preview Carousel in Header (hidden when Session view already renders full 16:9 stage) */}
+      {!hideMiniPreview && (
+        <LiveMiniPreview
+          liveState={liveState}
+          stagedState={stagedState}
+          operationMode={operationMode}
+          previewTab={previewTab}
+          onChangePreviewTab={setPreviewTab}
+          onOpenFullScreen={onOpenFullScreenPreview}
+          mesaTelemetry={mesaTelemetry}
+          isConnected={connectionStatus === 'connected'}
+          pendingCommandsCount={pendingCommandsCount}
+          campaignCharacters={campaign?.characters || []}
+          groundLineY={currentScene?.groundLineY ?? liveState.groundLineY}
+          savedCameraPresets={liveState.savedCameraPresets}
+          props={currentScene?.props || liveState.props}
+          occlusionRegions={currentScene?.occlusionRegions || liveState.occlusionRegions}
+          waypoints={currentScene?.waypoints || liveState.waypoints}
+          camera={liveState.camera}
+          onSaveCameraPreset={onSaveCameraPreset}
+          onSaveWaypoint={onSaveWaypoint}
+          onSaveOcclusionRegion={onSaveOcclusionRegion}
+          onDeleteWaypoint={onDeleteWaypoint}
+          onDeleteOcclusionRegion={onDeleteOcclusionRegion}
+          onUpdateCharacter={onUpdateCharacter}
+          onUpdateProp={onUpdateProp}
+          onReorderLayers={onReorderLayers}
+          onUpdateCampaignCharacter={onUpdateCampaignCharacter}
+          onUpdateMultipleCharacterPositions={onUpdateMultipleCharacterPositions}
+          onFocusCamera={onFocusCamera}
+          onUndo={undo}
+          canUndo={pastEvents.length > 0}
+          onOpenCharacterLibrary={onOpenCharacterLibrary}
+          onRemoveCharacters={onRemoveCharacters}
+          onAddCharacter={onAddCharacter}
+          onLiveDragMove={onLiveDragMove}
+        />
+      )}
 
       {/* Floating / Sticky Staging Publish Bar */}
       {operationMode === 'staging' && pendingChangesCount > 0 && (
@@ -493,26 +499,28 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
         </div>
       )}
 
-      {/* Quick Action Triggers Row */}
-      <div className="quick-actions-bar">
-        <button
-          className={`action-pill ${activeDisplay.isBlackout ? 'blackout-active' : 'blackout-btn'}`}
-          onClick={toggleBlackout}
-        >
-          <EyeOff size={16} />
-          <span>{activeDisplay.isBlackout ? 'Encender Pantalla' : 'Blackout (Pánico)'}</span>
-        </button>
+      {/* Quick Action Triggers Row (hidden when EmergencyDock already owns Blackout/FX) */}
+      {!hideQuickActionsBar && (
+        <div className="quick-actions-bar">
+          <button
+            className={`action-pill ${activeDisplay.isBlackout ? 'blackout-active' : 'blackout-btn'}`}
+            onClick={toggleBlackout}
+          >
+            <EyeOff size={16} />
+            <span>{activeDisplay.isBlackout ? 'Encender Pantalla' : 'Blackout (Pánico)'}</span>
+          </button>
 
-        <button className="action-pill trigger-lightning-btn" onClick={triggerLightning}>
-          <Zap size={16} />
-          <span>Rayo</span>
-        </button>
+          <button className="action-pill trigger-lightning-btn" onClick={triggerLightning}>
+            <Zap size={16} />
+            <span>Rayo</span>
+          </button>
 
-        <button className="action-pill trigger-shake-btn" onClick={triggerScreenShake}>
-          <Activity size={16} />
-          <span>Temblor</span>
-        </button>
-      </div>
+          <button className="action-pill trigger-shake-btn" onClick={triggerScreenShake}>
+            <Activity size={16} />
+            <span>Temblor</span>
+          </button>
+        </div>
+      )}
 
       {/* Navigation Tabs (5 Tabs) */}
       <nav className="tab-navigation five-tabs">

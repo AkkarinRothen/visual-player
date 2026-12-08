@@ -1604,3 +1604,27 @@
   .mobile-tools-grid { grid-template-columns: 1fr; }
 }
 
+
+
+/* Coordinated bottom clearance for EmergencyDock + MasterBottomNav on mobile */
+@media (max-width: 767px) {
+  .mobile-bottom-nav {
+    height: calc(var(--vp-bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px));
+    z-index: var(--z-bottom-nav, 90);
+  }
+
+  .master-controller-root {
+    padding-bottom: calc(var(--vp-bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + 4px);
+  }
+
+  .modular-control-scroll-area {
+    padding-bottom: calc(var(--vp-emergency-dock-height, 58px) + 28px);
+  }
+}
+
+/* Short mobile viewports: cap stage height so at least 2 modular cards stay visible */
+@media (max-width: 767px) and (max-height: 700px) {
+  .modular-stage-wrapper {
+    max-height: 34dvh;
+  }
+}

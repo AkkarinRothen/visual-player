@@ -707,3 +707,29 @@
   gap: 8px;
 }
 
+
+
+/* Compact Desktop & Tablet Landscape Header (>= 960px) */
+@media (min-width: 960px) {
+  .master-header {
+    padding-top: 6px;
+    padding-bottom: 0;
+  }
+
+  .master-header .header-top {
+    padding: 6px 16px;
+  }
+
+  .master-header .operation-mode-switcher-bar {
+    padding: 4px 16px 6px;
+  }
+
+  .master-header .tab-navigation.five-tabs {
+    min-height: 40px;
+  }
+
+  .master-header .tab-navigation.five-tabs .nav-tab {
+    padding: 7px 12px;
+    font-size: 0.82rem;
+  }
+}

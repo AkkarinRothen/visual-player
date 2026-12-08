@@ -2,6 +2,18 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-07 — MAN-157: Overhaul de Layout Responsivo (Split 2 Columnas en Panel Modular, Cabecera Compacta sin Duplicados y Tokens de Zonas Seguras)
+
+- **Walkthrough y entorno:** revisión de código, comprobación de lint (`npm run lint` con **0 errores** y 93 advertencias preexistentes en 465 archivos), tests unitarios en Vitest (**117 suites / 633 pruebas aprobadas** con `--maxWorkers=4`, incluyendo la nueva suite `MasterHeader.test.tsx`) y compilación de producción (`npm run build`: `tsc -b` código 0 y `vite build` en 2.61 s). No se realizó comprobación visual en Android físico ni recorrido en navegador con mesa conectada por WebRTC real; el ajuste visual real en celular (390 px), tablet horizontal (1180 px) y escritorio panorámico (1440 px) queda pendiente de comprobación visual directa.
+- **Funciones y componentes afectados:**
+  1. `src/styles/modularControl.css`: nuevo layout responsivo de **2 columnas** en tablet landscape y desktop (`>= 960px` y `>= 1440px`), con escenario 16:9 fijo a la izquierda y tarjetas/inspector desplazables a la derecha, eliminando el tope `max-width: 640px` en pantallas grandes.
+  2. `src/components/master/controller/MasterHeader.tsx`, `MasterController.tsx` y `src/styles/master.css`: incorporación de `hideMiniPreview` (oculta la miniatura duplicada cuando Sesión ya muestra su visor 16:9) y `hideQuickActionsBar` (evita duplicar Blackout/FX con `EmergencyDock`), además de compactación vertical de la cabecera en `>= 960px`.
+  3. `src/styles/base.css` y `src/styles/mobile.css`: estandarización de tokens de layout y capas (`--vp-bottom-nav-height`, `--vp-emergency-dock-height`, `--vp-radius-card`, `--z-*`), despeje inferior coordinado en móvil y límite `max-height: 34dvh` del visor en teléfonos de baja altura (`max-height: 700px`).
+  4. `src/components/master/controller/MasterHeader.test.tsx`: nueva suite (2 tests) validando deduplicación de `LiveMiniPreview` y `quick-actions-bar`.
+- **Manual:** actualizado `docs/manual/README.md` (sección *Adaptación a celulares y tablets*).
+- **Evidencia técnica:** `npm run lint` código 0 (0 errores), `npx vitest run --maxWorkers=4` 633/633 aprobados (117 suites), `npm run build` código 0 (2.61 s).
+- **Resultado:** Plan de mejora de layout completado.
+
 ## 2026-12-07 — MAN-156: Sprint 4 de Producto (Plantillas Tácticas AoE en Vivo y Audio Multicapa Procedural Offline)
 
 - **Walkthrough y entorno:** revisión de código, comprobación de lint (`npm run lint` con **0 errores** y 93 advertencias preexistentes en 464 archivos), tests unitarios en Vitest (**116 suites / 631 pruebas aprobadas** con `--maxWorkers=4`, incluyendo las nuevas suites `aoeTemplates.test.tsx` y `multilayerAudio.test.tsx`) y compilación de producción (`npm run build`: `tsc -b` código 0 y `vite build` en 3.00 s). No se realizó comprobación visual en Android físico, prueba de audio real en altavoces ni recorrido con mesa conectada por WebRTC real; la proyección visual real de plantillas AoE y la mezcla auditiva en vivo quedan pendientes de comprobación en dispositivo físico.

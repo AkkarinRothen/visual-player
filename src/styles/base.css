@@ -195,3 +195,21 @@ body, html {
   background: rgba(251, 191, 36, 0.54);
 }
 
+
+
+/* Standardized Layout & Layer Tokens
+ * Official Breakpoints:
+ * - Mobile: < 768px
+ * - Tablet / Split Workspace: 768px–1399px (2-col split >= 960px)
+ * - Wide Desktop: >= 1400px
+ */
+:root {
+  --vp-bottom-nav-height: 68px;
+  --vp-emergency-dock-height: 58px;
+  --vp-radius-card: 14px;
+  --vp-gap-md: 12px;
+  --z-stage-overlay: 40;
+  --z-bottom-nav: 90;
+  --z-sheet: 300;
+  --z-confirm: 500;
+}

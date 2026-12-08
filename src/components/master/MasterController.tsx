@@ -850,6 +850,8 @@ export const MasterController: React.FC<MasterControllerProps> = ({
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         sessionViewMode={sessionViewMode}
+        hideMiniPreview={activeTab === 'live' && sessionViewMode === 'session'}
+        hideQuickActionsBar={true}
         onOpenCampaignPicker={() => setShowCampaignPickerModal(true)}
         onOpenQuickMoments={() => setShowQuickMoments(true)}
         onOpenHistory={() => setShowHistoryModal(true)}
