@@ -1,4 +1,5 @@
 import React from 'react';
+import { confirmDialog } from '../../ui/confirmDialogStore';
 import type {
   Campaign,
   Character,
@@ -760,7 +761,13 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
                           alert('Debe quedar al menos un escenario en la campaña.');
                           return;
                         }
-                        if (window.confirm(`¿Eliminar el escenario "${sc.name}"?`)) {
+                        if (
+                          await confirmDialog({
+                            title: 'Eliminar escenario',
+                            message: `¿Eliminar el escenario "${sc.name}"?`,
+                            confirmLabel: 'Eliminar',
+                          })
+                        ) {
                           const updatedScenes = campaign.scenes.filter((s) => s.id !== sc.id);
                           const updatedCamp = { ...campaign, scenes: updatedScenes };
                           await updateCampaign(updatedCamp);
@@ -812,7 +819,13 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
                       className="item-delete-btn"
                       onClick={async () => {
                         if (!campaign) return;
-                        if (window.confirm(`¿Eliminar al personaje "${ch.name}"?`)) {
+                        if (
+                          await confirmDialog({
+                            title: 'Eliminar personaje',
+                            message: `¿Eliminar al personaje "${ch.name}"?`,
+                            confirmLabel: 'Eliminar',
+                          })
+                        ) {
                           const updatedChars = campaign.characters.filter((c) => c.id !== ch.id);
                           const updatedCamp = { ...campaign, characters: updatedChars };
                           await updateCampaign(updatedCamp);

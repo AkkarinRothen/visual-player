@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { SessionCheckpoint } from '../../types';
 import { Bookmark, Plus, Trash2, RotateCcw, Clock, Eye } from 'lucide-react';
 import { VisualDialog } from '../ui/VisualDialog';
+import { confirmDialog } from '../ui/confirmDialogStore';
 
 interface CheckpointsModalProps {
   checkpoints: SessionCheckpoint[];
@@ -136,11 +137,14 @@ export const CheckpointsModal: React.FC<CheckpointsModalProps> = ({
                     </button>
                     <button
                       className="btn-secondary-sm restore-cp-btn"
-                      onClick={() => {
+                      onClick={async () => {
                         if (
-                          window.confirm(
-                            `¿Restaurar la partida al checkpoint "${cp.name}"? (Se creará un punto de guardado de seguridad del estado actual)`
-                          )
+                          await confirmDialog({
+                            title: 'Restaurar checkpoint',
+                            message: `¿Restaurar la partida al checkpoint "${cp.name}"? (Se creará un punto de guardado de seguridad del estado actual)`,
+                            confirmLabel: 'Restaurar',
+                            tone: 'primary',
+                          })
                         ) {
                           onRestoreCheckpoint(cp);
                           onClose();
@@ -153,8 +157,14 @@ export const CheckpointsModal: React.FC<CheckpointsModalProps> = ({
                     </button>
                     <button
                       className="icon-action-btn danger"
-                      onClick={() => {
-                        if (window.confirm(`¿Eliminar el checkpoint "${cp.name}"?`)) {
+                      onClick={async () => {
+                        if (
+                          await confirmDialog({
+                            title: 'Eliminar checkpoint',
+                            message: `¿Eliminar el checkpoint "${cp.name}"?`,
+                            confirmLabel: 'Eliminar',
+                          })
+                        ) {
                           onDeleteCheckpoint(cp.id);
                         }
                       }}

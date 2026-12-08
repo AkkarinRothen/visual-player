@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { confirmDialog } from '../../ui/confirmDialogStore';
 import {
   ArrowLeft,
   Plus,
@@ -238,7 +239,13 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
       alert('Debe quedar al menos una escena en la campaña.');
       return;
     }
-    if (window.confirm(`¿Eliminar la escena "${sceneName}"?`)) {
+    if (
+      await confirmDialog({
+        title: 'Eliminar escena',
+        message: `¿Eliminar la escena "${sceneName}"?`,
+        confirmLabel: 'Eliminar',
+      })
+    ) {
       const updatedScenes = activeCampaign.scenes.filter((s) => s.id !== sceneId);
       const updatedCamp = { ...activeCampaign, scenes: updatedScenes, updatedAt: Date.now() };
       await updateCampaign(updatedCamp);
@@ -258,7 +265,13 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
   // Eliminar personaje
   const handleDeleteCharacter = async (charId: string, charName: string) => {
     if (!activeCampaign) return;
-    if (window.confirm(`¿Eliminar al personaje "${charName}"?`)) {
+    if (
+      await confirmDialog({
+        title: 'Eliminar personaje',
+        message: `¿Eliminar al personaje "${charName}"?`,
+        confirmLabel: 'Eliminar',
+      })
+    ) {
       const updatedChars = activeCampaign.characters.filter((c) => c.id !== charId);
       const updatedCamp = { ...activeCampaign, characters: updatedChars, updatedAt: Date.now() };
       await updateCampaign(updatedCamp);

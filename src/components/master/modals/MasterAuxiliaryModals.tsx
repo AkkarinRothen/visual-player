@@ -27,6 +27,7 @@ const SessionReadinessModal = lazy(() => modalLoaders.sessionReadiness().then(m 
 import { useMasterModalStore } from '../../../stores/useMasterModalStore';
 import { useDisplayStore } from '../../../stores/useDisplayStore';
 import { useCampaignStore } from '../../../stores/useCampaignStore';
+import { useShallow } from 'zustand/react/shallow';
 
 export interface MasterAuxiliaryModalsProps {
   campaign?: Campaign | null;
@@ -116,6 +117,51 @@ export interface MasterAuxiliaryModalsProps {
 }
 
 export const MasterAuxiliaryModals: React.FC<MasterAuxiliaryModalsProps> = (props) => {
+  const anyStoreModalOpen = useMasterModalStore(
+    useShallow(
+      (s) =>
+        s.showManageFavoritesModal ||
+        s.showCompositorModal ||
+        s.showConversationEditor ||
+        s.showRevelationJournalModal ||
+        s.showSessionPrepWizardModal ||
+        s.showHandoutViewerModal ||
+        s.showCampaignRecapModal ||
+        s.showSoundboardModal ||
+        s.showBiomeSoundtrackModal ||
+        s.showLightingPresetsModal ||
+        s.showChronicleExportModal ||
+        s.showSessionLibraryModal ||
+        s.showScenePresetModal ||
+        s.showReadinessModal
+    )
+  );
+
+  const anyPropModalOpen = Boolean(
+    props.showManageFavoritesModal ||
+      props.showCompositorModal ||
+      props.showConversationEditor ||
+      props.showRevelationJournalModal ||
+      props.showSessionPrepWizardModal ||
+      props.showHandoutViewerModal ||
+      props.showCampaignRecapModal ||
+      props.showSoundboardModal ||
+      props.showBiomeSoundtrackModal ||
+      props.showLightingPresetsModal ||
+      props.showChronicleExportModal ||
+      props.showSessionLibraryModal ||
+      props.showScenePresetModal ||
+      props.showReadinessModal
+  );
+
+  if (!anyStoreModalOpen && !anyPropModalOpen) {
+    return null;
+  }
+
+  return <MasterAuxiliaryModalsContent {...props} />;
+};
+
+const MasterAuxiliaryModalsContent: React.FC<MasterAuxiliaryModalsProps> = (props) => {
   const modalStore = useMasterModalStore();
   const displayStore = useDisplayStore();
   const campaignStore = useCampaignStore();

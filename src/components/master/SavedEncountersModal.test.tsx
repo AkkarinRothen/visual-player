@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SavedEncountersModal } from './SavedEncountersModal';
 import type { Campaign, SavedEncounter } from '../../types';
 
@@ -173,7 +173,7 @@ describe('SavedEncountersModal Suite', () => {
     );
   });
 
-  it('4. Solicita confirmación y ejecuta eliminación al pulsar el botón de papelera', () => {
+  it('4. Solicita confirmación y ejecuta eliminación al pulsar el botón de papelera', async () => {
     const onDelete = vi.fn();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 
@@ -194,7 +194,9 @@ describe('SavedEncountersModal Suite', () => {
     fireEvent.click(deleteBtn);
 
     expect(window.confirm).toHaveBeenCalled();
-    expect(onDelete).toHaveBeenCalledWith('enc-1');
+    await waitFor(() => {
+      expect(onDelete).toHaveBeenCalledWith('enc-1');
+    });
   });
 
   it('5. Cierra el modal principal al pulsar el botón de cerrar', () => {

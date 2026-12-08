@@ -12,6 +12,10 @@ export const CinematicDialogueLayer: React.FC<CinematicDialogueLayerProps> = ({ 
     return null;
   }
 
+  return <CinematicDialogueContent dialogue={dialogue} />;
+};
+
+const CinematicDialogueContent: React.FC<{ dialogue: CinematicDialogue }> = ({ dialogue }) => {
   const [revealedChars, setRevealedChars] = useState<number>(() =>
     dialogue.isCompleted ? dialogue.text.length : 0
   );

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { promptDialog } from '../../ui/confirmDialogStore';
 import {
   BookOpen,
   X,
@@ -95,10 +96,12 @@ export const CampaignRevelationJournalModal: React.FC<CampaignRevelationJournalM
   };
 
   const handleToggleCorrection = async (entry: CampaignKnowledgeEntry) => {
-    const reason = window.prompt(
-      'Motivo de la corrección o desmarcado:',
-      entry.isCorrected ? '' : 'Improvisación anulada o confusión de jugadores'
-    );
+    const reason = await promptDialog({
+      title: 'Corregir revelación',
+      message: 'Motivo de la corrección o desmarcado:',
+      defaultValue: entry.isCorrected ? '' : 'Improvisación anulada o confusión de jugadores',
+      confirmLabel: 'Guardar',
+    });
     if (reason === null) return;
 
     const updatedList = knowledgeEntries.map((k) =>

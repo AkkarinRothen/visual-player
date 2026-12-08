@@ -20,6 +20,8 @@ import { RecapDisplayLayer } from './RecapDisplayLayer';
 import { APP_VERSION, BUILD_ID, PROTOCOL_VERSION, APP_CAPABILITIES } from '../../version';
 import { videoChunkSyncService } from '../../services/videoChunkSyncService';
 import { db } from '../../db';
+import defaultStageBg from '../../assets/default-stage-bg.svg';
+import { confirmDialog } from '../ui/confirmDialogStore';
 
 /** Maximum auto-reconnect attempts before showing "Session lost" screen (~5 min total with backoff) */
 const MAX_DISPLAY_RECONNECT_ATTEMPTS = 10;
@@ -89,10 +91,17 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
         return true;
       }
       if (onExitToLobby) {
-        const confirmed = window.confirm('¿Deseas salir de la pantalla de la mesa y volver al inicio?');
-        if (confirmed) {
-          onExitToLobby();
-        }
+        void confirmDialog({
+          title: 'Salir de la Mesa',
+          message: '¿Deseas salir de la pantalla de la mesa y volver al inicio?',
+          confirmLabel: 'Volver al inicio',
+          cancelLabel: 'Quedarme',
+          tone: 'primary',
+        }).then((confirmed) => {
+          if (confirmed) {
+            onExitToLobby();
+          }
+        });
         return true;
       }
       return false;
@@ -105,7 +114,7 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
   // Core Display State
   const [state, setState] = useState<DisplayState>({
     sceneName: 'Cargando Aventura...',
-    backgroundUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80',
+    backgroundUrl: defaultStageBg,
     characters: [],
     weather: 'none',
     weatherIntensity: 0.5,

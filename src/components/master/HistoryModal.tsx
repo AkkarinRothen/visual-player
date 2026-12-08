@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { HistoryEvent } from '../../types';
 import { History, RotateCcw, X, Radio, Layers, Search } from 'lucide-react';
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table';
+import { confirmDialog } from '../ui/confirmDialogStore';
 
 interface HistoryModalProps {
   pastEvents: HistoryEvent[];
@@ -63,8 +64,15 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
       cell: ({ row }) => (
         <button
           className="btn-secondary-sm restore-event-btn"
-          onClick={() => {
-            if (window.confirm(`¿Restaurar estado: "${row.original.description}"?`)) {
+          onClick={async () => {
+            if (
+              await confirmDialog({
+                title: 'Restaurar estado',
+                message: `¿Restaurar estado: "${row.original.description}"?`,
+                confirmLabel: 'Restaurar',
+                tone: 'primary',
+              })
+            ) {
               onRestoreEvent(row.original);
               onClose();
             }

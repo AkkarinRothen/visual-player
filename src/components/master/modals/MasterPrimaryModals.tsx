@@ -30,6 +30,7 @@ const NetworkDiagnosticsModal = lazy(() => modalLoaders.networkDiagnostics().the
 import { useMasterModalStore } from '../../../stores/useMasterModalStore';
 import { useDisplayStore, selectPendingChangesCount } from '../../../stores/useDisplayStore';
 import { useCampaignStore } from '../../../stores/useCampaignStore';
+import { useShallow } from 'zustand/react/shallow';
 
 export interface MasterPrimaryModalsProps {
   campaign?: Campaign | null;
@@ -126,6 +127,47 @@ export interface MasterPrimaryModalsProps {
 }
 
 export const MasterPrimaryModals: React.FC<MasterPrimaryModalsProps> = (props) => {
+  const anyStoreModalOpen = useMasterModalStore(
+    useShallow(
+      (s) =>
+        s.showSelectivePublishModal ||
+        s.showFullScreenPreview ||
+        s.showDiagnosticsModal ||
+        s.showQuickMoments ||
+        s.showHistoryModal ||
+        s.showCheckpointsModal ||
+        s.showUnsavedStagingDialog ||
+        s.showCampaignPickerModal ||
+        s.showNewSceneModal ||
+        s.showNewCharModal ||
+        s.showSummonModal ||
+        s.showQRModal
+    )
+  );
+
+  const anyPropModalOpen = Boolean(
+    props.showSelectivePublishModal ||
+      props.showFullScreenPreview ||
+      props.showDiagnosticsModal ||
+      props.showQuickMoments ||
+      props.showHistoryModal ||
+      props.showCheckpointsModal ||
+      props.showUnsavedStagingDialog ||
+      props.showCampaignPickerModal ||
+      props.showNewSceneModal ||
+      props.showNewCharModal ||
+      props.showSummonModal ||
+      props.showQRModal
+  );
+
+  if (!anyStoreModalOpen && !anyPropModalOpen) {
+    return null;
+  }
+
+  return <MasterPrimaryModalsContent {...props} />;
+};
+
+const MasterPrimaryModalsContent: React.FC<MasterPrimaryModalsProps> = (props) => {
   const modalStore = useMasterModalStore();
   const displayStore = useDisplayStore();
   const campaignStore = useCampaignStore();

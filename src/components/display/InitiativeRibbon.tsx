@@ -14,6 +14,10 @@ export const InitiativeRibbon: React.FC<InitiativeRibbonProps> = ({ combatState 
     return null;
   }
 
+  return <ActiveInitiativeRibbon combatState={combatState} />;
+};
+
+const ActiveInitiativeRibbon: React.FC<InitiativeRibbonProps> = ({ combatState }) => {
   const {
     round,
     currentTurnIndex,

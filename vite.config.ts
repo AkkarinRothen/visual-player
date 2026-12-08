@@ -14,7 +14,7 @@ export default defineConfig({
       manifest: false,
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       },
     }),
   ],
@@ -24,12 +24,8 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('node_modules')) return;
           const normalizedId = id.replace(/\\/g, '/');
-          if (id.includes('@mui') || id.includes('@emotion')) return 'mui-vendor';
-          if (id.includes('@ionic') || id.includes('ionicons')) return 'ionic-vendor';
-          if (id.includes('@material/web')) return 'material-vendor';
           if (id.includes('@radix-ui')) return 'radix-vendor';
           if (id.includes('@floating-ui')) return 'floating-vendor';
-          if (id.includes('react-aria') || id.includes('@react-aria') || id.includes('@react-stately')) return 'aria-vendor';
           if (
             normalizedId.includes('/node_modules/react/') ||
             normalizedId.includes('/node_modules/react-dom/') ||
@@ -38,10 +34,10 @@ export default defineConfig({
             return 'react-vendor';
           }
           if (id.includes('konva') || id.includes('react-konva')) return 'canvas-vendor';
+          if (id.includes('html5-qrcode')) return 'qrcode-scanner-vendor';
           if (
             id.includes('dexie') ||
             id.includes('howler') ||
-            id.includes('html5-qrcode') ||
             id.includes('peerjs')
           ) {
             return 'runtime-vendor';
@@ -56,4 +52,3 @@ export default defineConfig({
     globals: true,
   },
 })
-

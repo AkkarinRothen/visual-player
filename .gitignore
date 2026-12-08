@@ -24,3 +24,11 @@ dist-ssr
 *.sw?
 .vercel
 .env*
+
+# Build artifacts & local debug captures
+/*.apk
+/moto_*.png
+/tab_*.png
+/tablet_*.png
+/test_*.png
+/scratch_*

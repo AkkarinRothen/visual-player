@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { confirmDialog } from '../../ui/confirmDialogStore';
 import type {
   Campaign,
   Character,
@@ -88,7 +89,13 @@ export function useCampaignManagement({
       alert('Debe existir al menos una campaña.');
       return;
     }
-    if (window.confirm(`¿Estás seguro de eliminar permanentemente la campaña "${title}"?`)) {
+    if (
+      await confirmDialog({
+        title: 'Eliminar campaña',
+        message: `¿Estás seguro de eliminar permanentemente la campaña "${title}"?`,
+        confirmLabel: 'Eliminar campaña',
+      })
+    ) {
       await deleteCampaign(id);
       const all = await getAllCampaigns();
       setCampaignList(all);
@@ -232,7 +239,13 @@ export function useCampaignManagement({
   };
 
   const handleResetDemo = async () => {
-    if (window.confirm('¿Restaurar la campaña de demostración inicial?')) {
+    if (
+      await confirmDialog({
+        title: 'Restaurar campaña de demostración',
+        message: '¿Restaurar la campaña de demostración inicial?',
+        confirmLabel: 'Restaurar',
+      })
+    ) {
       const { DEMO_CAMPAIGN, DEMO_ENCOUNTERS } = await import('../../../db/demoData');
       await db.campaigns.clear();
       await db.scenes.clear();

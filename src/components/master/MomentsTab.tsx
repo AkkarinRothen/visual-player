@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { confirmDialog } from '../ui/confirmDialogStore';
 import type { Campaign, CinematicMacro, MacroStep } from '../../types';
 import {
   Sparkles,
@@ -108,8 +109,14 @@ export const MomentsTab: React.FC<MomentsTabProps> = ({
     setShowEditorModal(false);
   };
 
-  const handleDeleteMacro = (id: string, name: string) => {
-    if (window.confirm(`¿Eliminar el momento dramático "${name}"?`)) {
+  const handleDeleteMacro = async (id: string, name: string) => {
+    if (
+      await confirmDialog({
+        title: 'Eliminar momento dramático',
+        message: `¿Eliminar el momento dramático "${name}"?`,
+        confirmLabel: 'Eliminar',
+      })
+    ) {
       onUpdateMacros(macros.filter((m) => m.id !== id));
     }
   };

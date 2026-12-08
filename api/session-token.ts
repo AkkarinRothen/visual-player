@@ -1,6 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import crypto from 'crypto';
 import { getSessionStore, hashSecret } from './session-store.js';
+import { isAllowedOrigin } from './origin-guard.js';
+
+const MAX_BODY_BYTES = 8 * 1024; // 8 KB payload cap
+const SESSION_RATE_LIMIT_WINDOW_SEC = 60;
+const SESSION_RATE_LIMIT_MAX_REQUESTS = 20;
 
 export interface SessionTokenPayload {
   roomId: string;
@@ -151,7 +156,7 @@ export async function createRoomSession(customCode?: string): Promise<{
   const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   let roomId = 'VP-';
   for (let i = 0; i < 4; i++) {
-    roomId += chars.charAt(Math.floor(Math.random() * chars.length));
+    roomId += chars.charAt(crypto.randomInt(chars.length));
   }
   if (customCode && /^VP-[A-Z0-9]{3,8}$/i.test(customCode.trim())) {
     roomId = customCode.toUpperCase().trim();
@@ -233,6 +238,17 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  // Origin / Referer Allowlist Check
+  const originHeader = req.headers['origin'] as string | undefined;
+  const refererHeader = req.headers['referer'] as string | undefined;
+  if (!isAllowedOrigin(originHeader, refererHeader)) {
+    res.statusCode = 403;
+    res.end(JSON.stringify({ error: 'Forbidden: Unauthorized Origin' }));
+    return;
+  }
 
   // Fail-Closed Check in Production
   if (process.env.NODE_ENV === 'production' && !process.env.SERVER_SESSION_SECRET) {
@@ -241,12 +257,52 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
+  // Rate Limit by client IP + User-Agent fingerprint
+  const forwardedFor = (req.headers['x-forwarded-for'] as string) || '';
+  const clientIp = forwardedFor.split(',')[0].trim() || req.socket?.remoteAddress || 'unknown';
+  const userAgent = (req.headers['user-agent'] as string) || '';
+  const fingerprint = crypto
+    .createHash('sha256')
+    .update(`session-token-${clientIp}-${userAgent}`)
+    .digest('hex');
+
+  const store = getSessionStore();
+  const rateCheck = await store.checkRateLimit(
+    fingerprint,
+    SESSION_RATE_LIMIT_MAX_REQUESTS,
+    SESSION_RATE_LIMIT_WINDOW_SEC
+  );
+  if (!rateCheck.allowed) {
+    res.statusCode = 429;
+    res.setHeader('Retry-After', String(rateCheck.retryAfter));
+    res.end(
+      JSON.stringify({
+        error: 'Too Many Requests: Session token rate limit exceeded.',
+        retryAfter: rateCheck.retryAfter,
+      })
+    );
+    return;
+  }
+
   let bodyStr = '';
+  let bodyBytes = 0;
+  let bodyTooLarge = false;
+
   req.on('data', (chunk) => {
-    bodyStr += chunk;
+    if (bodyTooLarge) return;
+    const chunkStr = typeof chunk === 'string' ? chunk : chunk.toString('utf-8');
+    bodyBytes += Buffer.byteLength(chunkStr, 'utf-8');
+    if (bodyBytes > MAX_BODY_BYTES) {
+      bodyTooLarge = true;
+      res.statusCode = 413;
+      res.end(JSON.stringify({ error: 'Payload Too Large' }));
+      return;
+    }
+    bodyStr += chunkStr;
   });
 
   req.on('end', async () => {
+    if (bodyTooLarge) return;
     try {
       const parsed = bodyStr ? JSON.parse(bodyStr) : {};
       const action = parsed.action || 'create';

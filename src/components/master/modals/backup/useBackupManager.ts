@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { confirmDialog } from '../../../ui/confirmDialogStore';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
@@ -150,9 +151,12 @@ export function useBackupManager({ isOpen, onRefreshCampaigns }: UseBackupManage
     if (!selectedFile) return;
 
     if (restoreMode === 'replace') {
-      const confirmReplace = window.confirm(
-        'ATENCIÓN: Has elegido "Reemplazar datos locales". Se creará un punto de seguridad previo automáticamente, pero las campañas actuales serán sustituidas por las del respaldo. ¿Deseas continuar?'
-      );
+      const confirmReplace = await confirmDialog({
+        title: 'Reemplazar datos locales',
+        message:
+          'ATENCIÓN: Has elegido "Reemplazar datos locales". Se creará un punto de seguridad previo automáticamente, pero las campañas actuales serán sustituidas por las del respaldo. ¿Deseas continuar?',
+        confirmLabel: 'Reemplazar y restaurar',
+      });
       if (!confirmReplace) return;
     }
 

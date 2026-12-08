@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { confirmDialog } from '../../ui/confirmDialogStore';
 import {
   X,
   Package,
@@ -116,9 +117,11 @@ export const ResourcePacksModal: React.FC<ResourcePacksModalProps> = ({
   };
 
   const handleUninstall = async (packId: string, packName: string) => {
-    const confirmDelete = window.confirm(
-      `¿Estás seguro de que querés desinstalar el pack "${packName}"?\nSe eliminarán todos sus recursos de este dispositivo.`
-    );
+    const confirmDelete = await confirmDialog({
+      title: 'Desinstalar pack de recursos',
+      message: `¿Estás seguro de que querés desinstalar el pack "${packName}"?\nSe eliminarán todos sus recursos de este dispositivo.`,
+      confirmLabel: 'Desinstalar',
+    });
     if (!confirmDelete) return;
 
     try {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmDialog } from '../../ui/confirmDialogStore';
 import type { Campaign, SavedEncounter, EncounterCombatant, Combatant } from '../../../types';
 
 interface UseSavedEncountersProps {
@@ -89,15 +90,19 @@ export function useSavedEncounters({
     setCombatantsWithInitiative(next);
   };
 
-  const confirmLaunch = () => {
+  const confirmLaunch = async () => {
     if (!resolvingEncounter) return;
 
     if (resolutionMode === 'live') {
-      if (
-        isCombatActive &&
-        !window.confirm('⚠️ Ya hay un combate en curso. ¿Deseas reemplazarlo con este nuevo encuentro?')
-      ) {
-        return;
+      if (isCombatActive) {
+        const confirmed = await confirmDialog({
+          title: 'Reemplazar combate activo',
+          message: 'Ya hay un combate en curso. ¿Deseas reemplazarlo con este nuevo encuentro?',
+          confirmLabel: 'Reemplazar',
+        });
+        if (!confirmed) {
+          return;
+        }
       }
       onLaunchEncounterLive(resolvingEncounter, combatantsWithInitiative);
     } else {
@@ -204,8 +209,14 @@ export function useSavedEncounters({
     setEncCombatants(encCombatants.filter((_, i) => i !== idx));
   };
 
-  const handleDeleteEncounter = (id: string, name: string) => {
-    if (window.confirm(`¿Eliminar el encuentro "${name}"?`)) {
+  const handleDeleteEncounter = async (id: string, name: string) => {
+    if (
+      await confirmDialog({
+        title: 'Eliminar encuentro',
+        message: `¿Eliminar el encuentro "${name}"?`,
+        confirmLabel: 'Eliminar',
+      })
+    ) {
       onDeleteEncounter(id);
     }
   };

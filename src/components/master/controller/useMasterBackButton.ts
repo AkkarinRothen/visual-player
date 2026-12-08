@@ -1,7 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { getPlatformBridge } from '../../../platform';
 import { backButtonStack } from '../../../services/backButtonStack';
-
 import { useMasterModalStore } from '../../../stores/useMasterModalStore';
 
 export interface UseMasterBackButtonParams {
@@ -55,56 +54,17 @@ export interface UseMasterBackButtonParams {
   setActiveTab: (tab: any) => void;
 }
 
+/**
+ * Handles Android hardware/gesture Back Button in MasterController without
+ * subscribing the parent component to Zustand modal state updates.
+ */
 export const useMasterBackButton = (params: UseMasterBackButtonParams) => {
-  const modalStore = useMasterModalStore();
+  const paramsRef = useRef(params);
 
-  const showQRModal = params.showQRModal ?? modalStore.showQRModal;
-  const setShowQRModal = params.setShowQRModal ?? modalStore.setShowQRModal;
-  const showDiagnosticsModal = params.showDiagnosticsModal ?? modalStore.showDiagnosticsModal;
-  const setShowDiagnosticsModal = params.setShowDiagnosticsModal ?? modalStore.setShowDiagnosticsModal;
-  const showHistoryModal = params.showHistoryModal ?? modalStore.showHistoryModal;
-  const setShowHistoryModal = params.setShowHistoryModal ?? modalStore.setShowHistoryModal;
-  const showCheckpointsModal = params.showCheckpointsModal ?? modalStore.showCheckpointsModal;
-  const setShowCheckpointsModal = params.setShowCheckpointsModal ?? modalStore.setShowCheckpointsModal;
-  const showQuickMoments = params.showQuickMoments ?? modalStore.showQuickMoments;
-  const setShowQuickMoments = params.setShowQuickMoments ?? modalStore.setShowQuickMoments;
-  const showSummonModal = params.showSummonModal ?? modalStore.showSummonModal;
-  const setShowSummonModal = params.setShowSummonModal ?? modalStore.setShowSummonModal;
-  const showNewSceneModal = params.showNewSceneModal ?? modalStore.showNewSceneModal;
-  const setShowNewSceneModal = params.setShowNewSceneModal ?? modalStore.setShowNewSceneModal;
-  const showNewCharModal = params.showNewCharModal ?? modalStore.showNewCharModal;
-  const setShowNewCharModal = params.setShowNewCharModal ?? modalStore.setShowNewCharModal;
-  const showCampaignPickerModal = params.showCampaignPickerModal ?? modalStore.showCampaignPickerModal;
-  const setShowCampaignPickerModal = params.setShowCampaignPickerModal ?? modalStore.setShowCampaignPickerModal;
-  const showSelectivePublishModal = params.showSelectivePublishModal ?? modalStore.showSelectivePublishModal;
-  const setShowSelectivePublishModal = params.setShowSelectivePublishModal ?? modalStore.setShowSelectivePublishModal;
-  const showCompositorModal = params.showCompositorModal ?? modalStore.showCompositorModal;
-  const setShowCompositorModal = params.setShowCompositorModal ?? modalStore.setShowCompositorModal;
-  const showConversationEditor = params.showConversationEditor ?? modalStore.showConversationEditor;
-  const setShowConversationEditor = params.setShowConversationEditor ?? modalStore.setShowConversationEditor;
-  const showSessionLibraryModal = params.showSessionLibraryModal ?? modalStore.showSessionLibraryModal;
-  const setShowSessionLibraryModal = params.setShowSessionLibraryModal ?? modalStore.setShowSessionLibraryModal;
-  const showManageFavoritesModal = params.showManageFavoritesModal ?? modalStore.showManageFavoritesModal;
-  const setShowManageFavoritesModal = params.setShowManageFavoritesModal ?? modalStore.setShowManageFavoritesModal;
-  const showRevelationJournalModal = params.showRevelationJournalModal ?? modalStore.showRevelationJournalModal;
-  const setShowRevelationJournalModal = params.setShowRevelationJournalModal ?? modalStore.setShowRevelationJournalModal;
-  const showSessionPrepWizardModal = params.showSessionPrepWizardModal ?? modalStore.showSessionPrepWizardModal;
-  const setShowSessionPrepWizardModal = params.setShowSessionPrepWizardModal ?? modalStore.setShowSessionPrepWizardModal;
-  const showHandoutViewerModal = params.showHandoutViewerModal ?? modalStore.showHandoutViewerModal;
-  const setShowHandoutViewerModal = params.setShowHandoutViewerModal ?? modalStore.setShowHandoutViewerModal;
-  const showCampaignRecapModal = params.showCampaignRecapModal ?? modalStore.showCampaignRecapModal;
-  const setShowCampaignRecapModal = params.setShowCampaignRecapModal ?? modalStore.setShowCampaignRecapModal;
-  const showSoundboardModal = params.showSoundboardModal ?? modalStore.showSoundboardModal;
-  const setShowSoundboardModal = params.setShowSoundboardModal ?? modalStore.setShowSoundboardModal;
-  const showLightingPresetsModal = params.showLightingPresetsModal ?? modalStore.showLightingPresetsModal;
-  const setShowLightingPresetsModal = params.setShowLightingPresetsModal ?? modalStore.setShowLightingPresetsModal;
-  const showChronicleExportModal = params.showChronicleExportModal ?? modalStore.showChronicleExportModal;
-  const setShowChronicleExportModal = params.setShowChronicleExportModal ?? modalStore.setShowChronicleExportModal;
-  const showReadinessModal = params.showReadinessModal ?? modalStore.showReadinessModal;
-  const setShowReadinessModal = params.setShowReadinessModal ?? modalStore.setShowReadinessModal;
-  const showFullScreenPreview = params.showFullScreenPreview ?? modalStore.showFullScreenPreview;
-  const setShowFullScreenPreview = params.setShowFullScreenPreview ?? modalStore.setShowFullScreenPreview;
-  const { activeTab, setActiveTab } = params;
+  useEffect(() => {
+    paramsRef.current = params;
+  });
+
   useEffect(() => {
     const bridge = getPlatformBridge();
     bridge.screen.setOrientation('unlocked');
@@ -113,33 +73,44 @@ export const useMasterBackButton = (params: UseMasterBackButtonParams) => {
       const consumedByStack = backButtonStack.dispatchBack();
       if (consumedByStack) return true;
 
-      if (showQRModal) { setShowQRModal(false); return true; }
-      if (showDiagnosticsModal) { setShowDiagnosticsModal(false); return true; }
-      if (showHistoryModal) { setShowHistoryModal(false); return true; }
-      if (showCheckpointsModal) { setShowCheckpointsModal(false); return true; }
-      if (showQuickMoments) { setShowQuickMoments(false); return true; }
-      if (showSummonModal) { setShowSummonModal(false); return true; }
-      if (showNewSceneModal) { setShowNewSceneModal(false); return true; }
-      if (showNewCharModal) { setShowNewCharModal(false); return true; }
-      if (showCampaignPickerModal) { setShowCampaignPickerModal(false); return true; }
-      if (showSelectivePublishModal) { setShowSelectivePublishModal(false); return true; }
-      if (showCompositorModal) { setShowCompositorModal(false); return true; }
-      if (showConversationEditor) { setShowConversationEditor(false); return true; }
-      if (showSessionLibraryModal) { setShowSessionLibraryModal(false); return true; }
-      if (showManageFavoritesModal) { setShowManageFavoritesModal(false); return true; }
-      if (showRevelationJournalModal) { setShowRevelationJournalModal(false); return true; }
-      if (showSessionPrepWizardModal) { setShowSessionPrepWizardModal(false); return true; }
-      if (showHandoutViewerModal) { setShowHandoutViewerModal(false); return true; }
-      if (showCampaignRecapModal) { setShowCampaignRecapModal(false); return true; }
-      if (showSoundboardModal) { setShowSoundboardModal(false); return true; }
-      if (showLightingPresetsModal) { setShowLightingPresetsModal(false); return true; }
-      if (showChronicleExportModal) { setShowChronicleExportModal(false); return true; }
-      if (showReadinessModal) { setShowReadinessModal(false); return true; }
+      const p = paramsRef.current;
+      const s = useMasterModalStore.getState();
 
-      if (showFullScreenPreview) { setShowFullScreenPreview(false); return true; }
+      const modalChecks: Array<[boolean, (open: boolean) => void]> = [
+        [p.showQRModal ?? s.showQRModal, p.setShowQRModal ?? s.setShowQRModal],
+        [p.showDiagnosticsModal ?? s.showDiagnosticsModal, p.setShowDiagnosticsModal ?? s.setShowDiagnosticsModal],
+        [p.showHistoryModal ?? s.showHistoryModal, p.setShowHistoryModal ?? s.setShowHistoryModal],
+        [p.showCheckpointsModal ?? s.showCheckpointsModal, p.setShowCheckpointsModal ?? s.setShowCheckpointsModal],
+        [p.showQuickMoments ?? s.showQuickMoments, p.setShowQuickMoments ?? s.setShowQuickMoments],
+        [p.showSummonModal ?? s.showSummonModal, p.setShowSummonModal ?? s.setShowSummonModal],
+        [p.showNewSceneModal ?? s.showNewSceneModal, p.setShowNewSceneModal ?? s.setShowNewSceneModal],
+        [p.showNewCharModal ?? s.showNewCharModal, p.setShowNewCharModal ?? s.setShowNewCharModal],
+        [p.showCampaignPickerModal ?? s.showCampaignPickerModal, p.setShowCampaignPickerModal ?? s.setShowCampaignPickerModal],
+        [p.showSelectivePublishModal ?? s.showSelectivePublishModal, p.setShowSelectivePublishModal ?? s.setShowSelectivePublishModal],
+        [p.showCompositorModal ?? s.showCompositorModal, p.setShowCompositorModal ?? s.setShowCompositorModal],
+        [p.showConversationEditor ?? s.showConversationEditor, p.setShowConversationEditor ?? s.setShowConversationEditor],
+        [p.showSessionLibraryModal ?? s.showSessionLibraryModal, p.setShowSessionLibraryModal ?? s.setShowSessionLibraryModal],
+        [p.showManageFavoritesModal ?? s.showManageFavoritesModal, p.setShowManageFavoritesModal ?? s.setShowManageFavoritesModal],
+        [p.showRevelationJournalModal ?? s.showRevelationJournalModal, p.setShowRevelationJournalModal ?? s.setShowRevelationJournalModal],
+        [p.showSessionPrepWizardModal ?? s.showSessionPrepWizardModal, p.setShowSessionPrepWizardModal ?? s.setShowSessionPrepWizardModal],
+        [p.showHandoutViewerModal ?? s.showHandoutViewerModal, p.setShowHandoutViewerModal ?? s.setShowHandoutViewerModal],
+        [p.showCampaignRecapModal ?? s.showCampaignRecapModal, p.setShowCampaignRecapModal ?? s.setShowCampaignRecapModal],
+        [p.showSoundboardModal ?? s.showSoundboardModal, p.setShowSoundboardModal ?? s.setShowSoundboardModal],
+        [p.showLightingPresetsModal ?? s.showLightingPresetsModal, p.setShowLightingPresetsModal ?? s.setShowLightingPresetsModal],
+        [p.showChronicleExportModal ?? s.showChronicleExportModal, p.setShowChronicleExportModal ?? s.setShowChronicleExportModal],
+        [p.showReadinessModal ?? s.showReadinessModal, p.setShowReadinessModal ?? s.setShowReadinessModal],
+        [p.showFullScreenPreview ?? s.showFullScreenPreview, p.setShowFullScreenPreview ?? s.setShowFullScreenPreview],
+      ];
 
-      if (activeTab !== 'live') {
-        setActiveTab('live');
+      for (const [isOpen, setOpen] of modalChecks) {
+        if (isOpen) {
+          setOpen(false);
+          return true;
+        }
+      }
+
+      if (p.activeTab !== 'live') {
+        p.setActiveTab('live');
         return true;
       }
 
@@ -149,54 +120,5 @@ export const useMasterBackButton = (params: UseMasterBackButtonParams) => {
     return () => {
       unbindBack();
     };
-  }, [
-    showQRModal,
-    setShowQRModal,
-    showDiagnosticsModal,
-    setShowDiagnosticsModal,
-    showHistoryModal,
-    setShowHistoryModal,
-    showCheckpointsModal,
-    setShowCheckpointsModal,
-    showQuickMoments,
-    setShowQuickMoments,
-    showSummonModal,
-    setShowSummonModal,
-    showNewSceneModal,
-    setShowNewSceneModal,
-    showNewCharModal,
-    setShowNewCharModal,
-    showCampaignPickerModal,
-    setShowCampaignPickerModal,
-    showSelectivePublishModal,
-    setShowSelectivePublishModal,
-    showCompositorModal,
-    setShowCompositorModal,
-    showConversationEditor,
-    setShowConversationEditor,
-    showSessionLibraryModal,
-    setShowSessionLibraryModal,
-    showManageFavoritesModal,
-    setShowManageFavoritesModal,
-    showRevelationJournalModal,
-    setShowRevelationJournalModal,
-    showSessionPrepWizardModal,
-    setShowSessionPrepWizardModal,
-    showHandoutViewerModal,
-    setShowHandoutViewerModal,
-    showCampaignRecapModal,
-    setShowCampaignRecapModal,
-    showSoundboardModal,
-    setShowSoundboardModal,
-    showLightingPresetsModal,
-    setShowLightingPresetsModal,
-    showChronicleExportModal,
-    setShowChronicleExportModal,
-    showReadinessModal,
-    setShowReadinessModal,
-    showFullScreenPreview,
-    setShowFullScreenPreview,
-    activeTab,
-    setActiveTab,
-  ]);
+  }, []);
 };

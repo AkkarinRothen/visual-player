@@ -102,6 +102,21 @@ export class VisualPlayerDB extends Dexie {
       scenePresets: 'id, campaignId, sceneId, isDeleted, createdAt, updatedAt',
       resourcePacks: 'id, name, category, author, installedAt',
     });
+    // v10 — añade índice sha256 a assets para deduplicación O(log N) sin full table scans
+    this.version(10).stores({
+      campaigns: 'id, title, createdAt, updatedAt',
+      characters: 'id, name, roleOrTitle',
+      scenes: 'id, name',
+      assets: 'id, name, type, createdAt, originUrl, packId, sha256',
+      settings: 'key',
+      checkpoints: 'id, campaignId, sessionId, type, createdAt',
+      encounters: 'id, campaignId, name, difficulty',
+      recoverySnapshots: 'id, roomId, sessionRevision, savedAt, exitType',
+      sessions: 'id, campaignId, status, isDeleted, createdAt, updatedAt',
+      sessionTemplates: 'id, campaignId, isDeleted, createdAt',
+      scenePresets: 'id, campaignId, sceneId, isDeleted, createdAt, updatedAt',
+      resourcePacks: 'id, name, category, author, installedAt',
+    });
   }
 }
 

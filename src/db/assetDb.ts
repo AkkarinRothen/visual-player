@@ -50,7 +50,13 @@ export async function registerImmutableAsset(
   dataUrl: string,
   originUrl?: string
 ): Promise<StoredAsset> {
-  const existing = await db.assets.filter((a) => a.dataUrl === dataUrl || (!!originUrl && a.originUrl === originUrl)).first();
+  let existing: StoredAsset | undefined;
+  if (originUrl) {
+    existing = await db.assets.where('originUrl').equals(originUrl).first();
+  }
+  if (!existing) {
+    existing = await db.assets.filter((a) => a.dataUrl === dataUrl).first();
+  }
   if (existing) {
     const updated: StoredAsset = {
       ...existing,
@@ -90,14 +96,16 @@ export async function registerOptimizedAsset(params: {
   posterDataUrl?: string;
   originUrl?: string;
 }): Promise<StoredAsset> {
-  const existing = await db.assets
-    .filter(
-      (a) =>
-        (!!params.sha256 && a.sha256 === params.sha256) ||
-        a.dataUrl === params.dataUrl ||
-        (!!params.originUrl && a.originUrl === params.originUrl)
-    )
-    .first();
+  let existing: StoredAsset | undefined;
+  if (params.sha256) {
+    existing = await db.assets.where('sha256').equals(params.sha256).first();
+  }
+  if (!existing && params.originUrl) {
+    existing = await db.assets.where('originUrl').equals(params.originUrl).first();
+  }
+  if (!existing) {
+    existing = await db.assets.filter((a) => a.dataUrl === params.dataUrl).first();
+  }
 
   if (existing) {
     const updated: StoredAsset = {
@@ -369,7 +377,9 @@ export async function scanPresetDependencies(
     if (item.url.startsWith('data:') || item.url.startsWith('blob:')) {
       includedCount++;
     } else {
-      const stored = await db.assets.filter((a) => a.originUrl === item.url || a.dataUrl === item.url).first();
+      const stored =
+        (await db.assets.where('originUrl').equals(item.url).first()) ??
+        (await db.assets.filter((a) => a.dataUrl === item.url).first());
       if (stored) {
         alreadyAvailableCount++;
       } else {

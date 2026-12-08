@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { Toaster } from 'sonner';
+import { GlobalConfirmDialog } from './GlobalConfirmDialog';
 
 export const VisualProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useEffect(() => {
@@ -34,6 +35,7 @@ export const VisualProviders: React.FC<{ children: React.ReactNode }> = ({ child
       <Tooltip.Provider delayDuration={220} skipDelayDuration={80}>
         {children}
       </Tooltip.Provider>
+      <GlobalConfirmDialog />
       <Toaster
         position="bottom-center"
         richColors
