@@ -9,6 +9,8 @@ import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
 import type { Role } from './types';
 import { VisualProviders } from './components/ui/VisualProviders';
 import { parseAppJoinUrl } from './services/appLinkService';
+import { getLastRoomByRole, normalizeRoomCode } from './services/roomHistoryService';
+import { getPreferredDeviceRole } from './services/deviceRolePreference';
 
 const Lobby = lazy(() => import('./components/lobby/Lobby').then((module) => ({ default: module.Lobby })));
 const PlayerDisplay = lazy(() => import('./components/display/PlayerDisplay').then((module) => ({ default: module.PlayerDisplay })));
@@ -41,18 +43,39 @@ const getInitialRoute = (): InitialRoute => {
   const joinCode = params.get('join');
   const secretParam = params.get('secret');
   const roleParam = params.get('role');
+  const displayRoomParam = params.get('room');
 
   if (joinCode) {
     return {
       role: 'master',
-      roomCode: joinCode.toUpperCase(),
+      roomCode: normalizeRoomCode(joinCode),
       pairingSecret: secretParam || '',
       shouldScrubUrl: true,
     };
   }
 
+  if (roleParam === 'display' || roleParam === 'workshop') {
+    return {
+      role: roleParam,
+      roomCode: roleParam === 'display' && displayRoomParam ? normalizeRoomCode(displayRoomParam) : '',
+      pairingSecret: '',
+      shouldScrubUrl: false,
+    };
+  }
+
+  // Dedicated Tablet auto-start: open Display directly on last room when preferred
+  if (getPreferredDeviceRole() === 'display') {
+    const lastDisplay = getLastRoomByRole('display');
+    return {
+      role: 'display',
+      roomCode: lastDisplay?.roomCode || '',
+      pairingSecret: '',
+      shouldScrubUrl: false,
+    };
+  }
+
   return {
-    role: roleParam === 'display' || roleParam === 'workshop' ? roleParam : 'lobby',
+    role: 'lobby',
     roomCode: '',
     pairingSecret: '',
     shouldScrubUrl: false,
@@ -183,11 +206,16 @@ export const App: React.FC = () => {
   }, [role]);
 
   const handleSelectRole = (selectedRole: Role, code?: string, checkpointId?: string) => {
-    if (code) {
-      setRoomCode(code);
-    }
+    setRoomCode(code ? normalizeRoomCode(code) : '');
     setInitialCheckpointId(checkpointId || undefined);
     setRole(selectedRole);
+  };
+
+  const handleExitToLobby = () => {
+    setRole('lobby');
+    if (typeof window !== 'undefined' && !Capacitor.isNativePlatform()) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
   };
 
   return (
@@ -204,7 +232,7 @@ export const App: React.FC = () => {
             {role === 'display' && (
               <PlayerDisplay
                 initialRoomCode={roomCode}
-                onExitToLobby={() => setRole('lobby')}
+                onExitToLobby={handleExitToLobby}
               />
             )}
             {role === 'master' && (
@@ -212,11 +240,11 @@ export const App: React.FC = () => {
                 initialRoomCode={roomCode}
                 pairingSecret={pairingSecret}
                 initialCheckpointId={initialCheckpointId}
-                onExitToLobby={() => setRole('lobby')}
+                onExitToLobby={handleExitToLobby}
               />
             )}
             {role === 'workshop' && (
-              <WorkshopView onExitToLobby={() => setRole('lobby')} />
+              <WorkshopView onExitToLobby={handleExitToLobby} />
             )}
           </Suspense>
         </ErrorBoundary>

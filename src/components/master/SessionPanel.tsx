@@ -167,6 +167,13 @@ export interface SessionPanelProps {
   onEndCombat?: () => void;
   onSaveManualCheckpoint?: () => void;
   onOpenCheckpoints?: () => void;
+  onCreateNewScene?: () => void;
+  onSavePropsToScene?: () => void;
+  previousScene?: Scene | null;
+  onReturnToPreviousScene?: () => void;
+  onSaveAtmosphereToScene?: () => void;
+  isSimpleMode?: boolean;
+  mesaAspectRatio?: number;
 }
 
 export const SessionPanel: React.FC<SessionPanelProps> = ({
@@ -258,6 +265,13 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
   onEndCombat,
   onSaveManualCheckpoint,
   onOpenCheckpoints,
+  onCreateNewScene,
+  onSavePropsToScene,
+  previousScene,
+  onReturnToPreviousScene,
+  onSaveAtmosphereToScene,
+  isSimpleMode = false,
+  mesaAspectRatio,
   hasRunningMacro = false,
   runningMacroName,
   onCancelMacro,
@@ -407,10 +421,7 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
 
   const [controlViewMode, setControlViewMode] = useState<'quick' | 'modular' | 'console'>(() => {
     if (initialViewMode) return initialViewMode;
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-      return 'quick';
-    }
-    return 'console';
+    return 'modular';
   });
   const [quickDialogueChar, setQuickDialogueChar] = useState<CharacterOnScreen | null>(null);
 
@@ -435,65 +446,76 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
 
   return (
     <div className="session-panel-root" role="main" aria-label="Panel de Sesión del DM">
-      <SessionIdentityHeader
-        sessionName={sessionName}
-        isEditingSessionName={isEditingSessionName}
-        sessionNameInputRef={sessionNameInputRef}
-        onStartEditSessionName={() => setIsEditingSessionName(true)}
-        onChangeSessionName={setSessionName}
-        onSessionNameKeyDown={handleSessionNameKeyDown}
-        onSessionNameBlur={handleSessionNameBlur}
-        backupStatus={backupStatus}
-        lastExportIsComplete={lastExportIsComplete}
-        draftSaveState={draftSaveState}
-        savedRelativeTime={savedRelativeTime}
-        savedSecondsAgo={savedSecondsAgo}
-        onOpenSessionLibrary={onOpenSessionLibrary}
-        onOpenResourcePacks={onOpenResourcePacks}
-        onSaveInitialBaseline={onSaveInitialBaseline}
-        onEvaluateReadiness={onEvaluateReadiness}
-        onSaveManualCheckpoint={onSaveManualCheckpoint}
-        onOpenCheckpoints={onOpenCheckpoints}
-      />
+      {!isSimpleMode && (
+        <SessionIdentityHeader
+          sessionName={sessionName}
+          isEditingSessionName={isEditingSessionName}
+          sessionNameInputRef={sessionNameInputRef}
+          onStartEditSessionName={() => setIsEditingSessionName(true)}
+          onChangeSessionName={setSessionName}
+          onSessionNameKeyDown={handleSessionNameKeyDown}
+          onSessionNameBlur={handleSessionNameBlur}
+          backupStatus={backupStatus}
+          lastExportIsComplete={lastExportIsComplete}
+          draftSaveState={draftSaveState}
+          savedRelativeTime={savedRelativeTime}
+          savedSecondsAgo={savedSecondsAgo}
+          onOpenSessionLibrary={onOpenSessionLibrary}
+          onOpenResourcePacks={onOpenResourcePacks}
+          onSaveInitialBaseline={onSaveInitialBaseline}
+          onEvaluateReadiness={onEvaluateReadiness}
+          onSaveManualCheckpoint={onSaveManualCheckpoint}
+          onOpenCheckpoints={onOpenCheckpoints}
+          viewModeSwitcher={
+            <Tabs.Root
+              className="session-view-tabs-root is-inline-compact"
+              value={controlViewMode}
+              onValueChange={(value) => setControlViewMode(value as 'quick' | 'modular' | 'console')}
+            >
+              <Tabs.List className="session-view-mode-selector is-inline-compact" aria-label="Modo de vista de control">
+                <Tabs.Trigger
+                  type="button"
+                  className="session-view-tab"
+                  value="modular"
+                  onClick={() => setControlViewMode('modular')}
+                >
+                  <LayoutGrid size={13} />
+                  <span>Panel Modular</span>
+                </Tabs.Trigger>
+                <Tabs.Trigger
+                  type="button"
+                  className="session-view-tab"
+                  value="quick"
+                  onClick={() => setControlViewMode('quick')}
+                >
+                  <Zap size={13} />
+                  <span>Hoy juego</span>
+                </Tabs.Trigger>
+                <Tabs.Trigger
+                  type="button"
+                  className="session-view-tab"
+                  value="console"
+                  onClick={() => setControlViewMode('console')}
+                >
+                  <Sliders size={13} />
+                  <span>Consola Clásica</span>
+                </Tabs.Trigger>
+                <button
+                  type="button"
+                  className="session-view-tab is-secondary-view"
+                  onClick={onToggleClassicView}
+                  title="Cambiar a la Vista Clásica anterior"
+                  data-testid="switch-to-classic-view-btn"
+                >
+                  <span>Vista Clásica</span>
+                </button>
+              </Tabs.List>
+            </Tabs.Root>
+          }
+        />
+      )}
 
-      {/* SELECTOR DE VISTA DE SESIÓN (HOY JUEGO / PANEL MODULAR / CONSOLA CLÁSICA) */}
-      <Tabs.Root
-        className="session-view-tabs-root"
-        value={controlViewMode}
-        onValueChange={(value) => setControlViewMode(value as 'quick' | 'modular' | 'console')}
-      >
-        <Tabs.List className="session-view-mode-selector" aria-label="Modo de vista de control">
-          <Tabs.Trigger
-            type="button"
-            className="session-view-tab"
-            value="quick"
-            onClick={() => setControlViewMode('quick')}
-          >
-            <Zap size={15} />
-            <span>Hoy juego</span>
-          </Tabs.Trigger>
-          <Tabs.Trigger
-            type="button"
-            className="session-view-tab"
-            value="modular"
-            onClick={() => setControlViewMode('modular')}
-          >
-            <LayoutGrid size={15} />
-            <span>Panel Modular</span>
-          </Tabs.Trigger>
-          <Tabs.Trigger
-            type="button"
-            className="session-view-tab"
-            value="console"
-            onClick={() => setControlViewMode('console')}
-          >
-            <Sliders size={15} />
-            <span>Consola Clásica</span>
-          </Tabs.Trigger>
-        </Tabs.List>
-      </Tabs.Root>
-
-      {controlViewMode === 'quick' ? (
+      {!isSimpleMode && controlViewMode === 'quick' ? (
         <LiveQuickSessionView
           campaign={campaign}
           liveState={liveState}
@@ -522,16 +544,23 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
           isMuted={isMuted}
           onToggleMuteTotal={onToggleMuteTotal}
         />
-      ) : controlViewMode === 'modular' ? (
+      ) : isSimpleMode || controlViewMode === 'modular' ? (
         <>
           <LiveModularControlPanel
             campaign={campaign}
             liveState={liveState}
             isConnected={connectionStatus === 'connected'}
+            isSimpleMode={isSimpleMode}
+            mesaAspectRatio={mesaAspectRatio}
             onUpdateCharacter={onUpdateCharacter}
             onUpdateDisplayField={onUpdateDisplayField}
             onSelectScene={onSelectScene}
             onOpenScenePicker={() => onSwitchToTab('library')}
+            onCreateNewScene={onCreateNewScene}
+            onSavePropsToScene={onSavePropsToScene}
+            previousScene={previousScene}
+            onReturnToPreviousScene={onReturnToPreviousScene}
+            onSaveAtmosphereToScene={onSaveAtmosphereToScene}
             onTriggerTransition={onTriggerShake}
             onOpenCharacterLibrary={onOpenCharacterLibrary || (() => onSwitchToTab('library'))}
             onOpenQuickDialogue={(charId) => {

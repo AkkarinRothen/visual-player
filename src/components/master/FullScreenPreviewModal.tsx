@@ -25,6 +25,7 @@ import {
 import { StageViewport } from '../display/StageViewport';
 import { CharacterDirectorOverlay } from './CharacterDirectorOverlay';
 import type { MesaTelemetryInfo } from '../../services/sessionCommandBus';
+import { triggerHaptic } from '../../utils/haptics';
 
 export interface FullScreenPreviewModalProps {
   liveState: DisplayState;
@@ -163,30 +164,38 @@ export const FullScreenPreviewModal: React.FC<FullScreenPreviewModalProps> = ({
           <div className="preview-modal-actions">
             {previewTab === 'live' && !hasAck && (
               <button
-                className={`text-xs px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${
+                type="button"
+                className={`stage-fx-pill text-xs rounded font-medium transition-colors flex items-center gap-1.5 ${
                   inspectingPending
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                     : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700'
                 }`}
-                onClick={() => setInspectingPending(!inspectingPending)}
+                onClick={() => {
+                  triggerHaptic('light');
+                  setInspectingPending(!inspectingPending);
+                }}
                 title="Alternar entre estado de la Mesa y vista previa local esperada"
               >
-                <Eye size={12} />
+                <Eye size={13} />
                 <span>{inspectingPending ? 'Ver estado Mesa' : 'Ver vista prevista'}</span>
               </button>
             )}
 
             {previewTab === 'live' && hasAck && pendingCommandsCount > 0 && (
               <button
-                className={`text-xs px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${
+                type="button"
+                className={`stage-fx-pill text-xs rounded font-medium transition-colors flex items-center gap-1.5 ${
                   inspectingPending
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                     : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700'
                 }`}
-                onClick={() => setInspectingPending(!inspectingPending)}
+                onClick={() => {
+                  triggerHaptic('light');
+                  setInspectingPending(!inspectingPending);
+                }}
                 title={inspectingPending ? 'Volver a la vista confirmada' : 'Inspeccionar cambios en vuelo'}
               >
-                <RefreshCw size={12} className={inspectingPending ? 'animate-spin' : ''} />
+                <RefreshCw size={13} className={inspectingPending ? 'animate-spin' : ''} />
                 <span>{inspectingPending ? 'Ver confirmada' : 'Ver pendientes en vuelo'}</span>
               </button>
             )}
@@ -194,22 +203,27 @@ export const FullScreenPreviewModal: React.FC<FullScreenPreviewModalProps> = ({
             {/* Director Mode Button */}
             <button
               type="button"
-              className={`text-xs px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${
+              className={`stage-fx-pill text-xs rounded font-medium transition-colors flex items-center gap-1.5 ${
                 isDirectorMode
                   ? 'bg-amber-500 text-slate-950 font-bold border border-amber-400 shadow-sm'
                   : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700'
               }`}
-              onClick={() => setIsDirectorMode(!isDirectorMode)}
+              onClick={() => {
+                triggerHaptic('light');
+                setIsDirectorMode(!isDirectorMode);
+              }}
               title="Activar / Desactivar Modo Dirección para mover y dirigir personajes en pantalla"
             >
-              <Move size={12} />
+              <Move size={13} />
               <span>{isDirectorMode ? 'Salir Dirección' : 'Modo Dirección'}</span>
             </button>
 
             {operationMode === 'staging' && hasPendingChanges && (
               <button
-                className="btn-primary-sm send-staged-btn"
+                type="button"
+                className="btn-primary-sm send-staged-btn stage-fx-pill"
                 onClick={() => {
+                  triggerHaptic('confirm');
                   onSendToScreen();
                   onClose();
                 }}
@@ -218,7 +232,13 @@ export const FullScreenPreviewModal: React.FC<FullScreenPreviewModalProps> = ({
                 <span>Enviar a Pantalla</span>
               </button>
             )}
-            <button className="icon-btn-ghost" onClick={onClose} title="Cerrar Vista Previa">
+            <button
+              type="button"
+              className="icon-btn-ghost stage-hud-btn"
+              onClick={onClose}
+              aria-label="Cerrar Vista Previa"
+              title="Cerrar Vista Previa"
+            >
               <X size={20} />
             </button>
           </div>
@@ -227,7 +247,7 @@ export const FullScreenPreviewModal: React.FC<FullScreenPreviewModalProps> = ({
         {/* Screen Preview Stage Container (Faithful 1:1 StageViewport) */}
         <div
           className="preview-stage-viewport relative overflow-hidden"
-          style={{ width: '100%', height: '520px', background: '#000' }}
+          style={{ width: '100%', height: 'min(72dvh, 620px)', minHeight: '240px', background: '#000' }}
         >
           {previewTab === 'live' && !hasAck && !inspectingPending ? (
             <div className="w-full h-full flex flex-col items-center justify-center bg-slate-950 text-slate-400 p-6 text-center">

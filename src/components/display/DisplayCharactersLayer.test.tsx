@@ -114,4 +114,36 @@ describe('DisplayCharactersLayer - Dual Token and Standee Rendering', () => {
     expect(container.querySelector('.tactical-display-token')).toBeTruthy();
     expect(container.querySelector('.standee-proportional-frame')).toBeFalsy();
   });
+
+  it('6. Muestra statusBadge en Standee y Token y aplica filtro de Silueta misteriosa', () => {
+    const silhouetteStandee: CharacterOnScreen = {
+      ...baseChar,
+      statusBadge: 'Herido',
+      revelation: {
+        isAppearanceRevealed: false,
+        isIdentityRevealed: false,
+        publicAlias: 'Desconocido',
+      },
+    };
+
+    const { container, rerender } = render(
+      <DisplayCharactersLayer
+        characters={[silhouetteStandee]}
+        tacticalGrid={{ ...mockTacticalGrid, enabled: false }}
+      />
+    );
+
+    expect(container.textContent).toContain('Herido');
+    expect(container.textContent).toContain('Desconocido');
+    const img = container.querySelector('img.standee-proportional-img');
+    expect(img?.getAttribute('data-silhouette')).toBe('true');
+
+    rerender(
+      <DisplayCharactersLayer
+        characters={[{ ...baseChar, displayStyle: 'token', statusBadge: 'Veneno' }]}
+        tacticalGrid={mockTacticalGrid}
+      />
+    );
+    expect(container.querySelector('[data-testid="token-status-badges-c-1"]')?.textContent).toContain('Veneno');
+  });
 });

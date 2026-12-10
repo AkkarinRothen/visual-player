@@ -1,7 +1,9 @@
-import React from 'react';
-import { Undo, Bookmark, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { Undo, Bookmark, ShieldCheck, Map as MapIcon, Users, CloudSun, Music, Swords, LayoutGrid } from 'lucide-react';
+import { triggerHaptic } from '../../../utils/haptics';
 import type {
   Scene,
+  SceneProp,
   Character,
   CharacterOnScreen,
   WeatherType,
@@ -16,18 +18,41 @@ import { ModularAtmosphereCard } from './ModularAtmosphereCard';
 import { ModularAudioCard } from './ModularAudioCard';
 
 export interface ModularCardsViewProps {
+  isSimpleMode?: boolean;
   currentScene?: Scene | null;
+  scenes?: Scene[];
   sceneName: string;
   backgroundUrl: string;
+  onSelectScene?: (scene: Scene) => void;
   onOpenScenePicker?: () => void;
+  onCreateNewScene?: () => void;
   onTriggerTransition?: () => void;
   onUploadBackground?: () => void;
+  onQuickUploadBackgroundFile?: (file: File) => void;
+  isUploadingGalleryBg?: boolean;
+  fitMode?: 'cover' | 'contain';
+  onToggleFitMode?: () => void;
+  propsOnMap?: SceneProp[];
+  selectedPropId?: string | null;
+  onAddMapImage?: () => void;
+  onSelectProp?: (id: string) => void;
+  onTogglePropVisibility?: (id: string) => void;
+  onRemoveProp?: (id: string) => void;
+  onSavePropsToScene?: () => void;
+  previousScene?: Scene | null;
+  onReturnToPreviousScene?: () => void;
+  sceneTransitionStyle?: 'fade' | 'cut' | 'dip_black';
+  onChangeTransitionStyle?: (style: 'fade' | 'cut' | 'dip_black') => void;
 
   characters: CharacterOnScreen[];
   campaignCharacters?: Character[];
   selectedCharId: string | null;
+  spotlightCharId?: string | null;
   onSelectCharacter: (id: string) => void;
   onToggleCharacterVisibility: (id: string, currentlyHidden: boolean) => void;
+  onToggleSpotlightCharacter?: (id: string) => void;
+  onToggleAllCharactersVisibility?: (hideAll: boolean) => void;
+  onQuickSummonCharacter?: (char: Character) => void;
   onOpenCharacterLibrary?: () => void;
   onCreateCharacter?: () => void;
 
@@ -69,17 +94,40 @@ export interface ModularCardsViewProps {
 }
 
 export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
+  isSimpleMode = false,
   currentScene,
+  scenes,
   sceneName,
   backgroundUrl,
+  onSelectScene,
   onOpenScenePicker,
+  onCreateNewScene,
   onTriggerTransition,
   onUploadBackground,
+  onQuickUploadBackgroundFile,
+  isUploadingGalleryBg = false,
+  fitMode,
+  onToggleFitMode,
+  propsOnMap,
+  selectedPropId,
+  onAddMapImage,
+  onSelectProp,
+  onTogglePropVisibility,
+  onRemoveProp,
+  onSavePropsToScene,
+  previousScene,
+  onReturnToPreviousScene,
+  sceneTransitionStyle,
+  onChangeTransitionStyle,
   characters,
   campaignCharacters,
   selectedCharId,
+  spotlightCharId,
   onSelectCharacter,
   onToggleCharacterVisibility,
+  onToggleSpotlightCharacter,
+  onToggleAllCharactersVisibility,
+  onQuickSummonCharacter,
   onOpenCharacterLibrary,
   onCreateCharacter,
   combatState,
@@ -115,31 +163,181 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
   canUndo = false,
   onSavePreset,
 }) => {
+  type SectionFilter = 'all' | 'scene' | 'characters' | 'atmosphere' | 'audio' | 'combat';
+  const [sectionFilter, setSectionFilter] = useState<SectionFilter>('all');
+  const [mobileSimpleTab, setMobileSimpleTab] = useState<'maps' | 'characters'>('maps');
+
+  const showSection = (section: Exclude<SectionFilter, 'all'>) =>
+    sectionFilter === 'all' || sectionFilter === section;
+
+  const isCombatActive = Boolean(combatState?.isActive);
+
   return (
     <div className="modular-control-scroll-area">
+      {/* Sticky quick section filter pills for zero-scroll jumps (Full Mode only) */}
+      {!isSimpleMode && (
+        <nav
+          className="modular-section-filter-bar"
+          aria-label="Filtrar secciones de control"
+          data-testid="modular-section-filter-bar"
+        >
+          <button
+            type="button"
+            className={`modular-filter-pill ${sectionFilter === 'all' ? 'active' : ''}`}
+            onClick={() => setSectionFilter('all')}
+          >
+            <LayoutGrid size={12} />
+            <span>Todo</span>
+          </button>
+          <button
+            type="button"
+            className={`modular-filter-pill ${sectionFilter === 'scene' ? 'active' : ''}`}
+            onClick={() => setSectionFilter((cur) => (cur === 'scene' ? 'all' : 'scene'))}
+          >
+            <MapIcon size={12} />
+            <span>Mapa</span>
+          </button>
+          <button
+            type="button"
+            className={`modular-filter-pill ${sectionFilter === 'characters' ? 'active' : ''}`}
+            onClick={() => setSectionFilter((cur) => (cur === 'characters' ? 'all' : 'characters'))}
+          >
+            <Users size={12} />
+            <span>PJ ({characters.length})</span>
+          </button>
+          <button
+            type="button"
+            className={`modular-filter-pill ${sectionFilter === 'atmosphere' ? 'active' : ''}`}
+            onClick={() => setSectionFilter((cur) => (cur === 'atmosphere' ? 'all' : 'atmosphere'))}
+          >
+            <CloudSun size={12} />
+            <span>Ambiente</span>
+          </button>
+          <button
+            type="button"
+            className={`modular-filter-pill ${sectionFilter === 'audio' ? 'active' : ''}`}
+            onClick={() => setSectionFilter((cur) => (cur === 'audio' ? 'all' : 'audio'))}
+          >
+            <Music size={12} />
+            <span>Audio</span>
+          </button>
+          {combatState && (
+            <button
+              type="button"
+              className={`modular-filter-pill ${sectionFilter === 'combat' ? 'active' : ''} ${isCombatActive ? 'is-live-combat' : ''}`}
+              onClick={() => setSectionFilter((cur) => (cur === 'combat' ? 'all' : 'combat'))}
+            >
+              <Swords size={12} />
+              <span>Combate</span>
+            </button>
+          )}
+        </nav>
+      )}
+
+      {/* Mobile 1-Thumb Switcher for Simple Mode (hidden on desktop >= 768px via CSS) */}
+      {isSimpleMode && (
+        <div
+          className="modular-mobile-simple-tabs"
+          data-testid="mobile-simple-thumb-tabs"
+          role="tablist"
+          aria-label="Cambiar entre Mapas y Personajes"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileSimpleTab === 'maps'}
+            data-testid="mobile-simple-tab-maps"
+            className={`modular-mobile-simple-tab ${mobileSimpleTab === 'maps' ? 'active' : ''}`}
+            onClick={() => {
+              triggerHaptic('light');
+              setMobileSimpleTab('maps');
+            }}
+          >
+            <MapIcon size={15} />
+            <span>Mapas</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileSimpleTab === 'characters'}
+            data-testid="mobile-simple-tab-chars"
+            className={`modular-mobile-simple-tab ${mobileSimpleTab === 'characters' ? 'active' : ''}`}
+            onClick={() => {
+              triggerHaptic('light');
+              setMobileSimpleTab('characters');
+            }}
+          >
+            <Users size={15} />
+            <span>Personajes ({characters.length})</span>
+          </button>
+        </div>
+      )}
+
       {/* 1. Escena actual */}
-      <ModularSceneCard
-        currentScene={currentScene}
-        sceneName={sceneName}
-        backgroundUrl={backgroundUrl}
-        onOpenScenePicker={onOpenScenePicker}
-        onTriggerTransition={onTriggerTransition}
-        onUploadBackground={onUploadBackground}
-      />
+      {(isSimpleMode || showSection('scene')) && (
+        <div
+          className={
+            isSimpleMode
+              ? `modular-simple-pane ${mobileSimpleTab === 'maps' ? 'is-mobile-active' : 'is-mobile-inactive'}`
+              : undefined
+          }
+        >
+          <ModularSceneCard
+            currentScene={currentScene}
+            scenes={scenes}
+            sceneName={sceneName}
+            backgroundUrl={backgroundUrl}
+            onSelectScene={onSelectScene}
+            onOpenScenePicker={onOpenScenePicker}
+            onCreateNewScene={onCreateNewScene}
+            onTriggerTransition={isSimpleMode ? undefined : onTriggerTransition}
+            onUploadBackground={onUploadBackground}
+            onQuickUploadBackgroundFile={onQuickUploadBackgroundFile}
+            isUploadingGalleryBg={isUploadingGalleryBg}
+            fitMode={fitMode}
+            onToggleFitMode={onToggleFitMode}
+            propsOnMap={propsOnMap}
+            selectedPropId={selectedPropId}
+            onAddMapImage={onAddMapImage}
+            onSelectProp={onSelectProp}
+            onTogglePropVisibility={onTogglePropVisibility}
+            onRemoveProp={onRemoveProp}
+            onSavePropsToScene={onSavePropsToScene}
+            previousScene={previousScene}
+            onReturnToPreviousScene={onReturnToPreviousScene}
+            sceneTransitionStyle={sceneTransitionStyle}
+            onChangeTransitionStyle={onChangeTransitionStyle}
+          />
+        </div>
+      )}
 
       {/* 2. Personajes en mesa */}
-      <ModularCharactersCard
-        characters={characters}
-        campaignCharacters={campaignCharacters}
-        selectedCharId={selectedCharId}
-        onSelectCharacter={onSelectCharacter}
-        onToggleCharacterVisibility={onToggleCharacterVisibility}
-        onOpenCharacterLibrary={onOpenCharacterLibrary}
-        onCreateCharacter={onCreateCharacter}
-      />
+      {(isSimpleMode || showSection('characters')) && (
+        <div
+          className={
+            isSimpleMode
+              ? `modular-simple-pane ${mobileSimpleTab === 'characters' ? 'is-mobile-active' : 'is-mobile-inactive'}`
+              : undefined
+          }
+        >
+          <ModularCharactersCard
+            characters={characters}
+            campaignCharacters={campaignCharacters}
+            selectedCharId={selectedCharId}
+            spotlightCharId={spotlightCharId}
+            onSelectCharacter={onSelectCharacter}
+            onToggleCharacterVisibility={onToggleCharacterVisibility}
+            onToggleSpotlightCharacter={onToggleSpotlightCharacter}
+            onToggleAllCharactersVisibility={onToggleAllCharactersVisibility}
+            onQuickSummonCharacter={onQuickSummonCharacter}
+            onOpenCharacterLibrary={onOpenCharacterLibrary}
+            onCreateCharacter={onCreateCharacter}
+          />
+        </div>
+      )}
 
-      {/* 3. Combate táctico */}
-      {combatState && (
+      {/* 3. Combate táctico (Full Mode only) */}
+      {!isSimpleMode && combatState && showSection('combat') && (
         <ModularCombatCard
           combatState={combatState}
           onNextCombatTurn={onNextCombatTurn}
@@ -156,64 +354,72 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
         />
       )}
 
-      {/* 4. Ambiente */}
-      <ModularAtmosphereCard
-        weather={weather}
-        weatherIntensity={weatherIntensity}
-        lighting={lighting}
-        onWeatherChange={onWeatherChange}
-        onWeatherIntensityChange={onWeatherIntensityChange}
-        onLightingChange={onLightingChange}
-        onOpenAtmospherePresets={onOpenAtmospherePresets}
-      />
+      {/* 4. Ambiente (Full Mode only) */}
+      {!isSimpleMode && showSection('atmosphere') && (
+        <ModularAtmosphereCard
+          weather={weather}
+          weatherIntensity={weatherIntensity}
+          lighting={lighting}
+          onWeatherChange={onWeatherChange}
+          onWeatherIntensityChange={onWeatherIntensityChange}
+          onLightingChange={onLightingChange}
+          onOpenAtmospherePresets={onOpenAtmospherePresets}
+        />
+      )}
 
-      {/* 5. Audio */}
-      <ModularAudioCard
-        trackTitle={audioTrackTitle}
-        isPlaying={isAudioPlaying}
-        volume={audioVolume}
-        onTogglePlay={onToggleAudioPlay}
-        onVolumeChange={onAudioVolumeChange}
-        onNextTrack={onNextTrack}
-        onPrevTrack={onPrevTrack}
-        onOpenSoundtrack={onOpenSoundtrack}
-        ambientLayer={ambientLayer}
-        onChangeAmbientLayer={onChangeAmbientLayer}
-      />
+      {/* 5. Audio (Full Mode only) */}
+      {!isSimpleMode && showSection('audio') && (
+        <ModularAudioCard
+          trackTitle={audioTrackTitle}
+          isPlaying={isAudioPlaying}
+          volume={audioVolume}
+          onTogglePlay={onToggleAudioPlay}
+          onVolumeChange={onAudioVolumeChange}
+          onNextTrack={onNextTrack}
+          onPrevTrack={onPrevTrack}
+          onOpenSoundtrack={onOpenSoundtrack}
+          ambientLayer={ambientLayer}
+          onChangeAmbientLayer={onChangeAmbientLayer}
+        />
+      )}
 
-      {/* 5. Footer Actions: Deshacer & Guardar Preset */}
-      <div className="modular-footer-actions">
-        {onUndo && (
-          <button
-            type="button"
-            className="modular-footer-btn undo"
-            onClick={onUndo}
-            disabled={!canUndo}
-            title="Deshacer el último cambio"
-          >
-            <Undo size={16} />
-            <span>Deshacer</span>
-          </button>
-        )}
+      {/* 5. Footer Actions: Deshacer & Guardar Preset (Full Mode only) */}
+      {!isSimpleMode && (
+        <>
+          <div className="modular-footer-actions">
+            {onUndo && (
+              <button
+                type="button"
+                className="modular-footer-btn undo"
+                onClick={onUndo}
+                disabled={!canUndo}
+                title="Deshacer el último cambio"
+              >
+                <Undo size={16} />
+                <span>Deshacer</span>
+              </button>
+            )}
 
-        {onSavePreset && (
-          <button
-            type="button"
-            className="modular-footer-btn save-preset"
-            onClick={onSavePreset}
-            title="Guardar estado como preset de escena"
-          >
-            <Bookmark size={16} />
-            <span>Guardar preset</span>
-          </button>
-        )}
-      </div>
+            {onSavePreset && (
+              <button
+                type="button"
+                className="modular-footer-btn save-preset"
+                onClick={onSavePreset}
+                title="Guardar estado como preset de escena"
+              >
+                <Bookmark size={16} />
+                <span>Guardar preset</span>
+              </button>
+            )}
+          </div>
 
-      {/* 6. Live Status legend */}
-      <div className="modular-status-badge">
-        <ShieldCheck size={14} style={{ color: '#34d399' }} />
-        <span>Todos los cambios se aplican <strong>al instante</strong>. No se publica nada.</span>
-      </div>
+          {/* 6. Live Status legend */}
+          <div className="modular-status-badge">
+            <ShieldCheck size={14} style={{ color: '#34d399' }} />
+            <span>Todos los cambios se aplican <strong>al instante</strong>. No se publica nada.</span>
+          </div>
+        </>
+      )}
     </div>
   );
 };

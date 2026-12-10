@@ -17,6 +17,7 @@ import { getIceConfiguration } from './iceConfig';
 import { iceTelemetry, type IceTelemetrySnapshot } from './iceTelemetry';
 import { connectionDiagnostics } from './connectionDiagnostics';
 import { connectivityStateMachine } from './connectivityStateMachine';
+import { syncAssetDeduplicator } from './syncAssetDeduplicator';
 
 import { getPlatformBridge } from '../platform';
 import type { NetworkStatusInfo } from '../platform/types';
@@ -35,17 +36,19 @@ class PeerService {
   private isDisplayRole: boolean = false;
   private pingInterval: number | null = null;
   private lastPingSentAt: number = 0;
+  private lastInboundActivityAt: number = 0;
   private latencyMs: number = 0;
   private reconnectTimeout: number | null = null;
   private reconnectAttempts: number = 0;
   private maxReconnectAttempts: number = 10;
+  private readonly heartbeatTimeoutMs: number = 16000;
 
   // Anti-Storm & Single-Flight State
   private connectionGeneration: number = 0;
   private isIntentionalDestroy: boolean = false;
   private activeConnectPromise: Promise<any> | null = null;
   private unavailableIdRetries: number = 0;
-  private maxUnavailableIdRetries: number = 3;
+  private maxUnavailableIdRetries: number = 10;
 
   // Native Network Transition Tracking
   private lastObservedNetworkEpoch: string = '';
@@ -76,6 +79,71 @@ class PeerService {
     } catch {
       // Graceful fallback if platform bridge is not yet initialized
     }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => {
+        this.triggerImmediateRecovery('browser_online');
+      });
+      // Release PeerJS signaling room ID cleanly on tab/app close so reopening the same PIN works immediately
+      const releaseOnUnload = () => {
+        if (this.peer && !this.peer.destroyed) {
+          try {
+            this.isIntentionalDestroy = true;
+            this.peer.destroy();
+          } catch {
+            // Ignore teardown errors on unload
+          }
+        }
+      };
+      window.addEventListener('pagehide', releaseOnUnload);
+      window.addEventListener('beforeunload', releaseOnUnload);
+    }
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          if (this.status === 'connected' && !this.isDisplayRole) {
+            // Immediately probe link liveness on wake
+            this.lastPingSentAt = Date.now();
+            this.sendRaw(createVersionedMessage('PING', { timestamp: this.lastPingSentAt }));
+          } else {
+            this.triggerImmediateRecovery('visibility_resume');
+          }
+        }
+      });
+    }
+  }
+
+  /**
+   * Resets retry counters and immediately re-establishes connection when Wi-Fi returns or app wakes up.
+   */
+  public triggerImmediateRecovery(reason: string = 'manual') {
+    if (!this.currentRoomId || this.isIntentionalDestroy) return;
+    if (this.status === 'connected') return;
+
+    this.reconnectAttempts = 0;
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
+    }
+    if (this.networkDebounceTimer) {
+      clearTimeout(this.networkDebounceTimer);
+    }
+
+    connectionDiagnostics.logEvent('signaling', 'IMMEDIATE_RECOVERY_TRIGGERED', {
+      reason,
+      roomId: this.currentRoomId,
+      role: this.isDisplayRole ? 'display' : 'master',
+    });
+
+    this.networkDebounceTimer = window.setTimeout(() => {
+      if (this.isIntentionalDestroy || !this.currentRoomId || this.status === 'connected') return;
+      if (this.isDisplayRole) {
+        void this.initDisplay(this.currentRoomId);
+      } else {
+        void this.connectAsMaster(this.currentRoomId);
+      }
+    }, 350);
   }
 
   public handleNetworkTransition(status: NetworkStatusInfo) {
@@ -224,8 +292,10 @@ class PeerService {
             if (err.type === 'unavailable-id') {
               if (this.unavailableIdRetries < this.maxUnavailableIdRetries) {
                 this.unavailableIdRetries++;
+                const retryDelayMs = this.unavailableIdRetries <= 3 ? 1500 : this.unavailableIdRetries <= 6 ? 2500 : 3500;
                 console.log(`[PeerDisplay] Room ID busy, waiting for release (Attempt ${this.unavailableIdRetries}/${this.maxUnavailableIdRetries})...`);
-                this.scheduleReconnect(() => this.initDisplay(roomCode), currentGen, 1500);
+                this.notifyStatus('connecting');
+                this.scheduleReconnect(() => this.initDisplay(roomCode), currentGen, retryDelayMs);
               } else {
                 console.warn('[PeerDisplay] Room ID persistently busy on signaling server.');
                 this.notifyStatus('error');
@@ -277,7 +347,12 @@ class PeerService {
         const pc = (conn as unknown as { peerConnection: RTCPeerConnection }).peerConnection;
         iceTelemetry.attach(pc);
       }
-      this.send({ type: 'REQUEST_FULL_STATE' as SyncMessageType });
+      this.send({
+        type: 'REQUEST_FULL_STATE' as SyncMessageType,
+        payload: {
+          knownAssetHashes: syncAssetDeduplicator.getDisplayKnownHashes(),
+        },
+      });
     });
 
     conn.on('data', (data) => {
@@ -347,8 +422,14 @@ class PeerService {
 
           this.peer.on('error', (err) => {
             if (currentGen !== this.connectionGeneration || this.isIntentionalDestroy) return;
-            console.error('[PeerMaster] Peer error:', err);
             connectionDiagnostics.logEvent('error', 'MASTER_PEER_ERROR', { type: err.type, message: err.message });
+            if (err.type === 'peer-unavailable') {
+              console.log(`[PeerMaster] Tablet room ${formattedCode} not open yet, waiting cleanly...`);
+              this.notifyStatus('connecting');
+              this.scheduleReconnect(() => this.connectAsMaster(formattedCode), currentGen, 2500);
+              return;
+            }
+            console.error('[PeerMaster] Peer error:', err);
             this.notifyStatus('error');
             this.scheduleReconnect(() => this.connectAsMaster(formattedCode), currentGen);
           });
@@ -394,6 +475,8 @@ class PeerService {
       if (generation !== this.connectionGeneration || this.isIntentionalDestroy) return;
       console.log('[PeerMaster] Connected to Display successfully!');
       this.reconnectAttempts = 0;
+      this.lastInboundActivityAt = Date.now();
+      syncAssetDeduplicator.resetPeerKnownHashes();
       this.notifyStatus('connected');
       connectivityStateMachine.dispatch({ type: 'DATA_CHANNEL_OPEN' });
 
@@ -431,6 +514,14 @@ class PeerService {
    * Process raw data using the Versioned Protocol v1 pipeline.
    */
   private processIncomingData(raw: unknown, conn: DataConnection) {
+    this.lastInboundActivityAt = Date.now();
+    try {
+      const approxBytes = typeof raw === 'string' ? raw.length : JSON.stringify(raw).length;
+      syncAssetDeduplicator.recordBytesReceived(approxBytes);
+    } catch {
+      // Ignore byte estimation failure
+    }
+
     const validation = validateIncomingMessage(raw);
     if (!validation.isValid || !validation.message) {
       console.warn('[PeerProtocol] Rejected malformed message:', raw, validation.error);
@@ -513,8 +604,45 @@ class PeerService {
 
   private startHeartbeat() {
     this.stopHeartbeat();
+    this.lastInboundActivityAt = Date.now();
+    let backgroundSkipCounter = 0;
+
     this.pingInterval = window.setInterval(() => {
-      this.lastPingSentAt = Date.now();
+      if (this.isIntentionalDestroy || this.status !== 'connected') return;
+
+      const now = Date.now();
+      const isHidden = typeof document !== 'undefined' && document.hidden;
+
+      // Watchdog: detect silent zombie WebRTC drops when no PONG or inbound traffic arrives
+      const silenceMs = now - this.lastInboundActivityAt;
+      const effectiveTimeoutMs = isHidden ? this.heartbeatTimeoutMs * 2 : this.heartbeatTimeoutMs;
+      if (this.lastInboundActivityAt > 0 && silenceMs > effectiveTimeoutMs) {
+        console.warn(`[PeerService] Heartbeat watchdog triggered after ${Math.round(silenceMs)}ms silence. Reconnecting...`);
+        connectionDiagnostics.logEvent('signaling', 'HEARTBEAT_WATCHDOG_TIMEOUT', {
+          silenceMs,
+          roomId: this.currentRoomId,
+        });
+        this.stopHeartbeat();
+        try {
+          this.connection?.close();
+        } catch {
+          // Ignore close errors
+        }
+        this.notifyStatus('disconnected');
+        connectivityStateMachine.dispatch({ type: 'DATA_CHANNEL_CLOSED' });
+        this.triggerImmediateRecovery('heartbeat_watchdog');
+        return;
+      }
+
+      // Adaptive cadence: every 5s when foreground, every 15s when hidden to save battery/data
+      if (isHidden) {
+        backgroundSkipCounter = (backgroundSkipCounter + 1) % 3;
+        if (backgroundSkipCounter !== 0) return;
+      } else {
+        backgroundSkipCounter = 0;
+      }
+
+      this.lastPingSentAt = now;
       const ping = createVersionedMessage('PING', { timestamp: this.lastPingSentAt });
       this.sendRaw(ping);
     }, 5000);
@@ -575,15 +703,23 @@ class PeerService {
     }
 
     const actualDispatch = () => {
+      let sentBytes = 0;
+      try {
+        sentBytes = JSON.stringify(msg).length;
+      } catch {
+        sentBytes = 0;
+      }
       if (this.isDisplayRole) {
         this.connections.forEach((conn) => {
           if (conn.open) {
             conn.send(msg);
+            if (sentBytes > 0) syncAssetDeduplicator.recordBytesSent(sentBytes);
           }
         });
       } else {
         if (this.connection && this.connection.open) {
           this.connection.send(msg);
+          if (sentBytes > 0) syncAssetDeduplicator.recordBytesSent(sentBytes);
         }
       }
     };

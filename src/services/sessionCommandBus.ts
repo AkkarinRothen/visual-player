@@ -16,6 +16,7 @@ import {
   type CommandReceiptStore,
 } from './commandReceiptStore';
 import { sanitizeDisplayStateForDisplay } from '../domain/display/displaySanitizer';
+import { syncAssetDeduplicator } from './syncAssetDeduplicator';
 
 export interface ISessionTransport {
   send: (msg: any) => void;
@@ -36,6 +37,9 @@ export interface MesaTelemetryInfo {
   hasReceivedInitialMesaAck?: boolean;
   lastAuditReport?: AuditMesaReport;
   lastErrorMessage?: string;
+  batteryLevel?: number;
+  batteryCharging?: boolean;
+  appliedSceneName?: string;
 }
 
 export interface CommandBusOptions {
@@ -96,6 +100,9 @@ export class SessionCommandBus {
           viewport: DisplayViewportTelemetry;
           assetsStatus?: DisplayAssetsStatus;
           audioStatus?: DisplayAudioStatus;
+          batteryLevel?: number;
+          batteryCharging?: boolean;
+          appliedSceneName?: string;
         };
         if (p && p.viewport) {
           this.lastMesaTelemetry = {
@@ -108,6 +115,9 @@ export class SessionCommandBus {
             lastConfirmedStateSnapshot: this.lastMesaTelemetry?.lastConfirmedStateSnapshot,
             sessionId: this.sessionId,
             hasReceivedInitialMesaAck: this.lastMesaTelemetry?.hasReceivedInitialMesaAck ?? false,
+            batteryLevel: p.batteryLevel !== undefined ? p.batteryLevel : this.lastMesaTelemetry?.batteryLevel,
+            batteryCharging: p.batteryCharging !== undefined ? p.batteryCharging : this.lastMesaTelemetry?.batteryCharging,
+            appliedSceneName: p.appliedSceneName || this.lastMesaTelemetry?.appliedSceneName,
           };
           this.emitTelemetry();
         }
@@ -261,7 +271,7 @@ export class SessionCommandBus {
     this.recordConfirmedState(publicState);
     const message = {
       type: 'FULL_STATE',
-      payload: sanitizeDisplayStateForDisplay(publicState),
+      payload: syncAssetDeduplicator.dehydrateDisplayState(sanitizeDisplayStateForDisplay(publicState)),
       isResync: true,
       sessionId: this.sessionId,
       connectionEpoch: this.connectionEpoch,
@@ -467,7 +477,8 @@ export class SessionCommandBus {
 
   public dispatchFullState(state: DisplayState, revision?: number): string {
     const sanitizedState = sanitizeDisplayStateForDisplay(state);
-    return this.sendCommand('FULL_STATE', sanitizedState, {
+    const wireState = syncAssetDeduplicator.dehydrateDisplayState(sanitizedState);
+    return this.sendCommand('FULL_STATE', wireState, {
       params: { sceneName: state.sceneName, revision },
       stateSnapshot: sanitizedState,
     });

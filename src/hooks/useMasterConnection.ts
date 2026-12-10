@@ -5,6 +5,7 @@ import { peerService } from '../services/peerService';
 import { sessionCommandBus, type MesaTelemetryInfo } from '../services/sessionCommandBus';
 import { acquireServerSessionToken, startTurnRenewalWatcher } from '../services/iceConfig';
 import { createVideoChunks } from '../services/videoChunkSyncService';
+import { syncAssetDeduplicator } from '../services/syncAssetDeduplicator';
 
 interface UseMasterConnectionOptions {
   initialRoomCode?: string;
@@ -48,7 +49,7 @@ export function useMasterConnection(options: UseMasterConnectionOptions = {}) {
     sessionCommandBus.recordConfirmedState(state);
     peerService.send({
       type: 'FULL_STATE',
-      payload: state,
+      payload: syncAssetDeduplicator.dehydrateDisplayState(state),
     });
   }, []);
 
@@ -65,15 +66,27 @@ export function useMasterConnection(options: UseMasterConnectionOptions = {}) {
       connectToRoom(initialRoomCode, pairingSecret);
     }
 
+    let prevStatus: ConnectionStatus = peerService.getStatus();
     const unsubStatus = peerService.onStatusChange((status, _, lat) => {
       setConnectionStatus(status);
       if (lat !== undefined) {
         setLatencyMs(lat);
       }
+      // Auto-sync any changes made while briefly disconnected as soon as link recovers
+      if (status === 'connected' && prevStatus !== 'connected') {
+        syncAssetDeduplicator.resetPeerKnownHashes();
+        onFullStateRequestedRef.current?.();
+      }
+      prevStatus = status;
     });
 
     const unsubMsg = peerService.onMessage(async (msg: any) => {
       if (msg.type === 'REQUEST_FULL_STATE') {
+        syncAssetDeduplicator.resetPeerKnownHashes();
+        const knownHashes = msg.payload?.knownAssetHashes;
+        if (Array.isArray(knownHashes) && knownHashes.length > 0 && !msg.payload?.resetAssetCache) {
+          syncAssetDeduplicator.seedPeerKnownHashes(knownHashes);
+        }
         onFullStateRequestedRef.current?.();
       } else if (msg.type === 'VIDEO_AVAILABILITY_QUERY') {
         const { assetId } = msg.payload || {};

@@ -107,7 +107,7 @@ describe('LiveModularControlPanel (Propuesta 4 + Propuesta 1)', () => {
     expect(screen.getByTestId('modular-char-chip-char-elara')).toBeDefined();
 
     expect(screen.getByLabelText('Ambiente y clima')).toBeDefined();
-    expect(screen.getByText('Lluvia')).toBeDefined();
+    expect(screen.getAllByText('Lluvia').length).toBeGreaterThan(0);
     expect(screen.getByText('65%')).toBeDefined();
 
     expect(screen.getByLabelText('Control de Audio')).toBeDefined();

@@ -1,22 +1,55 @@
 /* ==========================================================================
    ADAPTIVE ROLE-BASED NAVIGATION & MOBILE ONE-HAND CONTROLS
    ========================================================================== */
+.master-preview-slot,
+.master-preview-inline {
+  display: contents;
+}
+
+.mobile-combat-preview {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .master-preview-slot.is-combat .master-preview-inline {
+    display: none;
+  }
+
+  .mobile-combat-preview {
+    display: block;
+    min-height: 44px;
+    margin-inline: 10px;
+    padding: 6px 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--vp-surface-2, #131a29);
+    color: var(--text-main);
+    font: inherit;
+  }
+}
+
 .mobile-bottom-nav {
   display: none;
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  height: calc(68px + env(safe-area-inset-bottom, 0px));
-  padding: 5px 8px env(safe-area-inset-bottom, 0px);
-  background: rgba(8, 13, 24, 0.94);
-  backdrop-filter: blur(18px);
-  border-top: 1px solid rgba(71, 85, 105, 0.55);
-  box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.38);
+  height: calc(62px + env(safe-area-inset-bottom, 0px));
+  padding: 5px 10px env(safe-area-inset-bottom, 0px);
+  background: rgba(8, 13, 24, 0.95);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.42);
   z-index: 90;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  gap: 3px;
+  gap: 4px;
+}
+
+.mobile-bottom-nav.is-simple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 /* Leave the editing viewport clear while Android's IME is open. */
@@ -119,12 +152,51 @@
   /* Compact header for mobile one-hand reach */
   .master-header .header-top {
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: 5px 8px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
   }
 
   .master-header .app-title {
-    font-size: 1.1rem;
+    font-size: 0.92rem;
+    letter-spacing: 0.04em;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .master-header .header-controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+}
+
+/* Mobile landscape: hide bottom nav and slim down header for max tactical map height */
+@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+
+  .master-controller-root {
+    padding-bottom: 0 !important;
+  }
+
+  .master-header .header-top {
+    flex-wrap: nowrap;
+    padding: 4px 10px;
+    margin-bottom: 0;
+    min-height: 38px;
+  }
+
+  .master-header .app-title {
+    font-size: 0.85rem;
+    max-width: 180px;
+  }
+
+  .master-header .header-controls {
+    width: auto;
   }
 }
 
@@ -170,22 +242,22 @@
 }
 
 .mobile-nav-item.scene-entry {
-  min-height: 56px;
-  margin-top: -12px;
-  border: 1px solid rgba(245, 158, 11, 0.55);
-  background: linear-gradient(180deg, #f59e0b, #d97706);
-  color: #0b1120;
-  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.26);
-  font-weight: 900;
+  min-height: 46px;
+  margin-top: 0;
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(217, 119, 6, 0.16));
+  color: #fde68a;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.16);
+  font-weight: 800;
 }
 
 .mobile-nav-item.scene-entry svg {
-  color: #0b1120;
+  color: #fbbf24;
 }
 
 .mobile-nav-item.scene-entry:active {
-  transform: translateY(1px) scale(0.99);
-  background: linear-gradient(180deg, #fbbf24, #d97706);
+  transform: scale(0.97);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(217, 119, 6, 0.24));
 }
 
 /* Mobile Quick Action Bar */
@@ -364,13 +436,12 @@
 
   .master-header .app-title {
     min-width: 0;
-    max-width: calc(100vw - 178px);
-    overflow: hidden;
+    max-width: 100%;
     font-size: clamp(0.82rem, 4vw, 1.05rem);
     line-height: 1.08;
     letter-spacing: 0.4px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .master-header .app-badge {
@@ -1128,11 +1199,12 @@
   }
 }
 
-/* Reversible Android tabletop mode. The trigger stays above every hidden control. */
+/* Reversible Android tabletop mode. Positioned bottom-right above the dock so it never overlaps MasterHeader. */
 .party-mode-control {
   position: fixed;
-  top: calc(12px + var(--sat));
-  right: calc(12px + var(--sar));
+  top: auto;
+  bottom: calc(var(--vp-emergency-dock-height, 58px) + 12px + var(--sab));
+  right: calc(14px + var(--sar));
   z-index: 220;
   display: flex;
   flex-direction: column;
@@ -1141,17 +1213,17 @@
 }
 
 .party-mode-trigger {
-  min-height: 44px;
+  min-height: 38px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 9px 13px;
+  padding: 7px 12px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 999px;
   background: rgba(15, 18, 30, 0.9);
   color: #cbd5e1;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(14px);
@@ -1271,8 +1343,9 @@
 
 @media (max-width: 520px) {
   .party-mode-control {
-    top: calc(8px + var(--sat));
-    right: calc(8px + var(--sar));
+    top: auto;
+    bottom: calc(var(--vp-bottom-nav-height, 64px) + var(--vp-emergency-dock-height, 58px) + 12px + var(--sab));
+    right: calc(10px + var(--sar));
   }
 
   .party-mode-trigger span {
@@ -1280,9 +1353,17 @@
   }
 
   .party-mode-trigger {
-    width: 44px;
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
     justify-content: center;
-    padding: 9px;
+    padding: 7px;
+    opacity: 0.75;
+  }
+
+  .party-mode-trigger:active,
+  .party-mode-trigger:focus-visible {
+    opacity: 1;
   }
 }
 
@@ -1617,6 +1698,16 @@
     padding-bottom: calc(var(--vp-bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + 4px);
   }
 
+  .master-controller-root > .emergency-dock-container {
+    position: static;
+    flex: 0 0 auto;
+    padding-block: 4px;
+  }
+
+  .visual-keyboard-open .master-controller-root > .emergency-dock-container {
+    display: none;
+  }
+
   .modular-control-scroll-area {
     padding-bottom: calc(var(--vp-emergency-dock-height, 58px) + 28px);
   }
@@ -1626,5 +1717,80 @@
 @media (max-width: 767px) and (max-height: 700px) {
   .modular-stage-wrapper {
     max-height: 34dvh;
+  }
+}
+
+/* Android WebView touch hardening: prevent accidental text selection on controls & contain modal scroll */
+.modular-stage-wrapper,
+.stage-hud-bar,
+.mobile-bottom-nav,
+.emergency-dock-container,
+.display-hud,
+.icon-action-btn,
+.modular-stage-btn,
+.stage-quick-chip,
+.stage-hud-btn,
+.stage-hud-pill,
+.stage-fx-pill,
+.modular-btn-action {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.icon-action-btn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.icon-action-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+@media (pointer: coarse) {
+  .icon-action-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+.modular-control-scroll-area,
+.android-sheet-scroll,
+.mobile-more-sheet,
+.modal-content {
+  overscroll-behavior: contain;
+}
+
+/* Comfortable touch targets & instant press feedback across modals, rosters & lobby */
+.modal-close,
+.android-sheet-close,
+.icon-btn-ghost,
+.roster-card,
+.lobby-btn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.modal-close:active,
+.android-sheet-close:active,
+.icon-btn-ghost:active,
+.roster-card:active,
+.lobby-btn:active {
+  transform: scale(0.96);
+}
+
+@media (pointer: coarse) {
+  .modal-close,
+  .android-sheet-close,
+  .icon-btn-ghost {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .roster-card,
+  .lobby-btn {
+    min-height: 44px;
   }
 }

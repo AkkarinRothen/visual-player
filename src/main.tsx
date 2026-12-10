@@ -4,6 +4,9 @@ import { Capacitor } from '@capacitor/core'
 import { toast } from 'sonner'
 import './index.css'
 import App from './App.tsx'
+import { initUiTheme } from './services/uiThemeService'
+
+initUiTheme()
 
 if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
   void import('virtual:pwa-register').then(({ registerSW }) => {

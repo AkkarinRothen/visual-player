@@ -36,6 +36,7 @@ export interface SessionIdentityHeaderProps {
   onEvaluateReadiness?: () => void;
   onSaveManualCheckpoint?: () => void;
   onOpenCheckpoints?: () => void;
+  viewModeSwitcher?: React.ReactNode;
 }
 
 export const SessionIdentityHeader: React.FC<SessionIdentityHeaderProps> = ({
@@ -57,6 +58,7 @@ export const SessionIdentityHeader: React.FC<SessionIdentityHeaderProps> = ({
   onEvaluateReadiness,
   onSaveManualCheckpoint,
   onOpenCheckpoints,
+  viewModeSwitcher,
 }) => {
   return (
     <header className="session-identity-header">
@@ -84,6 +86,9 @@ export const SessionIdentityHeader: React.FC<SessionIdentityHeaderProps> = ({
             {sessionName || 'Sin nombre'}
             <Pencil size={11} className="session-name-edit-icon" />
           </button>
+        )}
+        {viewModeSwitcher && (
+          <div className="session-identity-view-switcher">{viewModeSwitcher}</div>
         )}
       </div>
       <div className="session-identity-right">

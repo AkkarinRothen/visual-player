@@ -29,6 +29,31 @@ let isSessionActive: boolean = false;
 let pendingTokenPromise: Promise<string | null> | null = null;
 let pendingTurnPromise: Promise<IceServerConfig[]> | null = null;
 
+const ICE_FETCH_TIMEOUT_MS = 2500;
+
+function shouldSkipRelativeApiInNativeShell(): boolean {
+  if (typeof window === 'undefined') return false;
+  const origin = window.location?.origin || '';
+  const hasCustomApiBase = Boolean(import.meta.env?.VITE_API_BASE_URL);
+  if (hasCustomApiBase) return false;
+  // Capacitor Android/iOS runs on https://localhost or capacitor://localhost without serverless /api/* routes
+  const isCapacitorNative =
+    typeof (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform ===
+      'function' &&
+    Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+  return isCapacitorNative || origin.startsWith('capacitor://');
+}
+
+async function fetchWithShortTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ICE_FETCH_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Requests a cryptographically signed session token from the server with single-flight deduplication.
  */
@@ -37,6 +62,9 @@ export async function acquireServerSessionToken(
   roomSecret?: string,
   role: 'display' | 'master' | 'spectator' = 'display'
 ): Promise<string | null> {
+  if (shouldSkipRelativeApiInNativeShell()) {
+    return null;
+  }
   if (pendingTokenPromise) {
     return pendingTokenPromise;
   }
@@ -51,7 +79,8 @@ export async function acquireServerSessionToken(
         body.roomSecret = roomSecret;
       }
 
-      const response = await fetch('/api/session-token', {
+      const apiBase = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
+      const response = await fetchWithShortTimeout(`${apiBase}/api/session-token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -113,6 +142,9 @@ export async function fetchEphemeralTurnServers(
 
   pendingTurnPromise = (async () => {
     try {
+      if (shouldSkipRelativeApiInNativeShell()) {
+        return [];
+      }
       if (!activeSessionToken) {
         await acquireServerSessionToken(roomId);
       }
@@ -121,7 +153,8 @@ export async function fetchEphemeralTurnServers(
         return [];
       }
 
-      const response = await fetch('/api/turn-credentials', {
+      const apiBase = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
+      const response = await fetchWithShortTimeout(`${apiBase}/api/turn-credentials`, {
         method: 'GET',
         headers: {
           'Accept': 'application/json',

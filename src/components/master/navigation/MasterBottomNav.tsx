@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { Tv, Swords, Sparkles, MoreHorizontal, BookOpen, FolderOpen, Gamepad2, ImagePlus } from 'lucide-react';
 import { AndroidSheet } from '../../ui/AndroidSheet';
 import { ActionTile } from '../../ui/ActionTile';
+import { triggerHaptic } from '../../../utils/haptics';
 
 export interface MasterBottomNavProps {
   activeTab: string;
   sessionViewMode: 'session' | 'classic';
+  isSimpleMode?: boolean;
   onSelectTab: (tab: any) => void;
   onOpenTools: () => void;
   onOpenScene: () => void;
@@ -14,6 +16,7 @@ export interface MasterBottomNavProps {
 export const MasterBottomNav: React.FC<MasterBottomNavProps> = ({
   activeTab,
   sessionViewMode,
+  isSimpleMode = false,
   onSelectTab,
   onOpenTools,
   onOpenScene,
@@ -22,6 +25,7 @@ export const MasterBottomNav: React.FC<MasterBottomNavProps> = ({
   const isSecondaryTabActive = activeTab === 'notes' || activeTab === 'library';
 
   const selectTab = (tab: string) => {
+    triggerHaptic('light');
     setIsMoreOpen(false);
     onSelectTab(tab);
   };
@@ -60,52 +64,68 @@ export const MasterBottomNav: React.FC<MasterBottomNavProps> = ({
         </div>
       </AndroidSheet>
 
-      <nav className="mobile-bottom-nav" aria-label="Navegación Móvil del Master">
+      <nav
+        className={`mobile-bottom-nav ${isSimpleMode ? 'is-simple' : ''}`}
+        aria-label="Navegación Móvil del Master"
+      >
       <button
         type="button"
         className={`mobile-nav-item ${activeTab === 'live' ? 'active' : ''}`}
         onClick={() => selectTab('live')}
       >
         <Tv size={20} />
-        <span>{sessionViewMode === 'session' ? 'Sesión' : 'En Vivo'}</span>
+        <span>{isSimpleMode ? 'Mapas' : (sessionViewMode === 'session' ? 'Sesión' : 'En Vivo')}</span>
       </button>
 
       <button
         type="button"
         className="mobile-nav-item scene-entry"
-        onClick={() => { setIsMoreOpen(false); onOpenScene(); }}
+        onClick={() => { triggerHaptic('light'); setIsMoreOpen(false); onOpenScene(); }}
       >
         <ImagePlus size={20} />
         <span>Escena</span>
       </button>
 
-      <button
-        type="button"
-        className={`mobile-nav-item ${activeTab === 'combat' ? 'active' : ''}`}
-        onClick={() => selectTab('combat')}
-      >
-        <Swords size={20} />
-        <span>Combate</span>
-      </button>
+      {isSimpleMode ? (
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'library' ? 'active' : ''}`}
+          onClick={() => selectTab('library')}
+        >
+          <FolderOpen size={20} />
+          <span>Campañas</span>
+        </button>
+      ) : (
+        <>
+          <button
+            type="button"
+            className={`mobile-nav-item ${activeTab === 'combat' ? 'active' : ''}`}
+            onClick={() => selectTab('combat')}
+          >
+            <Swords size={20} />
+            <span>Combate</span>
+          </button>
 
-      <button
-        type="button"
-        className={`mobile-nav-item ${activeTab === 'moments' ? 'active' : ''}`}
-        onClick={() => selectTab('moments')}
-      >
-        <Sparkles size={20} />
-        <span>Momentos</span>
-      </button>
+          <button
+            type="button"
+            className={`mobile-nav-item ${activeTab === 'moments' ? 'active' : ''}`}
+            onClick={() => selectTab('moments')}
+          >
+            <Sparkles size={20} />
+            <span>Momentos</span>
+          </button>
 
-      <button
-        type="button"
-        className={`mobile-nav-item ${isSecondaryTabActive ? 'active' : ''}`}
-        onClick={() => setIsMoreOpen(true)}
-        aria-expanded={isMoreOpen}
-      >
-        <MoreHorizontal size={20} />
-        <span>Más</span>
-      </button>
+          <button
+            type="button"
+            className={`mobile-nav-item ${isSecondaryTabActive ? 'active' : ''}`}
+            onClick={() => { triggerHaptic('light'); setIsMoreOpen(true); }}
+            aria-expanded={isMoreOpen}
+          >
+            <MoreHorizontal size={20} />
+            <span>Más</span>
+          </button>
+        </>
+      )}
       </nav>
     </>
   );

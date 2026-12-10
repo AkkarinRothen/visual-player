@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { confirmDialog } from '../../ui/confirmDialogStore';
+import { toast } from 'sonner';
 import type {
   Campaign,
   Character,
@@ -40,8 +41,13 @@ import {
   Edit,
   Trash2,
   Package,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  LayoutGrid,
 } from 'lucide-react';
 import { ToggleSwitch } from '../../ui/ToggleSwitch';
+import { ClassicMapImagesSection } from './ClassicMapImagesSection';
 
 export interface MasterMainTabsProps {
   activeTab: 'live' | 'moments' | 'combat' | 'notes' | 'library';
@@ -92,6 +98,8 @@ export interface MasterMainTabsProps {
   setShowNewCharModal: (show: boolean) => void;
   openEditCharModal: (ch: Character) => void;
   onOpenResourcePacks?: () => void;
+  onSavePropsToScene?: () => void;
+  onSwitchToModularView?: () => void;
 }
 
 export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
@@ -139,7 +147,27 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
   setShowNewCharModal,
   openEditCharModal,
   onOpenResourcePacks,
+  onSavePropsToScene,
+  onSwitchToModularView,
 }) => {
+  const [classicMapQuery, setClassicMapQuery] = useState('');
+  const allScenes = campaign?.scenes || [];
+  const filteredClassicScenes = classicMapQuery.trim()
+    ? allScenes.filter((sc) =>
+        sc.name.toLowerCase().includes(classicMapQuery.trim().toLowerCase())
+      )
+    : allScenes;
+
+  const activeClassicSceneIdx = allScenes.findIndex(
+    (sc) => sc.id === activeDisplay.currentSceneId
+  );
+  const cycleClassicScene = (delta: -1 | 1) => {
+    if (allScenes.length < 2) return;
+    const base = activeClassicSceneIdx >= 0 ? activeClassicSceneIdx : 0;
+    const next = (base + delta + allScenes.length) % allScenes.length;
+    selectScene(allScenes[next]);
+  };
+
   return (
     <>
       {activeTab === 'live' && sessionViewMode === 'classic' && (
@@ -152,15 +180,29 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
               </div>
               <p>{currentScene?.name || 'Sin escena seleccionada'}</p>
             </div>
-            <button
-              type="button"
-              className="btn-primary-sm live-scene-editor-cta-button"
-              onClick={onOpenCompositor}
-              aria-label="Abrir editor táctil para mover personajes y cambiar el fondo"
-            >
-              <Edit size={16} />
-              <span>Editar escena</span>
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {onSwitchToModularView && (
+                <button
+                  type="button"
+                  className="btn-secondary-sm"
+                  onClick={onSwitchToModularView}
+                  title="Volver al Panel Modular unificado de 2 columnas"
+                  data-testid="switch-to-modular-view-btn"
+                >
+                  <LayoutGrid size={15} />
+                  <span>Panel Modular</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-primary-sm live-scene-editor-cta-button"
+                onClick={onOpenCompositor}
+                aria-label="Abrir editor táctil para mover personajes y cambiar el fondo"
+              >
+                <Edit size={16} />
+                <span>Editar escena</span>
+              </button>
+            </div>
           </section>
 
           {/* Quick Moments Shortcuts in Live Panel */}
@@ -248,12 +290,72 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
 
           {/* 2. Scene Switcher Grid */}
           <section className="control-section">
-            <div className="section-header">
-              <span className="section-title">Cambiar Escenario</span>
-              <span className="section-count">{campaign?.scenes.length || 0} escenas</span>
+            <div className="section-header" style={{ flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span className="section-title">Cambiar Mapa / Escenario</span>
+                <span className="section-count">{allScenes.length} mapas</span>
+                {allScenes.length > 1 && (
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <button
+                      type="button"
+                      className="btn-secondary-sm"
+                      onClick={() => cycleClassicScene(-1)}
+                      aria-label="Mapa anterior"
+                      title="Mapa anterior (Alt+←)"
+                    >
+                      <ChevronLeft size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary-sm"
+                      onClick={() => cycleClassicScene(1)}
+                      aria-label="Mapa siguiente"
+                      title="Mapa siguiente (Alt+→)"
+                    >
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {allScenes.length > 4 && (
+                  <div style={{ position: 'relative', width: '150px' }}>
+                    <Search
+                      size={13}
+                      style={{
+                        position: 'absolute',
+                        left: '8px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        color: '#64748b',
+                      }}
+                    />
+                    <input
+                      type="text"
+                      value={classicMapQuery}
+                      onChange={(e) => setClassicMapQuery(e.target.value)}
+                      placeholder="Buscar mapa..."
+                      aria-label="Buscar mapa"
+                      className="master-input"
+                      style={{ paddingLeft: '26px', height: '30px', fontSize: '0.78rem' }}
+                    />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="btn-primary-sm"
+                  onClick={() => {
+                    setEditingScene(null);
+                    setShowNewSceneModal(true);
+                  }}
+                >
+                  <Plus size={14} />
+                  <span>Nuevo mapa</span>
+                </button>
+              </div>
             </div>
             <div className="scenes-carousel">
-              {campaign?.scenes.map((sc) => {
+              {filteredClassicScenes.map((sc) => {
                 const isSelected = activeDisplay.currentSceneId === sc.id;
                 return (
                   <button
@@ -277,6 +379,27 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
               })}
             </div>
           </section>
+
+          {/* 2.5. Integrated Images on Map (Props) */}
+          <ClassicMapImagesSection
+            currentScene={currentScene}
+            propsOnMap={activeDisplay.props || []}
+            onChangeProps={(nextProps, description) => {
+              updateDisplay((prev) => ({ ...prev, props: nextProps }), description);
+            }}
+            onPromotePropToBackground={(prop) => {
+              updateDisplay(
+                (prev) => ({
+                  ...prev,
+                  backgroundUrl: prop.assetUrl,
+                  props: (prev.props || []).filter((p) => p.id !== prop.id),
+                }),
+                `Fondo del mapa: ${prop.name}`
+              );
+              toast.success(`"${prop.name}" aplicada como fondo del mapa`);
+            }}
+            onSavePropsToScene={onSavePropsToScene}
+          />
 
           {/* 3. Ambient Audio Bar for Current Scene */}
           {activeDisplay.ambientAudioUrl && (

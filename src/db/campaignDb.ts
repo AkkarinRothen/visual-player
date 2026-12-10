@@ -87,17 +87,47 @@ export async function initDefaultDataIfNeeded(): Promise<Campaign> {
   const activeId = await getActiveCampaignId();
   const activeCamp = await db.campaigns.get(activeId);
   if (activeCamp) {
-    const { DEMO_MACROS, DEMO_ENCOUNTERS } = await import('./demoData');
+    const { DEMO_MACROS, DEMO_ENCOUNTERS, DEMO_SCENES, DEMO_CHARACTERS } = await import('./demoData');
+    let dirty = false;
+
     if (!activeCamp.macros || activeCamp.macros.length === 0) {
       activeCamp.macros = DEMO_MACROS;
-      await db.campaigns.put(activeCamp);
+      dirty = true;
     }
     if (!activeCamp.encounters || activeCamp.encounters.length === 0) {
       activeCamp.encounters = DEMO_ENCOUNTERS;
-      await db.campaigns.put(activeCamp);
+      dirty = true;
       for (const enc of DEMO_ENCOUNTERS) {
         await db.encounters.put(enc);
       }
+    }
+
+    // Upgrade legacy broken Unsplash demo URLs to offline local SVG artwork (never touching user images)
+    const demoSceneMap = new Map(DEMO_SCENES.map((s) => [s.id, s.backgroundUrl]));
+    if (Array.isArray(activeCamp.scenes)) {
+      for (const sc of activeCamp.scenes) {
+        if (sc.backgroundUrl?.includes('images.unsplash.com') && demoSceneMap.has(sc.id)) {
+          sc.backgroundUrl = demoSceneMap.get(sc.id)!;
+          dirty = true;
+        }
+      }
+    }
+    const demoCharMap = new Map(DEMO_CHARACTERS.map((c) => [c.id, c]));
+    if (Array.isArray(activeCamp.characters)) {
+      for (const ch of activeCamp.characters) {
+        const ref = demoCharMap.get(ch.id);
+        if (ref && ch.defaultAvatarUrl?.includes('images.unsplash.com')) {
+          ch.defaultAvatarUrl = ref.defaultAvatarUrl;
+          if (ref.expressions) {
+            ch.expressions = { ...ref.expressions };
+          }
+          dirty = true;
+        }
+      }
+    }
+
+    if (dirty) {
+      await db.campaigns.put(activeCamp);
     }
     return activeCamp;
   }

@@ -16,6 +16,7 @@ export interface StageViewportProps {
   isCrossfading?: boolean;
   aspectRatio?: number; // Target aspect ratio (width / height), default 16 / 9
   isScaledPreview?: boolean; // When true, fits inside parent container using scale transform
+  isDmPreview?: boolean; // When true, renders DM-only translucent Fog of War instead of opaque fog
   showBanner?: boolean;
   className?: string;
   style?: React.CSSProperties;
@@ -27,6 +28,7 @@ export const StageViewport: React.FC<StageViewportProps> = ({
   isCrossfading: propIsCrossfading,
   aspectRatio = 16 / 9,
   isScaledPreview = false,
+  isDmPreview = false,
   showBanner = true,
   className = '',
   style = {},
@@ -36,8 +38,49 @@ export const StageViewport: React.FC<StageViewportProps> = ({
   const [internalPrevBg, setInternalPrevBg] = useState<string | null>(null);
   const [internalIsCrossfading, setInternalIsCrossfading] = useState(false);
 
+  // ── Ephemeral Live Stage Ping (auto-hides after 2.4s) ──
+  const [visiblePingId, setVisiblePingId] = useState<string | null>(null);
+  useEffect(() => {
+    const ping = state.stagePing;
+    if (!ping?.id) {
+      setVisiblePingId(null);
+      return;
+    }
+    const ageMs = Date.now() - ping.timestamp;
+    if (ageMs > 2600) {
+      setVisiblePingId(null);
+      return;
+    }
+    setVisiblePingId(ping.id);
+    const remaining = Math.max(300, 2400 - Math.max(0, ageMs));
+    const timer = setTimeout(() => {
+      setVisiblePingId((cur) => (cur === ping.id ? null : cur));
+    }, remaining);
+    return () => clearTimeout(timer);
+  }, [state.stagePing]);
+
+  const [dipToBlackActive, setDipToBlackActive] = useState(false);
+
   useEffect(() => {
     if (state.backgroundUrl && state.backgroundUrl !== internalActiveBg) {
+      const style = state.sceneTransitionStyle || 'fade';
+      if (style === 'cut') {
+        setInternalPrevBg(null);
+        setInternalActiveBg(state.backgroundUrl);
+        setInternalIsCrossfading(false);
+        setDipToBlackActive(false);
+        return;
+      }
+      if (style === 'dip_black') {
+        setInternalPrevBg(null);
+        setInternalActiveBg(state.backgroundUrl);
+        setInternalIsCrossfading(false);
+        setDipToBlackActive(true);
+        const timer = setTimeout(() => {
+          setDipToBlackActive(false);
+        }, 650);
+        return () => clearTimeout(timer);
+      }
       setInternalPrevBg(internalActiveBg);
       setInternalActiveBg(state.backgroundUrl);
       setInternalIsCrossfading(true);
@@ -47,7 +90,7 @@ export const StageViewport: React.FC<StageViewportProps> = ({
       }, 900);
       return () => clearTimeout(timer);
     }
-  }, [state.backgroundUrl, internalActiveBg]);
+  }, [state.backgroundUrl, internalActiveBg, state.sceneTransitionStyle]);
 
   const activeBg = state.backgroundUrl || internalActiveBg;
   const prevBg = propPrevBg !== undefined ? propPrevBg : internalPrevBg;
@@ -167,22 +210,38 @@ export const StageViewport: React.FC<StageViewportProps> = ({
       }}
     >
       {/* Background Layers with crossfade and video ambient support */}
-      <div className="stage-background-subsystem absolute inset-0 pointer-events-none">
+      <div className="stage-background-subsystem absolute inset-0 pointer-events-none" style={{ backgroundColor: '#020617' }}>
         {prevBg && (
           <div
             className="display-bg prev-bg"
-            style={{ backgroundImage: `url(${prevBg})` }}
+            style={{
+              backgroundImage: `url(${prevBg})`,
+              backgroundSize: state.fitMode === 'contain' ? 'contain' : 'cover',
+              backgroundRepeat: 'no-repeat',
+              backgroundPosition: 'center',
+            }}
           />
         )}
         {/* Static poster fallback layer: Always present so that players NEVER see a black frame */}
         <div
+          data-transition-style={state.sceneTransitionStyle || 'fade'}
           className={`display-bg active-bg ${isCrossfading ? 'fade-in' : ''}`}
           style={{
             backgroundImage: `url(${state.videoConfig?.videoPosterUrl || activeBg})`,
+            backgroundSize: state.fitMode === 'contain' ? 'contain' : 'cover',
+            backgroundRepeat: 'no-repeat',
+            backgroundPosition: 'center',
             opacity: isVideoBackground && isVideoPlaying ? 0 : 1,
-            transition: 'opacity 0.4s ease-in-out',
+            transition: state.sceneTransitionStyle === 'cut' ? 'none' : 'opacity 0.4s ease-in-out',
           }}
         />
+        {dipToBlackActive && (
+          <div
+            data-testid="stage-dip-black-veil"
+            className="stage-dip-black-veil"
+            aria-hidden="true"
+          />
+        )}
 
         {/* Seamless Video Loop Layer */}
         {isVideoBackground && resolvedVideoUrl && (
@@ -284,7 +343,77 @@ export const StageViewport: React.FC<StageViewportProps> = ({
         nameDisplayMode={state.nameDisplayMode}
         groundLineY={state.groundLineY}
         tacticalGrid={state.tacticalGrid}
+        spotlightCharId={state.spotlightCharId}
       />
+
+      {/* Map Fog of War Layer (opaque for Players, translucent for DM preview) */}
+      {state.mapFog?.enabled && (
+        <svg
+          data-testid="stage-map-fog-layer"
+          data-fog-mode={isDmPreview ? 'dm' : 'player'}
+          viewBox="0 0 100 56.25"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            zIndex: 42,
+          }}
+        >
+          <defs>
+            <filter id={`vp-fog-feather-${isDmPreview ? 'dm' : 'player'}`} x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="1.35" />
+            </filter>
+            <mask id={`vp-map-fog-mask-${isDmPreview ? 'dm' : 'player'}`}>
+              <rect x="0" y="0" width="100" height="56.25" fill="white" />
+              <g filter={`url(#vp-fog-feather-${isDmPreview ? 'dm' : 'player'})`}>
+                {(state.mapFog.revealedAreas || []).map((area) => (
+                  <circle
+                    key={area.id}
+                    cx={area.x}
+                    cy={56.25 - (area.y / 100) * 56.25}
+                    r={area.radius}
+                    fill="black"
+                  />
+                ))}
+              </g>
+            </mask>
+          </defs>
+          <rect
+            x="0"
+            y="0"
+            width="100"
+            height="56.25"
+            fill={isDmPreview ? 'rgba(2, 6, 23, 0.56)' : 'rgba(2, 6, 23, 0.98)'}
+            mask={`url(#vp-map-fog-mask-${isDmPreview ? 'dm' : 'player'})`}
+          />
+        </svg>
+      )}
+
+      {/* Live Laser Ping Indicator */}
+      {state.stagePing && visiblePingId === state.stagePing.id && (
+        <div
+          key={state.stagePing.id}
+          data-testid="stage-ping-indicator"
+          style={{
+            position: 'absolute',
+            left: `${state.stagePing.x}%`,
+            bottom: `${state.stagePing.y}%`,
+            transform: 'translate(-50%, 50%)',
+            pointerEvents: 'none',
+            zIndex: 48,
+            ['--ping-color' as string]: state.stagePing.color || '#fbbf24',
+          }}
+          className="stage-ping-beacon"
+        >
+          <span className="stage-ping-ring stage-ping-ring-1" />
+          <span className="stage-ping-ring stage-ping-ring-2" />
+          <span className="stage-ping-core" />
+        </div>
+      )}
     </div>
   );
 

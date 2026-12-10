@@ -2,6 +2,453 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-09 — MAN-194: Mejoras Táctiles Fase 5 (Invocar Personajes sin Teclado Intrusivo, Pantalla Completa Adaptable, Controles de Visor Móvil y Cierres de Modales)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_touch_v5.md`, pruebas unitarias focalizadas (`mapsCharactersMovement.test.tsx`, `LiveModularControlPanel.test.tsx`, `mapControlsAndProps.test.tsx`, `tabletopNextWave.test.tsx`: **56/56 aprobados**, incluyendo el nuevo caso de `SummonCharacterModal`), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`) y actualización del APK en Google Drive. Prueba táctil en celular y tablet físicos pendiente de confirmación del usuario tras instalar el APK actualizado.
+- **Mejoras táctiles implementadas:**
+  1. `src/components/master/modals/SummonCharacterModal.tsx`: eliminación de `autoFocus` en el buscador para evitar que el teclado virtual tape media lista al abrir el modal en Android; botón `+ Sumar` ampliado con `.stage-fx-pill` y cierre `X` con `.stage-hud-btn`.
+  2. `src/components/master/FullScreenPreviewModal.tsx`: altura del visor cambiada de `520px` fijos a `min(72dvh, 620px)` (`minHeight: 240px`) para adaptarse a celulares horizontales/verticales y tablets; botones superiores (**Modo Dirección**, **Ver vista prevista**, **Enviar a Pantalla** y cierre `X`) ampliados con `.stage-fx-pill` / `.stage-hud-btn` y vibración háptica.
+  3. `src/styles/modularControl.css`: ampliación de `.modular-mobile-collapse-stage-pill` (`min-height: 34px`), `.modular-mobile-simple-tab` (`min-height: 42px` en táctil) y `.modular-collapsed-stage-btn` (`min-height: 36px` en táctil) con respuesta `:active`.
+  4. `src/styles/mobile.css`: estandarización de `.modal-close`, `.android-sheet-close`, `.icon-btn-ghost` (`>= 40×40 px` en `@media (pointer: coarse)`), `.roster-card` y `.lobby-btn` (`>= 44 px` de alto) con `touch-action: manipulation` y respuesta `:active`.
+- **Manual:** sin cambios obligatorios de instrucciones de uso; manual revisado.
+- **Evidencia:** 56/56 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-09 — MAN-193: Mejoras Táctiles Fase 4 (Doble Toque Inteligente de Zoom `1.8x / 1.0x`, Anillo Visual de Carga de Ping, Cabecera Táctil y Blindaje Android WebView)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_touch_v4.md`, pruebas unitarias focalizadas (`mapsCharactersMovement.test.tsx`, `LiveModularControlPanel.test.tsx`, `mapControlsAndProps.test.tsx`, `tabletopNextWave.test.tsx`: **55/55 aprobados**, incluyendo casos de doble toque `1.8x/1.0x` y anillo de carga de Ping), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`) y actualización del APK en Google Drive. Prueba táctil en celular y tablet físicos pendiente de confirmación del usuario tras instalar el APK actualizado.
+- **Mejoras táctiles implementadas:**
+  1. `src/components/master/modularControl/StageTouchOverlay.tsx`: doble toque inteligente sobre el fondo del mapa — si el zoom es `<= 1.05x`, acerca instantáneamente a **`1.8x`** centrado en el punto tocado (`focalPoint` acotado a `10–90%`); si ya está acercado, vuelve a **`1.0x`** (con vibración háptica `light`). Además, al mantener presionado el dedo para Ping láser rápido (`450 ms`), aparece un **anillo luminoso de carga** (`stage-longpress-ping-ring`) a los `120 ms` que desaparece al disparar o cancelar el gesto.
+  2. `src/components/master/controller/MasterHeader.tsx`: conmutador **Simple | Completo** adaptado a `.stage-fx-pill` con vibración háptica `light`.
+  3. `src/styles/mobile.css`: blindaje global para Android WebView (`user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;` en visor, barras flotantes, barra inferior, dock y botones de control para evitar selección accidental de texto al mantener presionado), `overscroll-behavior: contain;` en áreas desplazables/modales, y botones `.icon-action-btn` de cabecera con `36×36 px` en `@media (pointer: coarse)`, `touch-action: manipulation` y respuesta `:active`.
+- **Manual:** actualizado `docs/manual/README.md` (sección *Modo Simple (Mapas y Personajes) y Modo Completo* con el zoom de doble toque `1.8x / 100%`).
+- **Evidencia:** 55/55 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-09 — MAN-192: Mejoras Táctiles Fase 3 (Ping Rápido por Pulsación Larga 450 ms, Slider Táctil en Inspector de Personaje, Zonas/Tarjetas Amplias y Háptica en Barra Inferior)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_touch_v3.md`, pruebas unitarias focalizadas (`mapsCharactersMovement.test.tsx`, `LiveModularControlPanel.test.tsx`, `mapControlsAndProps.test.tsx`, `tabletopNextWave.test.tsx`: **54/54 aprobados**, incluyendo 2 casos nuevos de pulsación larga y slider táctil), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`) y actualización del APK en Google Drive. Prueba táctil en celular y tablet físicos pendiente de confirmación del usuario tras instalar el APK actualizado.
+- **Mejoras táctiles implementadas:**
+  1. `src/components/master/modularControl/StageTouchOverlay.tsx` y `src/components/master/modularControl/live/LiveStageSection.tsx`: nuevo gesto de **mantener presionado `450 ms`** sobre el mapa vacío para disparar un **Ping láser instantáneo** en el color activo (compensado por zoom y foco, con vibración `medium`) sin entrar ni salir del modo Ping; se cancela limpiamente si el dedo se mueve `> 8 px`, entra un segundo dedo o se pierde foco.
+  2. `src/components/master/modularControl/ContextualCharacterInspector.tsx` y `ContextualPropInspector.tsx`: clase `modular-range-slider` agregada al deslizador de tamaño de personaje (heredando perilla de `24×24 px` y `touch-action: pan-x`), píldoras `.stage-fx-pill` (`>= 36 px` en pantallas táctiles) en presets D&D, formato visual, estados rápidos y `Fija/Libre`, y celdas `.prop-zone-btn` (`min-height: 38 px` en táctil) en la cuadrícula `3×3` de zonas.
+  3. `src/components/master/modularControl/ModularSceneCard.tsx` y `ModularCharactersCard.tsx`: estrella `★` de favoritos ampliada (`.quick-map-pin-btn`, `32×32 px` en táctil), botones **Ojo** y **Basura** de imágenes integradas ampliados y separados con `.stage-hud-btn` (`36×36 px` en táctil), y controles rápidos (`Mapa entero / Llenar`, flechas `← / →`, `↩ Anterior`, `+ Nuevo`, `Suave | Corte | Negro`, `Solo mapa / Mostrar PJ` y chips `Sumar al mapa en 1 toque`) adaptados con `.stage-fx-pill` / `.stage-hud-btn`.
+  4. `src/components/master/navigation/MasterBottomNav.tsx` y `src/styles/modularControl.css`: vibración háptica `light` al cambiar pestañas o abrir `Escena` / `Más`, y `touch-action: manipulation` + feedback `:active` en `.mobile-nav-item`, `.emergency-btn` y `.modular-card-arrow`.
+- **Manual:** actualizado `docs/manual/README.md` (sección *Modo Simple (Mapas y Personajes) y Modo Completo* con el gesto de mantener presionado para Ping láser).
+- **Evidencia:** 54/54 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-09 — MAN-191: Mejoras Táctiles Fase 2 (Ergonomía de Pulgar en Barras del Visor, Props Desbloqueados, Pincel de Niebla Seguro, Hitboxes Mínimos 40 px, Sliders Android y HUD de Tablet)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_touch_v2.md`, suite completa de pruebas unitarias (`128/129` + re-ejecución `52/52` en `mapsCharactersMovement.test.tsx`, `LiveModularControlPanel.test.tsx`, `mapControlsAndProps.test.tsx`, `tabletopNextWave.test.tsx` → **703/703 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`) y actualización del APK en Google Drive. Prueba táctil en celular y tablet físicos pendiente de confirmación del usuario tras instalar el APK actualizado.
+- **Mejoras táctiles implementadas:**
+  1. `src/components/master/modularControl/live/LiveStageSection.tsx`: elevación de `z-index` en etiquetas de imágenes del mapa sin seleccionar (`24` → `32`) para que no queden bloqueadas detrás de `StageTouchOverlay` (`30`); incorporación de `onLostPointerCapture` y limpieza en `blur`/`visibilitychange` para arrastre de props y trazos de Niebla de Guerra (`setPointerCapture` en `stage-fog-brush-layer`); elevación de barras flotantes de personaje/prop (`38` → `47`) con scroll horizontal seguro (`stage-hud-bar`) y botones táctiles ampliados (`.stage-hud-btn`, `.stage-hud-pill`, `.stage-ping-color-btn`) en cámara, cambio de mapa, personaje, prop, ping y niebla.
+  2. `src/components/master/modularControl/live/StageQuickControlsBar.tsx`: ampliación táctil del botón `X` de limpiar cartel y de todos los chips de efectos activos y panel rápido `Efectos` (`.stage-fx-pill`).
+  3. `src/components/master/modularControl/StageTouchOverlay.tsx`: área táctil mínima garantizada de `40×40 px` (tokens) y `40×44 px` (standees) en `stage-char-hitbox-*` sin alterar la escala visual.
+  4. `src/styles/modularControl.css`: en `@media (pointer: coarse)`, ampliación de botones flotantes y steppers a `36–40 px`, respuesta visual `:active`, y sliders `.modular-range-slider` con `touch-action: pan-x` y perilla táctil de `24×24 px` para Android WebView.
+  5. `src/components/display/DisplayHUD.tsx` y `src/styles/display.css`: unificación y altura táctil mínima de `40 px` (`min-width: 40px` en iconos) con `touch-action: manipulation` y respuesta `:active` en el HUD de la Tablet (`Ver QR`, `Rotar 180°`, `Bloquear Mesa`, `Salir`, pantalla completa).
+- **Manual:** sin cambios obligatorios de instrucciones de uso; manual revisado.
+- **Evidencia:** pruebas unitarias aprobadas (incluyendo 2 nuevos casos en `mapsCharactersMovement.test.tsx`), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-09 — MAN-190: Corrección de Fiabilidad de Toques en el Área de Control (Z-Index de Botones del Visor, Punteros Fantasma, Umbral Táctil 8 px y `touch-action: manipulation`)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_touch_reliability.md`, pruebas unitarias focalizadas (`mapsCharactersMovement.test.tsx`, `tabletopNextWave.test.tsx`, `mapControlsAndProps.test.tsx`: **38/38 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba táctil en celular físico pendiente de confirmación del usuario tras instalar el APK actualizado.
+- **Correcciones aplicadas en el área de control:**
+  1. `src/components/master/modularControl/live/LiveStageSection.tsx` y `src/styles/modularControl.css`: corrección de inversión de `z-index` — el selector de mapas (`zIndex: 25`), los controles de zoom/cámara (`zIndex: 28`) y los botones flotantes del visor (`z-index: 40`) quedaban debajo de `StageTouchOverlay` (`30`) y de las capas de Ping/Niebla (`43`). Todos se elevaron a **`z-index: 48`** para responder siempre al primer toque.
+  2. `src/components/master/modularControl/StageTouchOverlay.tsx`: manejo de `onLostPointerCapture`, purga automática de punteros fantasma (`> 3.5 s`) y limpieza total en `blur` / `visibilitychange` para evitar que un gesto interrumpido bloquee toques posteriores.
+  3. `StageTouchOverlay.tsx` y `LiveStageSection.tsx`: umbral táctil de arrastre elevado a **`8 px`** para `pointerType === 'touch'` (manteniendo `3–4 px` con mouse) para que micro-movimientos del pulgar no impidan seleccionar personajes o imágenes.
+  4. `src/styles/modularControl.css` y `src/components/master/modularControl/live/StageQuickControlsBar.tsx`: `touch-action: manipulation` en todos los botones del área de control, altura acotada (`maxHeight: 38vh`) para el panel desplegable `Efectos` en móvil y despeje inferior seguro (`calc(var(--vp-bottom-nav-height, 64px) + 86px)`) frente a `EmergencyDock` y la barra inferior.
+- **Manual:** sin cambios obligatorios de instrucciones; manual revisado.
+- **Evidencia:** 38/38 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-09 — MAN-189: Conexión Wave 2 (Cola sin Reenvíos Duplicados de Mapas, Caché Persistente IndexedDB con Handshake de Hashes, Liberación Instantánea de PIN y Espera Limpia)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_connection_v2.md`, pruebas unitarias focalizadas (`syncAssetDeduplicator.test.ts`, `src/domain/protocol/`, `tabletDisplayMode.test.tsx`: **aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba de campo con celular + tablet físicos pendiente para la próxima sesión del usuario.
+- **Mejoras técnicas de conexión y uso de datos:**
+  1. `src/domain/protocol/reliableQueue.ts`: reemplazo automático (*supersede*) de cualquier `FULL_STATE` anterior pendiente cuando se encola uno más nuevo y backoff adaptativo por tamaño (`[400, 900, 1800] ms` para mensajes `< 32 KB` y `[2500, 4500, 7000] ms` para mapas/imágenes `>= 32 KB`), evitando reenvíos duplicados de megabytes mientras se transfiere un mapa nuevo.
+  2. `src/services/syncAssetDeduplicator.ts`, `src/hooks/useMasterConnection.ts` y `src/components/display/PlayerDisplay.tsx`: persistencia LRU de hasta `30` imágenes recibidas en IndexedDB (`vp_display_asset_cache_v1`) en la Tablet y envío de `knownAssetHashes` dentro de `REQUEST_FULL_STATE` al reconectar para transferir **0 bytes de imagen** incluso tras reiniciar la Tablet.
+  3. `src/services/peerService.ts`: liberación limpia del ID de sala en `pagehide` / `beforeunload`, aumento de reintentos para `unavailable-id` (`3` → `10` con espera progresiva manteniendo estado `'connecting'`) y espera silenciosa en `'connecting'` cuando el celular intenta enlazar antes de que la Tablet abra la sala (`peer-unavailable`).
+- **Manual:** sin cambios obligatorios adicionales tras `MAN-188`; manual revisado.
+- **Evidencia:** tests unitarios aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-09 — MAN-188: Conexión Resiliente, Watchdog de Reconexión, Deduplicación de Imágenes (~95–99% menos datos), Arranque Instantáneo en APK y Modo Ahorro de Datos
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_connection_optimization.md`, pruebas unitarias focalizadas (`syncAssetDeduplicator.test.ts`, `imageOptimizer.test.ts`, `tabletDisplayMode.test.tsx`, `tabletopNextWave.test.tsx`: **24/24 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba de campo en red real con celular + tablet físicos pendiente para la próxima sesión del usuario.
+- **Componentes de conexión y datos mejorados:**
+  1. `src/services/syncAssetDeduplicator.ts` y `syncAssetDeduplicator.test.ts`: deduplicación por hash FNV-1a rápido (`__VP_ASSET_REF__:<hash>`) para imágenes `data:image/*` (`>= 2 KB`) en `FULL_STATE`, caché LRU en Display (`64` assets), recuperación automática ante *cache miss* (`REQUEST_FULL_STATE` con `resetAssetCache: true`), preferencia persistente **Modo Ahorro de Datos** (`vp_data_saver_mode`) y métricas de bytes enviados/recibidos/ahorrados.
+  2. `src/services/peerService.ts`, `src/hooks/useMasterConnection.ts` y `src/components/display/PlayerDisplay.tsx`: watchdog de latido (`16 s` sin tráfico entrante cierra canal *zombie* y reconecta), cadencia adaptativa en segundo plano (`5 s` → `15 s`), recuperación inmediata al volver red (`online`) o despertar pantalla (`visibilitychange`) reseteando intentos, y auto-resync automático de cambios offline al recuperar `connected`.
+  3. `src/services/iceConfig.ts`: timeout corto (`2500 ms`) con `AbortController` y omisión inmediata de llamadas relativas `/api/*` en Capacitor nativo sin `VITE_API_BASE_URL` para abrir WebRTC sin demoras en Android.
+  4. `src/utils/imageOptimizer.ts`, `src/components/master/NetworkDiagnosticsModal.tsx` y `src/components/common/TransportStatusChip.tsx`: perfil de compresión **Ahorro de Datos** (`1280 px` WebP `0.78`), tarjeta en vivo de **Uso de Datos y Caché**, interruptor **Modo Ahorro de Datos (4G / Hotspot)**, botón **Reconectar desde cero**, semáforo de latencia (`< 80 ms` verde, `80–250 ms` ámbar, `> 250 ms` rojo) e insignia `Ahorro`.
+- **Manual:** actualizado `docs/manual/README.md` (sección *1. Prepará los dispositivos*).
+- **Evidencia:** 24/24 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-09 — MAN-187: Cambiar/Sacar Efectos en el Mismo Mapa en 1 Toque + Cambios Rápidos de Mapas (`↩ Anterior`, `★ Favoritos`, Transiciones `Suave / Corte / Negro`)
+
+- **Walkthrough y entorno:** implementación del plan aprobado, pruebas unitarias focalizadas (`tabletopNextWave.test.tsx`, `mapControlsAndProps.test.tsx`, `LiveModularControlPanel.test.tsx`: **41/41 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba de campo con celular + tablet enlazados pendiente para la próxima sesión del usuario.
+- **Funciones mejoradas:**
+  1. `src/components/master/modularControl/live/StageQuickControlsBar.tsx` y `LiveModularControlPanel.tsx`: botón desplegable **`⚡ Efectos`** (accesible también en Modo Simple), tira de **píldoras de efectos activos con `×`** para quitar cada efecto individual (`Clima`, `Luz`, `Niebla mapa`, `AoE`, `Luces`) o todos a la vez con **`Sin efectos`**, presets rápidos de ambiente sobre el mismo mapa (`Limpio`, `Atardecer`, `Noche`, `Lluvia`, `Tormenta`, `Antorchas`, `Sangre`), toggle al re-tocar clima/luz, impactos (`Relámpago`, `Sacudir`) y botón **`Guardar en mapa`**.
+  2. `src/components/master/modularControl/ModularAtmosphereCard.tsx`: selector táctil de los **6 climas** (`Off`, `Lluvia`, `Tormenta`, `Niebla`, `Nieve`, `Cenizas`, `Luciérnagas`), toggle al re-tocar clima o luz y botón **`Sin efectos`** en la cabecera.
+  3. `src/types/display.types.ts`, `StageViewport.tsx`, `display.css`, `MasterController.tsx`, `SessionPanel.tsx`, `ModularSceneCard.tsx` y `ModularCardsView.tsx`: botón **`↩ Anterior`** (`Alt+B`), mapas fijados con estrella **`★`** (`vp_pinned_scene_ids`), selector de transición **`Suave` | `Corte` | `Negro`** sincronizado con la tablet (`sceneTransitionStyle`) y guardado persistente de efectos por escena (`handleSaveAtmosphereToCurrentScene`).
+- **Manual:** actualizado `docs/manual/README.md` (secciones *Mapa y escena* y *Ambiente*).
+- **Evidencia:** 41/41 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-09 — MAN-186: Galería en 1 Toque y Ajuste Móvil al Crear/Editar Personajes
+
+- **Walkthrough y entorno:** revisión de código y pruebas unitarias focalizadas (`tabletopNextWave.test.tsx`: **11/11 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba de campo con celular + tablet enlazados pendiente para la próxima sesión del usuario.
+- **Funciones existentes mejoradas:**
+  1. `src/components/master/modals/CharacterEditModal.tsx`: botón directo **`Galería`** para elegir retratos desde el celular en 1 toque (optimización en alta fidelidad vía `optimizeUploadedImage(file, 'character')` y autocompletado del nombre desde el archivo si el campo está vacío) y `flexWrap: 'wrap'` en la fila de retrato/botones para evitar desbordes horizontales en pantallas angostas al mostrar `Crear Token`.
+- **Manual:** sin cambios obligatorios adicionales; manual revisado.
+- **Evidencia:** 11/11 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-09 — MAN-185: Galería en 1 Toque al Crear Escena y Botón «Copiar PIN» al Reconectar
+
+- **Walkthrough y entorno:** revisión de código y pruebas unitarias focalizadas (`tabletopNextWave.test.tsx`, `MasterHeader.test.tsx`, `roomHistoryReopen.test.tsx`: **16/16 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba de campo con celular + tablet enlazados pendiente para la próxima sesión del usuario.
+- **Funciones existentes mejoradas:**
+  1. `src/components/master/modals/SceneEditModal.tsx`: botón directo **`Galería`** (optimización en alta fidelidad vía `optimizeUploadedImage(file, 'background')` y autocompletado del nombre de la escena desde el archivo) más aviso claro y deshabilitación del botón guardar mientras falte elegir imagen de fondo.
+  2. `src/components/master/controller/MasterHeader.tsx`: botón **`Copiar PIN`** en 1 toque junto a `Reconectar` en el banner de desconexión para copiar el código de sala (`VP-XXXX`) y reabrirlo rápido en la tablet.
+- **Manual:** sin cambios obligatorios adicionales; manual revisado.
+- **Evidencia:** 16/16 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-09 — MAN-184: Invocación Múltiple sin Cerrar Modal y Corrección de IDs al Soltar Varias Imágenes
+
+- **Walkthrough y entorno:** revisión de código y pruebas unitarias focalizadas (`tabletopNextWave.test.tsx`, `roomHistoryReopen.test.tsx`, `DisplayCharactersLayer.test.tsx`: **18/18 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba de campo con celular + tablet enlazados pendiente para la próxima sesión del usuario.
+- **Funciones existentes mejoradas:**
+  1. `src/components/master/modals/SummonCharacterModal.tsx`: botón **`+ Sumar` / `✓ Sumado`** en cada fila para invocar varios personajes seguidos a la escena sin que se cierre la ventana (tocar la tarjeta completa sigue invocando y cerrando al instante).
+  2. `src/components/master/modularControl/live/useLiveModularControl.ts`: sufijo aleatorio en los IDs generados por `handleDropImageFileOnStage` (`prop_${Date.now()}_${random}`) para evitar colisión de identificadores al soltar varias imágenes a la vez sobre el mapa.
+- **Manual:** sin cambios obligatorios adicionales; manual revisado.
+- **Evidencia:** 18/18 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-183: Normalización Tolerante de PIN de Sala y Copia en 1 Toque en Pantalla de Escena
+
+- **Walkthrough y entorno:** revisión de código y pruebas unitarias focalizadas (`roomHistoryReopen.test.tsx`, `tabletDisplayMode.test.tsx`, `tabletopNextWave.test.tsx`: **14/14 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba de campo con celular + tablet enlazados pendiente para la próxima sesión del usuario.
+- **Funciones existentes mejoradas:**
+  1. `src/services/roomHistoryService.ts` y `src/components/lobby/Lobby.tsx`: normalización tolerante en `normalizeRoomCode` (`"3uvx"`, `"VP3UVX"`, `"vp 3uvx"` → `"VP-3UVX"`) y ampliación de `maxLength` a `12` en el campo PIN del Lobby para evitar recortes al pegar códigos con espacios.
+  2. `src/components/display/DisplayPairingOverlay.tsx`: el cartel grande del código PIN (`VP-XXXX`) ahora es un botón de 1 toque para copiar el código al portapapeles con confirmación visual (`✓ PIN copiado`).
+- **Manual:** sin cambios obligatorios adicionales; manual revisado.
+- **Evidencia:** 14/14 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-182: Controles Rápidos de Escala/Rotación en Props sobre el Visor, Respeto de Bloqueo por Teclado y Salida `Esc` en Modos Activos
+
+- **Walkthrough y entorno:** revisión de código y pruebas unitarias focalizadas (`DisplayCharactersLayer.test.tsx`, `tabletDisplayMode.test.tsx`, `tabletopNextWave.test.tsx`, `mapControlsAndProps.test.tsx`, `mapsCharactersMovement.test.tsx`: **40/40 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba de campo con celular + tablet enlazados pendiente para la próxima sesión del usuario.
+- **Funciones existentes mejoradas:**
+  1. `src/components/master/modularControl/live/LiveStageSection.tsx` y `LiveModularControlPanel.tsx`: botones de 1 toque **Tamaño rápido (`−` / `+`)** y **Rotar `+45°`** directamente en la mini-barra flotante de imágenes seleccionadas sobre el visor (`stage-selected-prop-toolbar`).
+  2. `src/components/master/modularControl/live/LiveStageSection.tsx`: respeto de `selectedCharacter.isLocked` en el ajuste fino con flechas del teclado y tecla `Escape` global para salir limpiamente de los modos activos de **Ping láser** o **Niebla de Guerra**.
+- **Manual:** sin cambios obligatorios adicionales tras `MAN-178`; manual revisado.
+- **Evidencia:** 40/40 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-181: Precarga de Mapas Adyacentes, Auto-Desplazamiento del Carrusel y Cartel en 1 Paso
+
+- **Walkthrough y entorno:** revisión de código y pruebas unitarias focalizadas (`DisplayCharactersLayer.test.tsx`, `tabletDisplayMode.test.tsx`, `tabletopNextWave.test.tsx`, `mapControlsAndProps.test.tsx`, `mapsCharactersMovement.test.tsx`: **39/39 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba de campo con celular + tablet enlazados pendiente para la próxima sesión del usuario.
+- **Funciones existentes mejoradas:**
+  1. `src/components/master/MasterController.tsx`: precarga ligera en segundo plano del fondo del mapa anterior y siguiente de la campaña (`new Image()` con `decoding = 'async'`) para cambios de escenario instantáneos sin parpadeo.
+  2. `src/components/master/modularControl/ModularSceneCard.tsx`: auto-desplazamiento suave (`scrollIntoView`) del carrusel `Cambio rápido de mapa` para mantener siempre centrada y visible la miniatura del mapa activo al cambiar con flechas o atajos.
+  3. `src/components/master/modularControl/live/StageQuickControlsBar.tsx` y `LiveModularControlPanel.tsx`: botón rápido `×` para borrar el título del cartel en 1 toque y activación automática del cartel (`visible: true`) al confirmar un título nuevo (u ocultarlo al vaciarlo).
+- **Manual:** sin cambios obligatorios adicionales tras `MAN-178`; manual revisado.
+- **Evidencia:** 39/39 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-180: Refinamiento de Controles en Visor, Fluidez de Props y Filtro Rápido de NPCs
+
+- **Walkthrough y entorno:** revisión de código y pruebas unitarias focalizadas (`DisplayCharactersLayer.test.tsx`, `tabletDisplayMode.test.tsx`, `tabletopNextWave.test.tsx`, `mapControlsAndProps.test.tsx`, `mapsCharactersMovement.test.tsx`: **38/38 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` y actualización del APK en Google Drive. Prueba de campo con celular + tablet enlazados pendiente para la próxima sesión del usuario.
+- **Funciones existentes mejoradas:**
+  1. `src/components/display/DisplayCharactersLayer.tsx`: eliminación de duplicado visual de `statusBadge` en Standees (se muestra una sola vez en `.character-tag` en Standees y sobre el borde superior en Tokens tácticos) y suavizado de transiciones de posición/transformación en imágenes sobre el mapa (`0.14s` / `0.18s`) para acompañar el arrastre en vivo.
+  2. `src/components/master/modularControl/live/LiveStageSection.tsx` y `LiveModularControlPanel.tsx`: botones de 1 toque **Fijar/Desbloquear (`Lock`)** y **Tamaño rápido (`−` / `+`)** directamente en la mini-barra flotante del personaje sobre el visor, y bloqueo de `Mover al tocar` cuando el personaje está fijo.
+  3. `src/components/master/modularControl/ModularCharactersCard.tsx`: buscador compacto inline (`Filtrar NPC…`) en la tira **Sumar al mapa en 1 toque** cuando la campaña tiene más de 5 personajes disponibles.
+- **Manual:** sin cambios obligatorios adicionales tras `MAN-178`; manual revisado.
+- **Evidencia:** 38/38 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-179: Pulido Visual de Funciones Existentes (Estados en Tokens/Standees, Filtro Real de Silueta, Niebla con Bordes Suaves e Indicadores en Tarjetas/Visor)
+
+- **Walkthrough y entorno:** revisión de código y pruebas unitarias focalizadas (`DisplayCharactersLayer.test.tsx`, `tabletDisplayMode.test.tsx`, `tabletopNextWave.test.tsx`, `mapControlsAndProps.test.tsx`, `mapsCharactersMovement.test.tsx`: **37/37 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android` y compilación `gradlew assembleProdDebug`. Prueba de campo completa con celular + tablet enlazados pendiente para la próxima sesión del usuario.
+- **Funciones existentes mejoradas:**
+  1. `src/components/display/DisplayCharactersLayer.tsx` y `DisplayCharactersLayer.test.tsx`: integración de `char.statusBadge` en las condiciones visibles tanto sobre **Standees** como sobre **Tokens tácticos** (`token-status-badges-*`), y aplicación del filtro CSS real de **Silueta misteriosa** (`brightness(0) contrast(1.15) drop-shadow(...)`) sobre las figuras standee cuando `revelation.isAppearanceRevealed === false`.
+  2. `src/components/display/StageViewport.tsx`: filtro SVG `<feGaussianBlur stdDeviation="1.35" />` en la máscara de **Niebla de Guerra** para suavizar los bordes revelados con aspecto de bruma atmosférica en lugar de recortes rígidos.
+  3. `src/components/master/modularControl/ModularCharactersCard.tsx`, `StageTouchOverlay.tsx` y `ModularSceneCard.tsx`: píldora visible de **Estado rápido** e iconos de **Posición fija (`Lock`)** y **Silueta (`Ghost`)** en cada tarjeta de personaje, insignia discreta de candado sobre personajes bloqueados en el visor del DM y etiqueta **Fija** en las imágenes bloqueadas de `Mapa y escena`.
+- **Manual:** sin cambios obligatorios adicionales tras `MAN-178`; manual revisado.
+- **Evidencia:** 37/37 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-178: Mejora de Funciones Existentes (Niebla «Tapar» + Memoria por Mapa, Personajes con Bloqueo/Duplicado/Estados/Silueta, Props Fluidos + Reset, Ping 3 Colores y Galería con Progreso)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_functional_upgrades.md`, pruebas unitarias focalizadas (`tabletopNextWave.test.tsx`, `mapControlsAndProps.test.tsx`, `mapsCharactersMovement.test.tsx`: **28/28 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores y `vite build` exitoso. Comprobación en vivo con celular + tablet físicos pendiente de prueba de campo del usuario.
+- **Funciones existentes mejoradas:**
+  1. `src/components/master/modularControl/live/LiveStageSection.tsx` y `src/components/master/MasterController.tsx`: modo **`Tapar`** junto a `Revelar` en **Niebla de Guerra** (borra áreas reveladas bajo el pincel) y persistencia automática por `sceneId` en `localStorage` (`vp_scene_fog_map`) al cambiar entre mapas.
+  2. `src/components/master/modularControl/ContextualCharacterInspector.tsx`, `StageTouchOverlay.tsx` y `LiveModularControlPanel.tsx`: botón **`Fija / Libre`** (`isLocked`, respetado en `StageTouchOverlay` para impedir arrastres accidentales), **`Duplicar`** en 1 toque, fila de **Estado rápido** (`Herido`, `Caído`, `Veneno`, `Aturdido`, `Concentración`) e interruptor **`Silueta misteriosa`**.
+  3. `src/components/master/modularControl/live/LiveStageSection.tsx`, `LiveModularControlPanel.tsx` y `ContextualPropInspector.tsx`: arrastre de imágenes sobre el mapa sincronizado con throttle (`60 ms`) y botón **`Reset`** en 1 toque (escala 100%, rotación 0°, opacidad 100%, espejo off).
+  4. `src/components/master/modularControl/live/LiveStageSection.tsx` y `LiveModularControlPanel.tsx`: selector flotante de 3 colores (**Ámbar**, **Rojo**, **Cian**) al activar **Ping láser**.
+  5. `src/components/master/modularControl/ModularSceneCard.tsx`, `ModularCardsView.tsx` y `LiveModularControlPanel.tsx`: estado **`Enviando…`** y confirmación háptica en el botón **Galería**.
+- **Manual:** actualizado `docs/manual/README.md` (secciones *Modo Simple* y *Panel de Control Modular e Inspector*).
+- **Evidencia:** 28/28 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` exitoso.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-177: Instalación y Auditoría Visual en Vivo en Samsung Galaxy Tab A8 (`1920×1200`, `16:10`) + Corrección de Contraste en `DisplayHUD` y Encuadre de Lobby Tablet
+
+- **Walkthrough y entorno:** compilación `gradlew assembleProdDebug` (`v1.2.0` + `MAN-176` alta fidelidad de imágenes), instalación en caliente (`adb install -r`, sin pérdida de campañas) vía depuración inalámbrica ADB en **Samsung Galaxy Tab A8 (`SM_X200`, `1920×1200` horizontal `16:10` @ `240 dpi`)**, inspección visual en vivo de Lobby, overlay de emparejamiento QR (`VP-3UVX`), `DisplayHUD`, **Rotar 180°** y **Bloquear Mesa** (con triple toque de desbloqueo), pruebas unitarias (`tabletDisplayMode.test.tsx`, `displayHooksSafety.test.tsx`, `DisplayCharactersLayer.test.tsx`, `imageOptimizer.test.ts`: **14/14 aprobados**), `tsc -b`, `oxlint --quiet` y `vite build`. Prueba completa con el teléfono conectado por WebRTC a la tablet queda pendiente para la próxima sesión de mesa del usuario.
+- **Fricciones reales detectadas en la tablet y corregidas:**
+  1. `src/components/display/DisplayHUD.tsx` y `src/styles/display.css`: el botón `.connection-pill` (`Esperando Master (PIN: VP-3UVX)`) tenía `background: 'none'; border: 'none'` inline y sin `color` explícito, lo que hacía que Android WebView pintara texto oscuro casi invisible sobre el fondo oscuro. Se restauró el estilo esmerilado de `.connection-pill` con texto blanco `#f8fafc` de alto contraste y borde sutil acorde a `.hud-btn`, verificado en vivo en la tablet.
+  2. `src/styles/lobby.css`: en tablets horizontales `1920×1200` (`1280×800` CSS px), la parte inferior de las 3 tarjetas del Lobby (`Reabrir última sala`, `Abrir siempre como Pantalla en esta tablet`) quedaba ligeramente oculta detrás de la barra de tareas de Samsung. Se agregó `@media (min-width: 900px) and (max-height: 860px)` para ajustar el espaciado vertical y mostrar todas las opciones en un solo pantallazo sin desplazamiento, verificado en vivo en la tablet.
+- **Manual:** sin cambios obligatorios de instrucciones de uso; manual revisado.
+- **Evidencia:** capturas verificadas en Samsung Galaxy Tab A8 (`SM_X200`) antes y después de ambos ajustes, 14/14 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-176: Preservación de Alta Calidad en Imágenes Subidas (Pass-Through Sin Pérdida y Tope 2560 px)
+
+- **Walkthrough y entorno:** revisión de código de `src/utils/imageOptimizer.ts`, pruebas unitarias (`imageOptimizer.test.ts`: **4/4 aprobados**), `tsc -b`, `oxlint --quiet` y `vite build`. Emparejamiento ADB inalámbrico completado con la tablet (`192.168.0.13:40843`, pendiente del puerto de conexión `adb connect` para prueba directa en la tablet).
+- **Funciones y componentes afectados:**
+  1. `src/utils/imageOptimizer.ts` y `src/utils/imageOptimizer.test.ts`: incremento de resolución máxima a **2560 px** en lado mayor para mapas/fondos (antes recortaba mapas cuadrados/altos a `1080 px` de alto) y **2048 px** para personajes/props, **pass-through sin pérdida** (conserva los bytes originales sin recomprimir cuando la imagen PNG/JPG/WebP ya cumple la resolución y pesa `<= 2.5 MB` en fondos o `<= 1.5 MB` en personajes/props), calidad WebP/JPEG elevada a `0.92` / `0.94` cuando hace falta comprimir y miniaturas a `240 px` (`0.85`).
+- **Manual:** sin cambios obligatorios de instrucciones de uso; manual revisado.
+- **Evidencia:** 4/4 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` exitoso.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-175: Detección Automática de Actualizaciones (`v1.2.0`) y Compilación/Subida del APK a Google Drive
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_app_update_detection.md`, pruebas unitarias focalizadas (`appUpdateService.test.ts`, `roomHistoryReopen.test.tsx`: **5/5 aprobados**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`versionCode 3`, `versionName 1.2.0`) y subida de `VisualPlayer-v1.2.0-2026-12-08.apk` a Google Drive (`0.Visual player`).
+- **Funciones y componentes afectados:**
+  1. `public/version.json`, `src/version.ts` y `android/app/build.gradle`: incremento a `v1.2.0` (`BUILD_ID 2026.12.08.2`, `versionCode 3`) y función `isNewerAppVersion` para comparación determinista de semver y `buildId`.
+  2. `src/services/appUpdateService.ts` y `src/services/appUpdateService.test.ts`: verificación automática con caché de 30 min, degradación silenciosa sin conexión, descarte persistente por `buildId` y opción manual `force: true`.
+  3. `src/components/lobby/Lobby.tsx`: banner no invasivo **Nueva actualización disponible** con botón **Descargar APK** (`@capacitor/browser` en Android) y pie con versión instalada + botón **Buscar actualización**.
+- **Manual:** actualizado `docs/manual/README.md` (sección *Actualizar en Android sin perder datos y aviso de nueva versión*).
+- **Evidencia:** 5/5 tests aprobados, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-174: Paridad Visual 1:1 Celular ↔ Tablet (Lienzo Escalado `1920×1080`, Proporción Real de la Tablet, Zoom `En Mesa / Solo DM`, Vista Jugador y Reflejo de Blackout)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_phone_tablet_parity.md`, pruebas unitarias focalizadas (`mapsCharactersMovement.test.tsx`, `mapControlsAndProps.test.tsx`, `tabletopNextWave.test.tsx`, `LiveModularControlPanel.test.tsx`: **39/39 aprobados**), `tsc -b`, `oxlint --quiet` y `vite build`. Comprobación visual lado a lado en celular + tablet físicos pendiente de prueba de campo del usuario.
+- **Funciones y componentes afectados:**
+  1. `src/components/master/MasterController.tsx`, `SessionPanel.tsx`, `LiveModularControlPanel.tsx` y `LiveStageSection.tsx`: propagación de `mesaAspectRatio={mesaTelemetry?.viewport?.aspectRatio}` y activación de `<StageViewport isScaledPreview={true} aspectRatio={effectiveAspectRatio} />` en el visor del Control Remoto para igualar píxel a píxel el escalado de personajes, props, carteles y bordes físicos de la tablet (`16:10`, `4:3` o `16:9`).
+  2. `src/components/master/modularControl/live/LiveStageSection.tsx`: conmutador **`En Mesa` / `Solo DM`** (`stage-camera-sync-toggle`, predeterminado `En Mesa`) para sincronizar el zoom/paneo del celular con la tablet en vivo o mantenerlo privado; botón **Vista Jugador** (`stage-player-mirror-btn`) para previsualizar la escena exactamente como los jugadores (niebla opaca, sin handles) y velo `BLACKOUT EN TABLET` cuando el blackout está activo.
+- **Manual:** actualizado `docs/manual/README.md` (sección *2. Abrí la pantalla del grupo*).
+- **Evidencia:** 39/39 tests aprobados (incluido el test de paridad 1:1 en `mapsCharactersMovement.test.tsx`), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` exitoso.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-173: Vínculo Celular ↔ Tablet de Alto Impacto (Inicio Instantáneo por Rol, Reconexión 1 Toque, Confirmación «En Tablet», Aviso de Batería Baja y Rotar Tablet desde Celular)
+
+- **Walkthrough y entorno:** revisión de código, pruebas unitarias focalizadas (`tabletDisplayMode.test.tsx`, `roomHistoryReopen.test.tsx`, `MasterHeader.test.tsx`: **8/8 aprobados**), `tsc -b`, `oxlint --quiet` y `vite build`. Comprobación en vivo con tablet + celular físicos pendiente de prueba de campo del usuario.
+- **Funciones y componentes afectados:**
+  1. `src/services/deviceRolePreference.ts`, `src/App.tsx` y `src/components/lobby/Lobby.tsx`: nueva preferencia **Abrir siempre como Pantalla en esta tablet** (`vp_preferred_device_role = 'display'`) para abrir automáticamente la última sala en la tablet sin pasar por menús, más botón primario **Reconectar a mi Tablet (`VP-XXXX`)** en la tarjeta `Control Remoto` del Lobby para enlazar el celular en 1 toque.
+  2. `src/services/sessionCommandBus.ts`, `src/components/display/PlayerDisplay.tsx` y `src/components/master/controller/MasterHeader.tsx`: telemetría de batería (`navigator.getBattery()`, con aviso **Tablet ≤15%** en el celular si no está cargando) y confirmación visual **✓ En Tablet** cuando la Pantalla confirma que aplicó la escena actual.
+  3. `src/types/display.types.ts`, `PlayerDisplay.tsx`, `MasterHeader.tsx` y `MasterController.tsx`: control remoto **Rotar Tablet 180°** directamente desde la cabecera del celular (sincronizado en vivo mediante `displayRotation: 0 | 180`).
+- **Manual:** actualizado `docs/manual/README.md` (sección *2. Abrí la pantalla del grupo*).
+- **Evidencia:** 8/8 tests aprobados (incluidos 3 en `tabletDisplayMode.test.tsx`), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` exitoso.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-172: Optimización Tablet como Pantalla + Celular como Control (Bloqueo de Mesa, Rotar 180°, Audio Discreto, Compresión Galería y Auto-Resync)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_tablet_display_phone_controller.md`, pruebas unitarias focalizadas (`tabletDisplayMode.test.tsx`, `tabletopNextWave.test.tsx`, `mapsCharactersMovement.test.tsx`, `mapControlsAndProps.test.tsx`: **26/26 aprobados**), `tsc -b`, `oxlint --quiet` y `vite build`. Comprobación en vivo con tablet + celular físicos pendiente de prueba de campo del usuario.
+- **Funciones y componentes afectados:**
+  1. `src/components/display/DisplayHUD.tsx` y `src/components/display/PlayerDisplay.tsx`: botones **Rotar 180°** (persistido en `localStorage` bajo `vp_display_rotate_180`) y **Bloquear Mesa** (oculta el HUD, bloquea el botón Atrás de Android y se desbloquea con **triple toque rápido**), soporte táctil para revelar controles por 3.5 s en tablets sin mouse y reemplazo del cartel central de audio por una píldora discreta en esquina inferior izquierda descartable con `×`.
+  2. `src/components/master/modularControl/LiveModularControlPanel.tsx`: compresión/optimización automática vía `optimizeUploadedImage(file, 'background')` al elegir mapas desde la **Galería** del celular antes de proyectarlos por WebRTC a la tablet (con fallback a `FileReader`).
+  3. `src/components/master/MasterController.tsx`: listener `document.visibilitychange` (`visible`) que reenvía silenciosamente el estado actual (`broadcastFullState`) a la tablet al desbloquear el celular o volver a la app.
+- **Manual:** actualizado `docs/manual/README.md` (sección *2. Abrí la pantalla del grupo*).
+- **Evidencia:** 26/26 tests aprobados (incluido `tabletDisplayMode.test.tsx`), `tsc -b`, `oxlint --quiet` y `vite build`.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-171: Próxima Ola para Mesas (Ping Láser en Vivo, Niebla de Guerra en Mapa, Spotlight de Personaje y Reenvío Forzado a la Mesa)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_next_wave_tabletop.md`, pruebas unitarias focalizadas (`tabletopNextWave.test.tsx`, `propZones.test.ts`, `mapControlsAndProps.test.tsx`, `mapsCharactersMovement.test.tsx`, `MasterHeader.test.tsx`: **31/31 aprobados**), `tsc -b`, `oxlint --quiet` y `vite build`. Comprobación en vivo con Mesa conectada por WebRTC pendiente de prueba de campo del usuario.
+- **Funciones y componentes afectados:**
+  1. `src/types/display.types.ts`, `src/components/display/StageViewport.tsx` y `src/styles/display.css`: soporte en `DisplayState` de `stagePing` (anillo luminoso expansivo con auto-expiración a 2.4 s), `mapFog` (máscara SVG de Niebla de Guerra opaca `0.98` en Pantalla de Escena y semitransparente `0.56` en vista previa del DM con recortes circulares) y `spotlightCharId`.
+  2. `src/components/display/DisplayCharactersLayer.tsx`: realce visual `is-spotlighted` (`scale 1.06`, halo cálido y `zIndex` prioritario) para el personaje destacado y atenuación suave (`is-dimmed`) para los demás personajes.
+  3. `src/components/master/modularControl/live/LiveStageSection.tsx`, `ModularCharactersCard.tsx`, `ModularCardsView.tsx` y `LiveModularControlPanel.tsx`: botón **Ping láser** (`stage-ping-mode-btn` + `Alt+Clic` en PC), botón **Niebla de Guerra** (`stage-fog-mode-btn`) con pincel táctil de revelación (`Peq`/`Med`/`Gra`, Deshacer trazo, Cubrir todo y Quitar niebla) y botón **Destacar / Spotlight** tanto en la mini-barra del personaje sobre el visor como en cada chip de `Personajes en mesa`.
+  4. `src/components/master/controller/MasterHeader.tsx` y `MasterController.tsx`: botón de 1 toque **Reenviar escena a la Mesa** (`header-force-resync-btn`) cuando la sala está conectada para empujar un `broadcastFullState` inmediato con confirmación visual.
+- **Manual:** actualizado `docs/manual/README.md` (sección *Modo Simple (Mapas y Personajes) y Modo Completo*).
+- **Evidencia:** 31/31 tests aprobados (incluidos 3 en `tabletopNextWave.test.tsx`), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` exitoso.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-170: Imágenes sobre el Mapa con 9 Zonas Predeterminadas (3×3), Presets Rápidos, Posicionamiento Libre con Guías y Bloqueo de Capa
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_map_image_zones.md`, pruebas unitarias focalizadas (`propZones.test.ts`, `mapControlsAndProps.test.tsx`, `mapsCharactersMovement.test.tsx`, `LiveModularControlPanel.test.tsx`: **38/38 aprobados**), `tsc -b`, `oxlint --quiet` y `vite build`. Comprobación visual en vivo con Mesa conectada pendiente de prueba de campo del usuario.
+- **Funciones y componentes afectados:**
+  1. `src/domain/display/propZones.ts` y `src/domain/display/propZones.test.ts`: 9 zonas predeterminadas en orden 3×3 (`Sup. Izq` a `Inf. Der`), 4 presets rápidos (`Tarjeta Izq.`, `Tarjeta Der.`, `Esquina Mini`, `Destacado`) y helper `snapPropToZoneHint` con imán suave (`3.5%`) hacia zonas de referencia manteniendo el posicionamiento libre en todo el lienzo.
+  2. `src/components/master/modularControl/ContextualPropInspector.tsx`: nueva grilla visual táctil 3×3 (`data-testid="prop-zone-grid"`), fila de 4 presets rápidos y conmutador **Fija / Libre** (`isLocked`) en la cabecera del inspector.
+  3. `src/components/master/modularControl/live/LiveStageSection.tsx` y `LiveModularControlPanel.tsx`: mini-barra contextual flotante para la imagen seleccionada (**Colocar al tocar / Tap-to-Place**, **Bloquear / Desbloquear**, **Ocultar / Mostrar** y **Cerrar**), guías visuales de las 9 zonas y píldora flotante elevada durante el arrastre libre, respeto de `isLocked` para impedir arrastres accidentales y ajuste fino con flechas del teclado (`← ↑ → ↓` 2%, `Shift+Flechas` 6%, `Esc` deselecciona).
+- **Manual:** actualizado `docs/manual/README.md` (sección *Mapa y escena* dentro de *Panel de Control Modular e Inspector*).
+- **Evidencia:** 38/38 tests aprobados (3 en `propZones.test.ts`, 14 en `mapControlsAndProps.test.tsx`, 8 en `mapsCharactersMovement.test.tsx`, 13 en `LiveModularControlPanel.test.tsx`), `tsc -b`, `oxlint --quiet` y `vite build`.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-169: Flujo Móvil de 1 Mano (Visor Fijo + Pestañas Mapas/Personajes, Háptica Android, Modo Horizontal 2 Columnas y Galería en 1 Toque)
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_mobile_ux_flow.md`, pruebas unitarias focalizadas (`haptics.test.ts`, `mapsCharactersMovement.test.tsx`, `mapControlsAndProps.test.tsx`, `LiveModularControlPanel.test.tsx`, `SessionPanel.test.tsx`, `MasterHeader.test.tsx`: **51/51 aprobados**), `tsc --noEmit` código 0, `oxlint --quiet` 0 errores y `vite build` exitoso. La comprobación táctil en vivo en vertical y horizontal sobre el teléfono físico queda pendiente de prueba de campo del usuario.
+- **Funciones y componentes afectados:**
+  1. `src/utils/haptics.ts` y `src/utils/haptics.test.ts`: nueva utilidad `triggerHaptic('light' | 'medium' | 'confirm' | 'warning')` con `navigator.vibrate`, respeto de `prefers-reduced-motion` y degradación silenciosa, conectada a `StageTouchOverlay.tsx`, `EmergencyDock.tsx`, `ModularSceneCard.tsx`, `ModularCharactersCard.tsx` y `ModularCardsView.tsx`.
+  2. `src/components/master/modularControl/LiveModularControlPanel.tsx`, `ModularCardsView.tsx` y `src/styles/modularControl.css`: visor 16:9 **fijo arriba (sticky)** en celular con botón **Plegar visor / Mostrar visor**, y selector táctil de 1 pulgar **Mapas | Personajes (N)** en Modo Simple móvil (oculto en escritorio `>= 768px` donde ambas tarjetas siguen visibles juntas).
+  3. `src/styles/modularControl.css` y `src/styles/mobile.css`: modo **Celular Horizontal (*Landscape Split*)** automático (`@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px)`) que divide la pantalla en 2 columnas (visor 16:9 a la izquierda y tarjetas a la derecha), adelgaza la cabecera y oculta la barra inferior para dar máxima altura al mapa.
+  4. `src/components/master/modularControl/ModularSceneCard.tsx` y `LiveModularControlPanel.tsx`: botón **Galería** con `<input type="file" accept="image/*" />` directo para proyectar una foto/mapa desde el celular en 1 toque sin abrir el modal intermedio.
+- **Manual:** actualizado `docs/manual/README.md` (sección *Adaptación a celulares y tablets*).
+- **Evidencia:** 51/51 tests aprobados, `tsc --noEmit` código 0, `oxlint --quiet` 0 errores, `vite build` código 0.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — Recorrido Android físico: vínculo con la Mesa pendiente
+
+- **Walkthrough y entorno:** Motorola One Fusion, Android 11, 720 × 1600 px a 280 dpi, Firefox y servidor local. Se reanudó el Control Remoto con la campaña y escena guardadas y se intentó abrir la Mesa con el mismo código de sala.
+- **Resultado observado:** el Control pasó de **Desconectado** a mostrar transporte **Internet** con 17 ms. La Pantalla de Escena siguió mostrando que esperaba al Control del Master; por eso no se pudo confirmar que la Mesa recibiera el estado ni completar un recorrido con ambos roles enlazados.
+- **Manual:** sin cambios de uso; revisión parcial de la adaptación móvil. No se publicaron escenas ni se modificaron datos de campaña.
+- **Evidencia y alcance:** observación de la interfaz física del teléfono y de la Pantalla de Escena local. No se confirmó aplicación de comandos, sincronización de escena ni audio.
+- **Próxima comprobación:** repetir el emparejamiento con una única sala y confirmar en la Mesa la escena recibida antes de probar movimiento, combate o audio.
+- **Resultado:** recorrido parcial; vínculo de datos entre Control y Mesa pendiente.
+
+## 2026-12-08 — MAN-168: Pulido Visual y Ergonómico en Celular (Cabecera Compacta, Barra Inferior Nativa, Dock Ligero y Carruseles Táctiles)
+
+- **Walkthrough y entorno:** revisión de código y estilos sobre hallazgos de la captura previa en Motorola One Fusion (`720×1600 @ 280 dpi`), pruebas unitarias (`mapsCharactersMovement.test.tsx`, `mapControlsAndProps.test.tsx`, `SessionPanel.test.tsx`, `MasterHeader.test.tsx`: **34/34 aprobados**), `tsc --noEmit` código 0, `oxlint --quiet` 0 errores y `vite build` exitoso (1.71 s). Comprobación visual final en teléfono físico pendiente para cuando el usuario vuelva a abrir la pestaña en su celular.
+- **Mejoras visuales y de ergonomía móvil implementadas:**
+  1. `src/styles/mobile.css`: cabecera móvil más compacta (`6px 10px`, título `0.92rem` con truncado limpio) recuperando altura útil, barra inferior nativa más esbelta (`62px` + área segura, vidrio esmerilado y borde hairline) y botón **Escena** integrado como píldora ámbar armoniosa sin sobresalir del borde superior.
+  2. `src/components/master/EmergencyDock.tsx`, `src/components/master/MasterController.tsx` y `src/styles/sessionPanel.css`: dock flotante móvil mucho más liviano (`38×38 px` en píldora redondeada, oculta la etiqueta redundante `Mesa OK` en `< 480px` y oculta `Checkpoint` en Modo Simple), reduciendo casi a la mitad el espacio inferior ocupado sobre las tarjetas.
+  3. `src/styles/modularControl.css`: marco limpio para el visor 16:9 en móvil (`12px` de radio), cartel de ubicación más compacto (`top: 44px`, tipografía `0.78rem`) para no solapar el selector rápido de mapas, tarjetas `.modular-card` con borde `16px` y brillo superior sutil, `scroll-snap-type: x proximity` en carruseles táctiles y cabecera sticky con blur en el Inspector de Personaje móvil.
+- **Manual:** sin cambios obligatorios de instrucciones de uso; manual revisado.
+- **Evidencia:** 34/34 tests aprobados, `tsc --noEmit` código 0, `oxlint --quiet` 0 errores, `vite build` código 0 (1.71 s).
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-167: Mejoras en Visualización de Mapas, Invocación en 1 Toque y Movimiento Preciso de Personajes en Pantalla
+
+- **Walkthrough y entorno:** revisión de código, pruebas unitarias focalizadas (`mapsCharactersMovement.test.tsx`, `mapControlsAndProps.test.tsx`, `LiveModularControlPanel.test.tsx`, `SessionPanel.test.tsx`, `MasterHeader.test.tsx`: **47/47 aprobados**), `tsc --noEmit` código 0, `oxlint --quiet` 0 errores y `vite build` exitoso (1.57 s). La comprobación táctil en vivo de estas nuevas acciones en el dispositivo físico queda pendiente de prueba de campo del usuario.
+- **Funciones y componentes afectados:**
+  1. `src/components/display/StageViewport.tsx`: soporte de `state.fitMode` (`contain` vs `cover`) también en fondos de imagen estática (antes solo aplicaba a video), permitiendo mostrar mapas tácticos completos sin recortes.
+  2. `src/components/master/modularControl/StageTouchOverlay.tsx`: capa interactiva sincronizada 1:1 con `camera.zoom` y `camera.focalPoint`, división del delta de arrastre por `zoom`, **Tap-to-Move** (compensado por zoom y foco), **Pan-by-Drag** al arrastrar el fondo con zoom > 1.0x, rastro punteado origen→destino y píldora flotante elevada sobre el pulgar durante el arrastre.
+  3. `src/components/master/modularControl/live/LiveStageSection.tsx`: mini-barra contextual flotante para el personaje seleccionado (**Mover al tocar**, **Espejo**, **Ocultar/Mostrar**, **Enfocar cámara 1.5x/1.0x** y **Cerrar**) y ajuste fino con flechas del teclado en escritorio (`← ↑ → ↓` 2% o 1 casilla, `Shift+Flecha` 6%, `Esc` deselecciona).
+  4. `src/components/master/modularControl/ModularSceneCard.tsx`, `ModularCharactersCard.tsx`, `ModularCardsView.tsx` y `LiveModularControlPanel.tsx`: botón **Mapa entero / Llenar** en `Mapa y escena`, botón **Solo mapa / Mostrar PJ** en `Personajes en mesa` y tira inline **Sumar al mapa en 1 toque** para personajes de campaña aún no presentes en escena.
+- **Manual:** actualizado `docs/manual/README.md` (sección *Modo Simple (Mapas y Personajes) y Modo Completo*).
+- **Evidencia:** 47/47 tests aprobados (6 nuevos en `mapsCharactersMovement.test.tsx`), `tsc --noEmit` código 0, `oxlint --quiet` 0 errores, `vite build` código 0 (1.57 s).
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-166: Modo Simple (Mapas y Personajes) con Conmutador Instantáneo `Simple | Completo`
+
+- **Walkthrough y entorno:** implementación, pruebas unitarias focalizadas (`uiSimpleModeService.test.ts`, `mapControlsAndProps.test.tsx`, `SessionPanel.test.tsx`, `LiveModularControlPanel.test.tsx`, `MasterHeader.test.tsx`: **43/43 aprobados**), `tsc --noEmit` código 0, `oxlint --quiet` 0 errores, `vite build` exitoso (1.69 s) y comprobación visual en vivo en teléfono Android físico (**Motorola One Fusion**, `ZE222B5GXX`, 720×1600 @ 280 dpi) conectado por WebRTC real (`23 ms`) con la Pantalla de Escena en PC.
+- **Funciones y componentes afectados:**
+  1. `src/services/uiSimpleModeService.ts` y `src/services/uiSimpleModeService.test.ts`: nuevo estado persistente `UiComplexityMode` (`'simple' | 'full'`, predeterminado `'simple'` en `localStorage` bajo `vp_ui_complexity_mode`) con sincronización por evento `vp:complexity-mode-change`.
+  2. `src/components/master/controller/MasterHeader.tsx`, `MasterController.tsx` y `src/styles/master.css`: nuevo conmutador **Simple | Completo** (`data-testid="complexity-mode-switcher"`) en la cabecera; en **Simple** oculta utilidades avanzadas (Preparación, Momentos rápidos, Rehacer, Historial, Checkpoints, Diagnóstico) y reduce las pestañas a 2 (**Mapas y Personajes** y **Campañas**).
+  3. `src/components/master/SessionPanel.tsx`, `LiveModularControlPanel.tsx`, `LiveStageSection.tsx`, `StageQuickControlsBar.tsx`, `ModularCardsView.tsx`, `ModularSceneCard.tsx` y `src/styles/modularControl.css`: en **Simple** oculta la cabecera secundaria de sesión, solapas laterales `FX`/`MESA`, menú de Formaciones/AoE, botones de FX/audio en la barra rápida, barra de filtros de 6 píldoras, botón `Transición` y tarjetas de Combate/Ambiente/Audio, dejando foco total en el visor 16:9 (Cuadrícula, `+ Imagen`, Zoom, Selector rápido de mapas, Pantalla completa), **Cartel** + búsqueda (`Ctrl+K`), **Mapa y escena** (`+ Imagen`, `Subir Fondo`, `Escenas`) y **Personajes en mesa**.
+  4. `src/components/master/navigation/MasterBottomNav.tsx` y `src/styles/mobile.css`: en móvil y en **Simple**, la barra inferior pasa a 3 columnas balanceadas (**Mapas**, **Escena**, **Campañas**).
+- **Manual:** actualizado `docs/manual/README.md` (sección *Modo Simple (Mapas y Personajes) y Modo Completo*).
+- **Evidencia:** captura verificada en Motorola One Fusion conectado por WebRTC (`23 ms`), 43/43 tests aprobados, `tsc --noEmit` código 0, `oxlint --quiet` 0 errores, `vite build` código 0 (1.69 s).
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-165: Auditoría y Corrección en Dispositivo Android Físico (Motorola One Fusion 720×1600 @ 280 dpi)
+
+- **Walkthrough y entorno:** prueba real en teléfono Android físico (**Motorola One Fusion**, `ZE222B5GXX`, 720×1600 @ 280 dpi) conectado por USB (`adb reverse tcp:5173 tcp:5173`) y enlazado por WebRTC real (`20 ms`) con la Pantalla de Escena en PC, más pruebas unitarias (`mapControlsAndProps.test.tsx`, `SessionPanel.test.tsx`, `MasterHeader.test.tsx`), `tsc --noEmit` código 0, `oxlint` 0 errores y `vite build` exitoso (2.12 s).
+- **Fricciones reales detectadas en el dispositivo y corregidas:**
+  1. `src/styles/modularControl.css`: en móvil (`< 960px`), `.modular-control-container` con `height: 100%; overflow: hidden` colapsaba la zona inferior de tarjetas (`Mapa y escena`, `Personajes`, `Ambiente`, `Audio`, `Combate`). Se pasó a flujo natural (`height: auto; overflow: visible`) con despeje inferior coordinado para ver y desplazar todas las tarjetas.
+  2. `src/styles/sessionPanel.css`: `.emergency-dock-container` (`bottom: 56px; z-index: 85`) quedaba medio oculto detrás de `MasterBottomNav` (`68px; z-index: 90`). Se elevó a `bottom: calc(var(--vp-bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + 8px); z-index: 95`.
+  3. `src/styles/modularControl.css`: las solapas `.mobile-edge-pull-tab` (`FX` y `MESA`) en `top: 50%` tapaban los botones de AoE y Pantalla completa del visor 16:9. Se reubicaron con `position: fixed; top: 64%;` debajo del visor en la zona cómoda del pulgar.
+  4. `src/styles/modularControl.css`: compactación del pill verde de estado en móvil (`< 768px`, dejando solo el punto pulsante) y desplazamiento del cartel dentro del visor (`top: 38px`) para que no tape el selector rápido de mapas.
+  5. `src/components/common/TransportStatusChip.tsx`: eliminación de la etiqueta duplicada `Internet (Internet)` cuando el estado y el transporte coinciden (`Internet 20ms`).
+- **Manual:** sin cambios obligatorios de instrucciones; manual revisado.
+- **Evidencia:** recorrido real en Motorola One Fusion conectado por WebRTC (`20 ms`), tests aprobados, `tsc --noEmit` código 0, `oxlint` 0 errores, `vite build` código 0 (2.12 s).
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-164: Controles Rápidos de Cámara / Zoom sobre el Visor 16:9 y Arte Offline para la Campaña Demo
+
+- **Walkthrough y entorno:** revisión de código, tests unitarios en Vitest (`mapControlsAndProps.test.tsx`: 10/10 aprobados), `tsc --noEmit` código 0, `oxlint` 0 errores y `vite build` exitoso. La comprobación visual en vivo con dos dispositivos conectados por WebRTC real queda pendiente de prueba de campo.
+- **Funciones y componentes afectados:**
+  1. `src/components/master/modularControl/live/LiveStageSection.tsx`: nuevo HUD compacto de **Cámara / Zoom** en la esquina inferior izquierda del visor 16:9 (`-25%`, porcentaje/reinicio `100%`, `+25%`, zoom con `Ctrl + rueda del mouse`, y flechas direccionales de paneo + reinicio cuando el zoom supera `100%`).
+  2. `src/assets/demoArtwork.ts`, `src/db/demoData.ts` y `src/db/campaignDb.ts`: reemplazo de las 28 URLs externas de Unsplash de la campaña de demostración (escenas, personajes, macros y encuentros) por ilustraciones SVG locales autocontenidas 100% offline, más migración automática no destructiva en `initDefaultDataIfNeeded` para reparar campañas demo ya guardadas en IndexedDB sin tocar imágenes subidas por el usuario.
+  3. `src/components/master/modularControl/mapControlsAndProps.test.tsx`: pruebas automatizadas del HUD de Cámara / Zoom y validación de ausencia de URLs de Unsplash en `DEMO_SCENES` y `DEMO_CHARACTERS`.
+- **Manual:** actualizado `docs/manual/README.md` (sección *Panel de Control Modular e Inspector*).
+- **Evidencia:** `mapControlsAndProps.test.tsx` (10/10 aprobados), `tsc --noEmit` código 0, `oxlint` 0 errores, `vite build` código 0.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — Comprobación visual del Taller y legibilidad de personajes
+
+- **Walkthrough y entorno:** navegador local en escritorio (1280 × 720 px) y vista adaptable de 390 × 844 px. Se abrió el Lobby, el Taller de Preparación, y se observaron las pestañas **Escenas** y **Personajes** sin crear, editar ni eliminar registros.
+- **Hallazgo y cambio:** los nombres largos de la biblioteca de personajes aparecían cortados. `WorkshopCharactersTab.tsx` ahora permite que el nombre ocupe varias líneas para conservarlo completo sin cambiar las acciones de la tarjeta.
+- **Manual:** sin cambios de uso; revisados los primeros pasos y la sección del Taller.
+- **Evidencia:** comprobación visual en navegador local antes y después del ajuste; los nombres completos se leen en escritorio y en la vista adaptable de 390 × 844 px, y los botones **Editar** y **Eliminar** permanecen visibles. No se conectó una Mesa, no se probó un teléfono físico y no se recorrieron acciones de guardado.
+- **Próxima comprobación:** confirmar el espacio y la legibilidad de las tarjetas en Android físico.
+- **Resultado:** ajuste comprobado visualmente en dos tamaños de navegador; revisión en dispositivo físico pendiente.
+
+## 2026-12-08 — Nombre de campaña en pantallas móviles
+
+- **Cambio:** el título de campaña puede ocupar varias líneas en el encabezado móvil en vez de quedar forzado a una sola línea con el final recortado.
+- **Manual:** sin cambios de uso; se revisó la sección de adaptación a celulares y tablets.
+- **Evidencia:** revisión de la cascada CSS. La regla final de `sessionPanel.css` anulaba el ajuste responsive de `mobile.css`; se quitó el truncado y se habilitó el salto de línea. Sin comprobación visual en teléfono.
+- **Próxima comprobación:** abrir una campaña con nombre largo en el Motorola, confirmar que se lea completo y que el encabezado siga dejando accesibles los controles de conexión.
+- **Resultado:** corrección aplicada y revisada en código; comprobación visual pendiente.
+
+## 2026-12-08 — MAN-163: Reapertura de Pantalla con el Mismo Código de Sala e Historial Persistente de Salas
+
+- **Walkthrough y entorno:** revisión de código, tests unitarios en Vitest (`roomHistoryService.test.ts`: 3/3, `roomHistoryReopen.test.tsx`: 2/2, más `tsc -b`, `oxlint` 0 errores y `vite build` exitoso). La comprobación en dos dispositivos físicos conectados por WebRTC real tras cerrar y reabrir la pestaña de Mesa queda pendiente de prueba de campo.
+- **Funciones y componentes afectados:**
+  1. `src/services/roomHistoryService.ts` y `src/services/roomHistoryService.test.ts`: nuevo historial persistente de hasta 8 salas recientes en `localStorage` (`vp_room_history_v1`), con normalización automática de códigos (`qwdx` → `VP-QWDX`), registro automático desde Display y Master, y eliminación individual.
+  2. `src/App.tsx` y `src/components/display/PlayerDisplay.tsx`: soporte de ruta `?role=display&room=VP-XXXX` sincronizada automáticamente al abrir la Pantalla (permitiendo que `F5` o reabrir pestaña cerrada recupere exactamente el mismo código), limpieza determinista de `roomCode` al alternar entre sala nueva y reapertura, y función `handleSwitchRoomCode` en vivo.
+  3. `src/components/lobby/Lobby.tsx`, `src/components/display/DisplayPairingOverlay.tsx` y `src/components/master/MasterController.tsx`: botón **Reabrir última sala (`VP-XXXX`)** + campo **Reabrir PIN** en la tarjeta **Pantalla de Escena**, nueva sección **Historial de salas recientes** en el Lobby (con **Abrir Pantalla**, **Conectar Control** y eliminar), y opción **¿Se cerró tu sala? Reabrir con código anterior** directamente en el overlay de espera de la Mesa.
+  4. `src/components/lobby/roomHistoryReopen.test.tsx`: pruebas de interfaz cubriendo reapertura rápida, ingreso manual de PIN en Pantalla, historial de salas y cambio de código desde `DisplayPairingOverlay`.
+- **Manual:** actualizado `docs/manual/README.md` (sección *2. Abrí la pantalla del grupo*).
+- **Evidencia:** `roomHistoryService.test.ts` (3/3), `roomHistoryReopen.test.tsx` (2/2), `tsc -b` código 0, `oxlint` 0 errores, `vite build` código 0.
+- **Próxima comprobación:** cerrar la pestaña de Pantalla de Escena durante una sesión conectada por WebRTC, reabrirla desde el historial o con el mismo código y verificar reconexión automática del Control Remoto.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-162: Evolución de Diseño Visual (Tokens Unificados, Tipografía Outfit, 4 Temas de Consola y Pulido Cinematográfico de la Mesa)
+
+- **Walkthrough y entorno:** revisión de código, tests unitarios (`uiThemeService.test.ts`: 3/3, `mapControlsAndProps.test.tsx`: 8/8), `tsc -b` código 0, `oxlint` 0 errores y `vite build` exitoso. La comprobación visual en Chrome de esta última iteración quedó pendiente debido a falta de espacio en el disco `C:` del entorno (`ENOSPC` al escribir mensajes temporales del subagente de navegador); los cambios ya están activos en caliente en `http://localhost:5173/`.
+- **Funciones y componentes afectados:**
+  1. `src/styles/themes.css`, `src/index.css`, `src/main.tsx` y `src/services/uiThemeService.ts`: estandarización de tokens de superficie (`--vp-surface-0..3`) y bordes (`--vp-border-*`), más 4 temas de consola con persistencia en `localStorage` (`vp_ui_theme`): **Obsidiana y Oro**, **Grimorio Carmesí**, **Arcano Cian** y **Alto Contraste**.
+  2. `src/components/master/controller/PartyModeControl.tsx` y `src/components/master/navigation/MasterCommandPalette.tsx`: selector rápido de 4 temas dentro del menú **Modo mesa** y comandos `Tema: ...` en la paleta rápida `Ctrl+K`.
+  3. `src/styles/modularControl.css`: restauración de `var(--font-sans)` (`Outfit`) en todo el Panel Modular, consumo de tokens de superficie y micro-animación suave `vpCardEnter` al alternar tarjetas/inspectores.
+  4. `src/styles/display.css`, `src/styles/lobby.css` y `src/styles/combat.css`: fundido inferior suave en retratos de personajes, placas de nombre compactas sin superposición, cartel cinematográfico más esbelto y posicionado en la franja superior, transición suave de fondos (`bgFadeIn` con `scale`), tarjeta de emparejamiento esmerilada y superficies temáticas unificadas en Lobby y pestañas de Combate/Momentos.
+- **Manual:** actualizado `docs/manual/README.md` (sección *Modo Partida y Tema de consola*).
+- **Evidencia:** `uiThemeService.test.ts` (3/3) + `mapControlsAndProps.test.tsx` (8/8) aprobados, `tsc -b` código 0, `oxlint` 0 errores, `vite build` código 0.
+- **Próxima comprobación:** liberar espacio en `C:` y comprobar visualmente en navegador el cambio de los 4 temas y el fundido de retratos/cartel en la Mesa.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-161: Corrección y Pulido Responsivo para Celular (390 px) y Tablets (768 px / 1024 px)
+
+- **Walkthrough y entorno:** diagnóstico visual y re-verificación en Chrome local (`http://localhost:5173/`, sesión `VP-QWDX`) sobre 3 viewports reales (**celular 390×844**, **tablet vertical 768×1024** y **tablet horizontal 1024×768**), más tests unitarios (`mapControlsAndProps.test.tsx`, `SessionPanel.test.tsx`, `LiveModularControlPanel.test.tsx`: 34/34 aprobados; suite completa 642/642), `tsc -b` código 0, `oxlint` 0 errores y `vite build` exitoso. Pendiente de comprobación táctil en Android físico y con Mesa conectada por WebRTC real.
+- **Funciones y componentes afectados:**
+  1. `src/styles/sessionPanel.css`: blindaje de `.session-panel-root` y `.session-identity-header` (`flex-wrap: wrap`, `overflow-x: auto` en controles secundarios y selector de vista), eliminando la colisión del selector de vista con los botones de sesión en 390/768/1024 px y el desplazamiento horizontal de ~260 px que ocurría en tablet vertical (768 px).
+  2. `src/components/master/modularControl/live/StageQuickControlsBar.tsx` y `src/styles/modularControl.css`: barra rápida en 2 filas limpias en móvil (icono de búsqueda compacto sin texto `Ctrl+K` huérfano), escalado fluido del cartel dentro del visor 16:9 en 390 px sin recorte del subtítulo, botones flotantes de 30×30 px en móvil y cuadrícula táctil `2×2` en `Mapa y escena` para pantallas `<= 520px`.
+  3. `src/styles/master.css` y `src/styles/mobile.css`: conmutador inline `En Vivo | Preparación` activo desde `>= 768px`, `white-space: nowrap` en el chip de conexión, truncado limpio del título de campaña en tablet `768–1023px` y botón **Modo mesa** compacto y discreto (`38×38 px`) en móvil.
+- **Manual:** sin cambios obligatorios de instrucciones de uso; manual revisado (las secciones de *Adaptación a celulares y tablets* y *Panel de Control Modular e Inspector* reflejan este comportamiento).
+- **Evidencia:** 3 capturas verificadas en Chrome (`390×844`, `768×1024`, `1024×768`), 34/34 tests focalizados aprobados, `tsc -b` código 0, `oxlint` 0 errores, `vite build` código 0.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-160: Pulido v2 del Panel Modular (Cabecera Compacta Sin Doble Scroll, Botones FX/Recursos en Escritorio, Filtro Rápido de Tarjetas y Fallback de Miniaturas)
+
+- **Walkthrough y entorno:** revisión de código, comprobación visual y recorrido interactivo en Chrome local (`http://localhost:5173/`, sesión `VP-QWDX`), comprobación de lint (`oxlint` 0 errores), tests unitarios en Vitest (**118 suites / 642 pruebas aprobadas**, incluyendo 8 tests en `mapControlsAndProps.test.tsx` y 13 en `LiveModularControlPanel.test.tsx`) y build de producción (`tsc -b` código 0, `vite build` en 1.58 s). Pendiente de comprobación en Android físico y con Mesa conectada por WebRTC real.
+- **Funciones y componentes afectados:**
+  1. `src/components/master/controller/MasterHeader.tsx`, `MasterController.tsx` y `src/styles/master.css`: selector compacto `En Vivo / Preparación` integrado inline en la cabecera en escritorio (`>= 960px`), ocultamiento de la fila redundante `.operation-mode-switcher-bar` en escritorio y bloqueo del contenedor a `100dvh` (`is-modular-split`) eliminando el doble scroll externo.
+  2. `src/components/master/sessionPanel/SessionIdentityHeader.tsx`, `SessionPanel.tsx` y `src/styles/sessionPanel.css`: integración del selector compacto de vista (`Panel Modular | Hoy juego | Consola Clásica | Vista Clásica`) directamente dentro de la barra de identidad de sesión.
+  3. `src/components/master/modularControl/live/StageQuickControlsBar.tsx`, `LiveModularControlPanel.tsx` y `src/styles/modularControl.css`: ocultamiento de solapas laterales `.mobile-edge-pull-tab` en escritorio (`>= 960px`), incorporación de botones limpios **FX / Dados** y **Recursos** en la barra rápida bajo el visor 16:9, y tope `max-height` del visor para mantener la barra visible incluso en pantallas de 720 px de alto.
+  4. `src/components/master/modularControl/ModularCardsView.tsx`: barra fija de filtro/salto rápido (**Todo** · **Mapa** · **PJ** · **Ambiente** · **Audio** · **Combate**) en la parte superior de la columna derecha.
+  5. `src/components/master/modularControl/ModularSceneCard.tsx` y `src/styles/modularControl.css`: cuadrícula de 4 botones en una sola línea (`+ Imagen`, `Subir Fondo`, `Escenas`, `Transición`), scrollbars horizontales finos en carruseles y fallback SVG `onError` para miniaturas de mapas con enlaces caídos.
+- **Manual:** actualizado `docs/manual/README.md` (sección *Panel de Control Modular e Inspector*).
+- **Evidencia:** comprobado visualmente en Chrome local (cero doble scroll externo, cabecera compacta, ausencia de solapas sobre el visor, filtro instantáneo `Ambiente` → `Todo` y fallback visual en *Bosque de los Susurros*); `vitest` 642/642 aprobados, `tsc -b` código 0, `oxlint` 0 errores, `vite build` 1.58 s.
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-159: Panel Modular Unificado (2 Columnas por Defecto), Barra Rápida bajo el Visor 16:9 y Reubicación de Modo Mesa
+
+- **Walkthrough y entorno:** revisión de código, comprobación visual y recorrido interactivo en Chrome local (`http://localhost:5173/`, sesión `VP-QWDX` en escritorio), comprobación de lint (`oxlint` con **0 errores** y 93 advertencias preexistentes), tests unitarios en Vitest (**118 suites / 641 pruebas aprobadas**, incluyendo los 7 tests de `mapControlsAndProps.test.tsx`, los 13 de `SessionPanel.test.tsx` y los 13 de `LiveModularControlPanel.test.tsx`) y compilación de producción (`tsc -b` código 0 y `vite build` en 2.82 s). La comprobación en Android físico y la sincronización WebRTC completa con Mesa conectada en tiempo real quedan pendientes de prueba en dispositivos físicos.
+- **Funciones y componentes afectados:**
+  1. `src/components/master/MasterController.tsx` y `src/components/master/SessionPanel.tsx`: el **Panel Modular** (`sessionViewMode = 'session'`, `controlViewMode = 'modular'`) pasa a ser la vista inicial predeterminada en escritorio y móvil/tablet, con persistencia en `localStorage` (`vp_master_view_mode`) y conmutador de 1 clic hacia **Vista Clásica** (y botón **Panel Modular** en `MasterMainTabs.tsx` para regresar).
+  2. `src/components/master/modularControl/live/StageQuickControlsBar.tsx`, `LiveModularControlPanel.tsx` y `src/styles/modularControl.css`: nueva **Barra rápida del escenario** fija debajo del visor 16:9 en la columna izquierda (`.modular-stage-column`) con interruptor **Cartel** + título editable al vuelo, **Relámpago**, **Sacudir**, **Música / Pausa** y botón **Ctrl+K** para abrir la paleta rápida (`vp:open-command-palette` en `MasterCommandPalette.tsx`).
+  3. `src/components/master/controller/PartyModeControl.tsx` y `src/styles/mobile.css`: reubicación del botón flotante **Modo mesa** a la esquina inferior derecha sobre el `EmergencyDock` (con menú hacia arriba `placement: 'top-end'`), eliminando el solapamiento con el chip de estado de conexión y la cabecera superior.
+- **Manual:** actualizado `docs/manual/README.md` (secciones *Panel Modular unificado como vista predeterminada* y *Panel de Control Modular e Inspector*).
+- **Evidencia:** recorrido comprobado visualmente en Chrome local (aterrizaje directo en Panel Modular 2 columnas, cambio de mapa en 1 toque a *Ruinas de la Torre Quebrada*, apertura/cierre de Paleta `Ctrl+K` con grupo **Cambiar de mapa**, y `Modo mesa` sin solapamiento); `oxlint` 0 errores, `vitest` 641/641 aprobados (118 suites), `tsc -b` código 0, `vite build` código 0 (2.82 s).
+- **Próxima comprobación:** verificar sincronización WebRTC real con dos dispositivos (escritorio/celular + TV/tablet como Mesa) y comportamiento táctil de `StageQuickControlsBar` y `Modo mesa` en pantalla móvil (390 px).
+- **Resultado:** actualizado.
+
+## 2026-12-08 — MAN-158: Controles Rápidos de Cambio de Mapa e Integración de Imágenes al Mapa (Panel Modular, Vista Clásica y Paleta de Comandos)
+
+- **Walkthrough y entorno:** revisión de código, comprobación de lint (`oxlint` con **0 errores** y 93 advertencias preexistentes en 468 archivos), tests unitarios en Vitest (**118 suites / 639 pruebas aprobadas** con `--maxWorkers=4`, incluyendo la suite ampliada `mapControlsAndProps.test.tsx` con 6 pruebas) y compilación de producción (`tsc -b` código 0 y `vite build` en 14.19 s). No se realizó comprobación visual en navegador abierto, prueba táctil en Android físico ni recorrido con mesa conectada por WebRTC real; la fluidez del arrastre táctil de imágenes sobre el escenario 16:9, el pegado `Ctrl+V`, el arrastrar/soltar de archivos y la sincronización en vivo hacia la Mesa quedan pendientes de comprobación visual y con mesa conectada.
+- **Funciones y componentes afectados:**
+  1. `src/components/master/modularControl/live/LiveStageSection.tsx`: selector rápido de mapas en el HUD superior del escenario (`Mapa anterior` / `Mapa siguiente` cuando hay > 1 mapa), selección y arrastre directo de cualquier imagen visible integrada sobre el visor 16:9 con vista previa local sin saturar el historial de deshacer ni WebRTC, y soporte para soltar múltiples archivos de imagen en el punto exacto del mapa.
+  2. `src/components/master/modularControl/ModularSceneCard.tsx`, `ContextualPropInspector.tsx`, `useLiveModularControl.ts`, `LiveModularControlPanel.tsx`, `ModularCardsView.tsx` y `LiveModalsSection.tsx`: tarjeta **Mapa y escena** con carrusel de cambio rápido de 1 toque, flechas anterior/siguiente, filtro cuando hay > 4 mapas, botón **Nuevo** mapa, botón **+ Imagen al mapa**, lista de **Imágenes integradas en el mapa** con visibilidad/eliminación/selección, botón **Guardar en mapa** para persistirlas en la escena de campaña, pegado rápido con `Ctrl+V` e **Inspector de imagen en el mapa** con tamaño, opacidad, posición, rotación (y reinicio `0°`), espejo, profundidad (**Fondo** / **Medio** / **Frente**), **Duplicar**, **Usar como fondo** y **Quitar del mapa**.
+  3. `src/components/master/controller/ClassicMapImagesSection.tsx` y `src/components/master/controller/MasterMainTabs.tsx`: mejora de **Cambiar Mapa / Escenario** en la vista clásica de escritorio (flechas anterior/siguiente, buscador > 4 mapas y botón **Nuevo mapa**) y nueva sección **Imágenes en el mapa** con selector de recursos, zona drag-and-drop, tamaño (`-`/`+`), ciclo de capa, visibilidad, duplicado, promoción a fondo completo, eliminación y **Guardar en mapa**.
+  4. `src/components/master/navigation/MasterCommandPalette.tsx`, `SessionPanel.tsx` y `MasterController.tsx`: atajos de teclado `Alt+←` / `Alt+→` para recorrer mapas, persistencia de `props` sobre la escena activa en Dexie (`updateCampaign`), y grupo **Cambiar de mapa** + acción **Nuevo mapa / escena** dentro de la paleta rápida (`Ctrl+K` / `Cmd+K`).
+  5. `src/components/master/modularControl/mapControlsAndProps.test.tsx`: suite de 6 tests cubriendo carrusel, filtro, flechas, **Guardar en mapa**, **Nuevo mapa**, `ContextualPropInspector`, `LiveStageSection` (HUD, selección directa y multi-drop) y `ClassicMapImagesSection`.
+- **Manual:** actualizado `docs/manual/README.md` (secciones *Editor En Vivo predeterminado* y *Panel de Control Modular e Inspector*).
+- **Evidencia técnica:** `oxlint` código 0 (0 errores), `vitest run --maxWorkers=4` 639/639 aprobados (118 suites), `tsc -b` código 0, `vite build` código 0 (14.19 s).
+- **Próxima comprobación:** abrir Control Remoto y Pantalla de Escena en dos pestañas/dispositivos conectados, cambiar de mapa desde HUD/carrusel/`Alt+←`/`Ctrl+K`, integrar imágenes por botón/drag-and-drop/`Ctrl+V`, arrastrarlas sobre el 16:9, guardarlas en el mapa y verificar persistencia al volver a esa escena.
+- **Resultado:** actualizado.
+
 ## 2026-12-07 — MAN-157: Overhaul de Layout Responsivo (Split 2 Columnas en Panel Modular, Cabecera Compacta sin Duplicados y Tokens de Zonas Seguras)
 
 - **Walkthrough y entorno:** revisión de código, comprobación de lint (`npm run lint` con **0 errores** y 93 advertencias preexistentes en 465 archivos), tests unitarios en Vitest (**117 suites / 633 pruebas aprobadas** con `--maxWorkers=4`, incluyendo la nueva suite `MasterHeader.test.tsx`) y compilación de producción (`npm run build`: `tsc -b` código 0 y `vite build` en 2.61 s). No se realizó comprobación visual en Android físico ni recorrido en navegador con mesa conectada por WebRTC real; el ajuste visual real en celular (390 px), tablet horizontal (1180 px) y escritorio panorámico (1440 px) queda pendiente de comprobación visual directa.
@@ -2519,3 +2966,31 @@ Este registro documenta la revisión del manual. No reemplaza el historial de ca
 - **Documentación de uso:** se actualizó `docs/manual/README.md` para explicar la ubicación de estas opciones.
 - **Evidencia:** revisión de código y build iniciado. La compilación quedó pendiente por errores TypeScript preexistentes en `src/domain/display/characterDirector.test.tsx`; no se realizó comprobación visual en dispositivo Android ni prueba completa con mesa conectada.
 - **Resultado:** mejora implementada; validación visual y compilación completa quedan pendientes hasta resolver los errores ajenos indicados.
+
+## 2026-12-08 - Revisión visual del control móvil
+
+- **Entorno:** Motorola One Fusion, Android 11, Firefox móvil, pantalla vertical de 720 × 1600 px, app local conectada a la Mesa.
+- **Recorrido:** se observaron los modos Simple y Completo, se abrió Combate sin iniciarlo y se probó el movimiento táctil de un personaje; la app quedó de nuevo en Simple, en la escena Bosque de los Susurros, con la cuadrícula apagada y la conexión de Mesa restablecida.
+- **Hallazgos visuales:** los rótulos de personajes cercanos se superponían en el escenario; el dock fijo de estado y acciones tapaba parte del contenido desplazable de Combate; el nombre de campaña se corta en la cabecera.
+- **Cambios del manual:** sin cambios de uso; manual revisado. Los ajustes aplicados solo separan los rótulos de tokens cercanos y amplían el espacio de desplazamiento bajo el dock.
+- **Evidencia:** comprobación visual y recorrido táctil previo a los ajustes; el resultado visual posterior a estos cambios queda pendiente de confirmar en el teléfono. No se inició combate ni se cambió la escena durante la prueba.
+- **Próxima comprobación:** reabrir Combate en el teléfono, desplazar hasta el estado vacío y verificar que el texto pueda quedar completamente por encima del dock; acercar dos personajes y comprobar que sus nombres se lean sin superponerse.
+- **Resultado:** mejoras visuales implementadas; validación posterior pendiente.
+
+## 2026-12-08 - Espacio para los controles en el celular
+
+- **Cambios:** los títulos de campaña pueden ocupar varias líneas. La barra de emergencia tiene espacio propio encima de la navegación inferior y se oculta cuando la app detecta el teclado.
+- **Manual:** actualizada la ubicación en el apartado de primeros pasos.
+- **Evidencia:** revisión de la estructura y estilos del Control Remoto. Pendiente la comprobación visual en el Motorola, en especial el desplazamiento en Combate y el teclado.
+
+## 2026-12-08 - Vista previa compacta en Combate móvil
+
+- **Cambio:** en el Control Remoto móvil, Combate muestra el botón **Ver vista previa** en el lugar de la miniatura para dejar espacio a los controles del encuentro.
+- **Manual:** actualizado el apartado de primeros pasos.
+- **Evidencia:** revisión del acceso y del manejador de vista previa existente. Pendiente la comprobación visual en el teléfono y con Mesa conectada.
+
+## 2026-12-08 - Encuadre privado en el Panel Modular
+
+- **Cambio:** el zoom y el desplazamiento del visor modular se aplican a la vista del DM. **Mostrar encuadre en Mesa** envía el encuadre mediante el control de cámara existente.
+- **Manual:** actualizado el apartado de primeros pasos.
+- **Evidencia:** revisión del flujo de datos y de la conversión de coordenadas para imágenes y personajes. Pendiente comprobación táctil simultánea en el celular y la Mesa.

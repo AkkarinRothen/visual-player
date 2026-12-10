@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { calculateSha256, formatBytes, optimizeUploadedImage } from './imageOptimizer';
+import {
+  calculateSha256,
+  computeOptimizedImageDimensions,
+  formatBytes,
+  optimizeUploadedImage,
+} from './imageOptimizer';
 
 describe('imageOptimizer', () => {
   it('calcula hash SHA-256 consistente para deduplicación por contenido', async () => {
@@ -29,5 +34,26 @@ describe('imageOptimizer', () => {
     await expect(optimizeUploadedImage(fakeHeicFile, 'character')).rejects.toThrow(
       /El formato HEIC\/HEIF de Apple no es compatible directamente/
     );
+  });
+
+  it('preserva alta resolución en mapas cuadrados y altos (hasta 2560px) y personajes (hasta 2048px)', () => {
+    // Mapa cuadrado 2048x2048 no debe reducirse a 1080x1080
+    expect(computeOptimizedImageDimensions(2048, 2048, 'background')).toEqual({
+      width: 2048,
+      height: 2048,
+      wasResized: false,
+    });
+    // Mapa 4K 4096x2048 se escala proporcionalmente a 2560x1280
+    expect(computeOptimizedImageDimensions(4096, 2048, 'background')).toEqual({
+      width: 2560,
+      height: 1280,
+      wasResized: true,
+    });
+    // Personaje 1800x2000 se conserva intacto
+    expect(computeOptimizedImageDimensions(1800, 2000, 'character')).toEqual({
+      width: 1800,
+      height: 2000,
+      wasResized: false,
+    });
   });
 });

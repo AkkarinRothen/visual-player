@@ -1,4 +1,5 @@
 import type { DisplayState } from '../types';
+import { syncAssetDeduplicator } from './syncAssetDeduplicator';
 import type {
   CommandResultPayload,
   DisplayViewportTelemetry,
@@ -180,9 +181,22 @@ export class DisplayCommandExecutor {
       this.activeConnectionEpoch = msg.connectionEpoch;
     }
 
-    // 3. Pure Reducer evaluation
+    // 3. Hydrate deduplicated asset refs (FULL_STATE) & Pure Reducer evaluation
+    let effectiveMsg = msg;
+    if (msg.type === 'FULL_STATE' && msg.payload && typeof msg.payload === 'object') {
+      const { state: hydratedPayload, missingRefs } = syncAssetDeduplicator.hydrateDisplayState(
+        msg.payload as DisplayState
+      );
+      if (missingRefs.length > 0) {
+        callbacks.transportSend({
+          type: 'REQUEST_FULL_STATE',
+        } as unknown as Parameters<typeof callbacks.transportSend>[0]);
+      }
+      effectiveMsg = { ...msg, payload: hydratedPayload };
+    }
+
     const currentState = callbacks.getCurrentState();
-    const reduction = reduceDisplayCommand(currentState, msg);
+    const reduction = reduceDisplayCommand(currentState, effectiveMsg);
 
     if (!reduction.success) {
       const rejection: CommandResultPayload = {

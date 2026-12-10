@@ -1,14 +1,17 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { toast } from 'sonner';
 import type {
   Campaign,
   Character,
   DisplayState,
   CharacterOnScreen,
+  SceneProp,
   WeatherType,
   LightingFilter,
 } from '../../../../types';
 import type { SelectedAssetResult } from '../../../common/AssetPickerModal';
-import type { StoredAsset } from '../../../../db';
+import { registerOptimizedAsset, type StoredAsset } from '../../../../db';
+import { optimizeImage } from '../../../../utils/imageOptimizer';
 import {
   alignBattleRanks,
   snapCharactersToGrid,
@@ -80,6 +83,8 @@ export function useLiveModularControl({
   const [isCreatingCharacter, setIsCreatingCharacter] = useState(false);
   const [charToEditInModal, setCharToEditInModal] = useState<Character | null>(null);
   const [isBgPickerOpen, setIsBgPickerOpen] = useState(false);
+  const [isPropPickerOpen, setIsPropPickerOpen] = useState(false);
+  const [selectedPropId, setSelectedPropId] = useState<string | null>(null);
   const [isLeftDrawerOpen, setIsLeftDrawerOpen] = useState(false);
   const [isRightDrawerOpen, setIsRightDrawerOpen] = useState(false);
 
@@ -94,6 +99,12 @@ export function useLiveModularControl({
     if (!selectedCharId) return null;
     return liveState.characters.find((c) => c.id === selectedCharId) || null;
   }, [selectedCharId, liveState.characters]);
+
+  // Find selected integrated map image (SceneProp)
+  const selectedProp = useMemo(() => {
+    if (!selectedPropId) return null;
+    return (liveState.props || []).find((p) => p.id === selectedPropId) || null;
+  }, [selectedPropId, liveState.props]);
 
   // Handlers for FX Actions in drawer
   const handleTriggerLightning = () => {
@@ -357,6 +368,200 @@ export function useLiveModularControl({
     setIsBgPickerOpen(false);
   };
 
+  const handleOpenAddMapImage = () => {
+    setIsPropPickerOpen(true);
+  };
+
+  const handlePropAssetSelected = (asset: SelectedAssetResult) => {
+    const nextProp: SceneProp = {
+      id: `prop_${Date.now()}`,
+      name: asset.name || 'Imagen en mapa',
+      assetUrl: asset.url,
+      normalizedX: 50,
+      normalizedY: 50,
+      scale: 1,
+      rotation: 0,
+      opacity: 1,
+      zIndex: 15,
+      anchor: 'center',
+      visible: true,
+    };
+    onUpdateDisplayField?.(
+      'props',
+      [...(liveState.props || []), nextProp],
+      `Imagen integrada al mapa: ${nextProp.name}`
+    );
+    setSelectedCharId(null);
+    setSelectedPropId(nextProp.id);
+    setIsPropPickerOpen(false);
+  };
+
+  const handleUpdateProp = useCallback(
+    (id: string, updates: Partial<SceneProp>, description: string) => {
+      const nextProps = (liveState.props || []).map((p) =>
+        p.id === id ? { ...p, ...updates } : p
+      );
+      onUpdateDisplayField?.('props', nextProps, description);
+    },
+    [liveState.props, onUpdateDisplayField]
+  );
+
+  const handleTogglePropVisibility = useCallback(
+    (id: string) => {
+      const target = (liveState.props || []).find((p) => p.id === id);
+      if (!target) return;
+      const nextVisible = target.visible === false;
+      handleUpdateProp(
+        id,
+        { visible: nextVisible },
+        `${nextVisible ? 'Mostrar' : 'Ocultar'} imagen: ${target.name}`
+      );
+    },
+    [liveState.props, handleUpdateProp]
+  );
+
+  const handleRemoveProp = useCallback(
+    (id: string) => {
+      const target = (liveState.props || []).find((p) => p.id === id);
+      const nextProps = (liveState.props || []).filter((p) => p.id !== id);
+      onUpdateDisplayField?.(
+        'props',
+        nextProps,
+        `Imagen quitada del mapa: ${target?.name || id}`
+      );
+      if (selectedPropId === id) {
+        setSelectedPropId(null);
+      }
+    },
+    [liveState.props, onUpdateDisplayField, selectedPropId]
+  );
+
+  const handleDuplicateProp = useCallback(
+    (prop: SceneProp) => {
+      const copy: SceneProp = {
+        ...prop,
+        id: `prop_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+        name: `${prop.name} (copia)`,
+        normalizedX: Math.max(5, Math.min(95, Math.round((prop.normalizedX + 4) * 10) / 10)),
+        normalizedY: Math.max(5, Math.min(95, Math.round((prop.normalizedY - 4) * 10) / 10)),
+      };
+      onUpdateDisplayField?.(
+        'props',
+        [...(liveState.props || []), copy],
+        `Duplicar imagen: ${prop.name}`
+      );
+      setSelectedCharId(null);
+      setSelectedPropId(copy.id);
+      toast.success(`"${prop.name}" duplicada en el mapa`);
+    },
+    [liveState.props, onUpdateDisplayField]
+  );
+
+  const handlePromotePropToBackground = useCallback(
+    (prop: SceneProp) => {
+      onUpdateDisplayField?.('backgroundUrl', prop.assetUrl, `Fondo del mapa: ${prop.name}`);
+      const remaining = (liveState.props || []).filter((p) => p.id !== prop.id);
+      onUpdateDisplayField?.('props', remaining, `Promovida a fondo: ${prop.name}`);
+      setSelectedPropId(null);
+      toast.success(`"${prop.name}" aplicada como fondo del mapa`);
+    },
+    [liveState.props, onUpdateDisplayField]
+  );
+
+  const handleDropImageFileOnStage = useCallback(
+    async (file: File, normalizedX: number = 50, normalizedY: number = 50) => {
+      if (!file.type.startsWith('image/')) {
+        toast.error('Solo podés soltar archivos de imagen (PNG, JPG, WebP, GIF).');
+        return;
+      }
+
+      const cleanName = file.name.replace(/\.[^.]+$/, '') || 'Imagen en mapa';
+      let finalUrl = '';
+
+      try {
+        const optimized = await optimizeImage(file, 'prop');
+        const stored = await registerOptimizedAsset({
+          name: cleanName,
+          type: 'image',
+          dataUrl: optimized.dataUrl,
+          thumbnailUrl: optimized.thumbnailUrl,
+          originalSize: optimized.originalSize,
+          optimizedSize: optimized.optimizedSize,
+          sha256: optimized.sha256,
+          dimensions: { width: optimized.width, height: optimized.height },
+        });
+        finalUrl = stored.dataUrl;
+      } catch {
+        // Fallback when Canvas 2D is unavailable (e.g. restricted WebView or test jsdom)
+        finalUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      if (!finalUrl) return;
+
+      const nextProp: SceneProp = {
+        id: `prop_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+        name: cleanName,
+        assetUrl: finalUrl,
+        normalizedX: Math.max(5, Math.min(95, Math.round(normalizedX * 10) / 10)),
+        normalizedY: Math.max(5, Math.min(95, Math.round(normalizedY * 10) / 10)),
+        scale: 1,
+        rotation: 0,
+        opacity: 1,
+        zIndex: 15,
+        anchor: 'center',
+        visible: true,
+      };
+
+      onUpdateDisplayField?.(
+        'props',
+        [...(liveState.props || []), nextProp],
+        `Imagen integrada al mapa: ${cleanName}`
+      );
+      setSelectedCharId(null);
+      setSelectedPropId(nextProp.id);
+
+      toast.success(`"${cleanName}" integrada al mapa`, {
+        action: {
+          label: 'Usar como fondo',
+          onClick: () => {
+            onUpdateDisplayField?.('backgroundUrl', finalUrl, `Fondo del mapa: ${cleanName}`);
+            const remaining = (liveState.props || []).filter((p) => p.id !== nextProp.id);
+            onUpdateDisplayField?.('props', remaining, `Promovida a fondo: ${cleanName}`);
+            setSelectedPropId(null);
+          },
+        },
+      });
+    },
+    [liveState.props, onUpdateDisplayField]
+  );
+
+  // Allow Ctrl+V pasting of images directly onto the map when not typing in an input
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            void handleDropImageFileOnStage(file, 50, 50);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [handleDropImageFileOnStage]);
+
   const handleUseResourceAssetFromDrawer = (asset: StoredAsset) => {
     const category = asset.category || 'asset';
 
@@ -476,6 +681,11 @@ export function useLiveModularControl({
     setCharToEditInModal,
     isBgPickerOpen,
     setIsBgPickerOpen,
+    isPropPickerOpen,
+    setIsPropPickerOpen,
+    selectedPropId,
+    setSelectedPropId,
+    selectedProp,
     isLeftDrawerOpen,
     setIsLeftDrawerOpen,
     isRightDrawerOpen,
@@ -495,6 +705,14 @@ export function useLiveModularControl({
     handleOpenEditCharacterSheet,
     handleSaveCharacterFromModal,
     handleBackgroundSelected,
+    handleOpenAddMapImage,
+    handlePropAssetSelected,
+    handleDropImageFileOnStage,
+    handleUpdateProp,
+    handleTogglePropVisibility,
+    handleRemoveProp,
+    handleDuplicateProp,
+    handlePromotePropToBackground,
     handleUseResourceAssetFromDrawer,
     handleLayerChange,
     handleToggleMirror,

@@ -10,6 +10,8 @@ export interface OptimizeImageOptions {
   quality?: number;
 }
 
+import { isDataSaverEnabled } from '../services/syncAssetDeduplicator';
+
 export interface OptimizedImageResult {
   dataUrl: string;
   thumbnailUrl: string;
@@ -85,10 +87,32 @@ function hasAlphaChannel(ctx: CanvasRenderingContext2D, width: number, height: n
 }
 
 /**
- * Optimiza una imagen subida según su rol esperado:
- * - 'background': máx 1920×1080 proporcional (sin agrandar menores), WebP/JPEG ~82%
- * - 'character' | 'prop': máx 1536px lado mayor proporcional, preservando alfa en WebP/PNG ~85%
+ * Optimiza una imagen subida según su rol esperado preservando alta nitidez:
+ * - 'background': máx 2560px lado mayor proporcional (sin recortar mapas cuadrados/altos ni agrandar menores), calidad ~92%
+ * - 'character' | 'prop': máx 2048px lado mayor proporcional, preservando alfa en WebP/PNG ~94%
+ * - Pass-through sin pérdida: si la imagen ya cumple el límite de tamaño y pesa <= 2.5 MB (fondos) o <= 1.5 MB (PJ/props)
+ *   en PNG/JPG/WebP, se conservan los bytes originales intactos (0% degradación por recompresión).
  */
+export function computeOptimizedImageDimensions(
+  naturalWidth: number,
+  naturalHeight: number,
+  role: 'background' | 'character' | 'prop' = 'background',
+  maxDimensionOverride?: number
+): { width: number; height: number; wasResized: boolean } {
+  const maxAllowedSide =
+    maxDimensionOverride || (role === 'background' ? 2560 : 2048);
+  const maxSide = Math.max(naturalWidth, naturalHeight);
+  if (maxSide > maxAllowedSide) {
+    const scale = maxAllowedSide / maxSide;
+    return {
+      width: Math.max(1, Math.round(naturalWidth * scale)),
+      height: Math.max(1, Math.round(naturalHeight * scale)),
+      wasResized: true,
+    };
+  }
+  return { width: naturalWidth, height: naturalHeight, wasResized: false };
+}
+
 export async function optimizeUploadedImage(
   file: File | Blob,
   role: 'background' | 'character' | 'prop' = 'background',
@@ -117,69 +141,81 @@ export async function optimizeUploadedImage(
   const naturalWidth = img.naturalWidth || img.width;
   const naturalHeight = img.naturalHeight || img.height;
 
-  // Calcular dimensiones según rol acordado
-  let targetWidth = naturalWidth;
-  let targetHeight = naturalHeight;
+  // Calcular dimensiones según rol acordado (máximo lado mayor sin aplastar mapas cuadrados o altos)
+  const dataSaver = isDataSaverEnabled();
+  const effectiveMaxDimension =
+    options.maxDimension || (dataSaver ? (role === 'background' ? 1280 : 1024) : undefined);
+  const { width: targetWidth, height: targetHeight, wasResized } = computeOptimizedImageDimensions(
+    naturalWidth,
+    naturalHeight,
+    role,
+    effectiveMaxDimension
+  );
 
-  if (role === 'background') {
-    const MAX_W = 1920;
-    const MAX_H = 1080;
-    // Solo reducir, nunca agrandar imágenes pequeñas
-    if (naturalWidth > MAX_W || naturalHeight > MAX_H) {
-      const scale = Math.min(MAX_W / naturalWidth, MAX_H / naturalHeight);
-      targetWidth = Math.round(naturalWidth * scale);
-      targetHeight = Math.round(naturalHeight * scale);
-    }
-  } else {
-    // Personajes y props: limitar el lado mayor a 1536px
-    const MAX_SIDE = options.maxDimension || 1536;
-    const maxSide = Math.max(naturalWidth, naturalHeight);
-    if (maxSide > MAX_SIDE) {
-      const scale = MAX_SIDE / maxSide;
-      targetWidth = Math.round(naturalWidth * scale);
-      targetHeight = Math.round(naturalHeight * scale);
-    }
-  }
+  // Pass-through sin pérdida para imágenes ya nítidas y livianas (evita recompresión generacional)
+  const passThroughByteLimit = dataSaver
+    ? 250 * 1024
+    : role === 'background'
+    ? 2.5 * 1024 * 1024
+    : 1.5 * 1024 * 1024;
+  const isWebNativeImage =
+    fileType === 'image/png' ||
+    fileType === 'image/jpeg' ||
+    fileType === 'image/jpg' ||
+    fileType === 'image/webp';
+  const shouldPassThroughOriginal =
+    !wasResized && isWebNativeImage && originalSize > 0 && originalSize <= passThroughByteLimit;
 
-  // Renderizar a Canvas principal
-  const canvas = document.createElement('canvas');
-  canvas.width = targetWidth;
-  canvas.height = targetHeight;
-  const ctx = canvas.getContext('2d', { alpha: true });
-  if (!ctx) {
-    throw new Error('No se pudo inicializar el contexto 2D para optimizar la imagen.');
-  }
-
-  // Suavizado de imagen de alta calidad
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-
-  // Detectar canal alfa para decidir formato óptimo
-  const isAlpha = hasAlphaChannel(ctx, targetWidth, targetHeight);
   let format: 'webp' | 'png' | 'jpeg' = 'webp';
-  const quality = options.quality || (role === 'background' ? 0.82 : 0.85);
+  let dataUrl = '';
+  let optimizedSize = originalSize;
+  let isAlpha = fileType === 'image/png' || fileType === 'image/webp';
 
-  let dataUrl = canvas.toDataURL('image/webp', quality);
-  // Fallback si el navegador no soporta webp export
-  if (!dataUrl.startsWith('data:image/webp')) {
-    if (isAlpha) {
-      format = 'png';
-      dataUrl = canvas.toDataURL('image/png');
-    } else {
-      format = 'jpeg';
-      dataUrl = canvas.toDataURL('image/jpeg', quality);
-    }
+  if (shouldPassThroughOriginal) {
+    const reader = new FileReader();
+    dataUrl = await new Promise<string>((resolve, reject) => {
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('No se pudo leer la imagen original.'));
+      reader.readAsDataURL(file);
+    });
+    format = fileType === 'image/png' ? 'png' : fileType === 'image/webp' ? 'webp' : 'jpeg';
+    optimizedSize = originalSize;
   } else {
-    format = 'webp';
+    // Renderizar a Canvas principal solo cuando hay que reducir resolución o comprimir archivos muy pesados
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) {
+      throw new Error('No se pudo inicializar el contexto 2D para optimizar la imagen.');
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+    isAlpha = hasAlphaChannel(ctx, targetWidth, targetHeight);
+    const quality = options.quality || (dataSaver ? 0.78 : role === 'background' ? 0.92 : 0.94);
+
+    dataUrl = canvas.toDataURL('image/webp', quality);
+    if (!dataUrl.startsWith('data:image/webp')) {
+      if (isAlpha) {
+        format = 'png';
+        dataUrl = canvas.toDataURL('image/png');
+      } else {
+        format = 'jpeg';
+        dataUrl = canvas.toDataURL('image/jpeg', quality);
+      }
+    } else {
+      format = 'webp';
+    }
+
+    const base64Content = dataUrl.split(',')[1] || '';
+    optimizedSize = Math.round((base64Content.length * 3) / 4);
   }
 
-  // Estimar peso en bytes del DataURL base64 (~ 3/4 del largo del string base64)
-  const base64Content = dataUrl.split(',')[1] || '';
-  const optimizedSize = Math.round((base64Content.length * 3) / 4);
-
-  // Generar miniatura independiente (160×160 máx manteniendo proporción)
-  const thumbSize = 160;
+  // Generar miniatura independiente nítida (240×240 máx manteniendo proporción)
+  const thumbSize = 240;
   const thumbScale = Math.min(thumbSize / naturalWidth, thumbSize / naturalHeight);
   const thumbWidth = Math.max(1, Math.round(naturalWidth * thumbScale));
   const thumbHeight = Math.max(1, Math.round(naturalHeight * thumbScale));
@@ -192,13 +228,13 @@ export async function optimizeUploadedImage(
 
   if (thumbCtx) {
     thumbCtx.imageSmoothingEnabled = true;
-    thumbCtx.imageSmoothingQuality = 'medium';
+    thumbCtx.imageSmoothingQuality = 'high';
     thumbCtx.drawImage(img, 0, 0, thumbWidth, thumbHeight);
-    const thumbData = thumbCanvas.toDataURL('image/webp', 0.75);
+    const thumbData = thumbCanvas.toDataURL('image/webp', 0.85);
     if (thumbData.startsWith('data:image/webp')) {
       thumbnailUrl = thumbData;
     } else {
-      thumbnailUrl = thumbCanvas.toDataURL(isAlpha ? 'image/png' : 'image/jpeg', 0.75);
+      thumbnailUrl = thumbCanvas.toDataURL(isAlpha ? 'image/png' : 'image/jpeg', 0.85);
     }
   }
 

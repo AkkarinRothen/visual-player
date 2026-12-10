@@ -240,6 +240,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
           connectionStatus="connected"
           latencyMs={24}
           roomCode="DEMO1"
+          initialViewMode="console"
           onSelectScene={vi.fn()}
           onPrepareSceneInStaging={vi.fn()}
           onPublishAllStaged={vi.fn()}
@@ -303,6 +304,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
           connectionStatus="connected"
           latencyMs={24}
           roomCode="DEMO1"
+          initialViewMode="console"
           onSelectScene={vi.fn()}
           onPrepareSceneInStaging={vi.fn()}
           onPublishAllStaged={onPublish}
@@ -341,6 +343,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
           connectionStatus="connected"
           latencyMs={24}
           roomCode="DEMO1"
+          initialViewMode="console"
           onSelectScene={vi.fn()}
           onPrepareSceneInStaging={vi.fn()}
           onPublishAllStaged={vi.fn()}
@@ -409,6 +412,42 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
 
       // Verify classical console section is now rendered
       expect(screen.getByText(/ESCENA EN MESA/i)).toBeDefined();
+    });
+
+    it('defaults to Panel Modular and exposes Vista Clásica toggle', () => {
+      const onToggleClassic = vi.fn();
+      render(
+        <SessionPanel
+          campaign={dummyCampaign}
+          liveState={dummyState}
+          stagedState={dummyState}
+          operationMode="live"
+          pendingChangesCount={0}
+          connectionStatus="connected"
+          latencyMs={24}
+          roomCode="DEMO1"
+          onSelectScene={vi.fn()}
+          onPrepareSceneInStaging={vi.fn()}
+          onPublishAllStaged={vi.fn()}
+          onOpenSelectivePublish={vi.fn()}
+          onDiscardStaged={vi.fn()}
+          onToggleOperationMode={vi.fn()}
+          onTriggerLightning={vi.fn()}
+          onTriggerShake={vi.fn()}
+          onToggleBlackout={vi.fn()}
+          onToggleBanner={vi.fn()}
+          onToggleAmbientAudio={vi.fn()}
+          onExecuteFavorite={vi.fn()}
+          onOpenManageFavorites={vi.fn()}
+          onSwitchToTab={vi.fn()}
+          onToggleClassicView={onToggleClassic}
+        />
+      );
+
+      expect(screen.getByTestId('modular-control-container')).toBeDefined();
+      expect(screen.getByTestId('stage-quick-controls-bar')).toBeDefined();
+      fireEvent.click(screen.getByTestId('switch-to-classic-view-btn'));
+      expect(onToggleClassic).toHaveBeenCalledTimes(1);
     });
 
     it('renders LiveQuickSessionView when initialViewMode is "quick" and allows switching', () => {

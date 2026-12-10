@@ -7,12 +7,14 @@ import { soundEngine } from '../../services/soundEngine';
 import { startTurnRenewalWatcher } from '../../services/iceConfig';
 import { connectivityStateMachine } from '../../services/connectivityStateMachine';
 import { sessionRecoveryService } from '../../services/sessionRecovery';
+import { normalizeRoomCode, recordRoomVisit } from '../../services/roomHistoryService';
 import { getPlatformBridge } from '../../platform';
 import { StageViewport } from './StageViewport';
-import { Volume2, Wifi } from 'lucide-react';
+import { Volume2, Wifi, X, Lock } from 'lucide-react';
 import { ConnectionDiagnosticModal } from '../common/ConnectionDiagnosticModal';
 import { pairingEngine, type PairingPhaseInfo } from '../../services/pairingEngine';
 import { displayCommandExecutor } from '../../services/displayCommandExecutor';
+import { syncAssetDeduplicator } from '../../services/syncAssetDeduplicator';
 import { DisplayPairingOverlay } from './DisplayPairingOverlay';
 import { DisplayHUD } from './DisplayHUD';
 import { HandoutDisplayLayer } from './HandoutDisplayLayer';
@@ -38,6 +40,19 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [showControls, setShowControls] = useState<boolean>(true);
   const [audioUnlocked, setAudioUnlocked] = useState<boolean>(false);
+  const [audioNoticeDismissed, setAudioNoticeDismissed] = useState<boolean>(false);
+  const [isRotated180, setIsRotated180] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('vp_display_rotate_180') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [isTableLocked, setIsTableLocked] = useState<boolean>(false);
+  const [lockNoticeVisible, setLockNoticeVisible] = useState<boolean>(false);
+  const tapTimestampsRef = useRef<number[]>([]);
+  const lockNoticeTimerRef = useRef<number | null>(null);
+  const batteryRef = useRef<{ level?: number; charging?: boolean }>({});
   const [showDiagnosticModal, setShowDiagnosticModal] = useState<boolean>(false);
   const [pairingInfo, setPairingInfo] = useState<PairingPhaseInfo>(pairingEngine.getPhaseInfo());
   const [isOverlayMinimized, setIsOverlayMinimized] = useState<boolean>(false);
@@ -82,6 +97,9 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
   useEffect(() => {
     const bridge = getPlatformBridge();
     const unsubscribe = bridge.lifecycle.onBackButton(() => {
+      if (isTableLocked) {
+        return true;
+      }
       if (showDiagnosticModal) {
         setShowDiagnosticModal(false);
         return true;
@@ -109,7 +127,7 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
     return () => {
       unsubscribe();
     };
-  }, [showDiagnosticModal, isOverlayMinimized, onExitToLobby]);
+  }, [showDiagnosticModal, isOverlayMinimized, isTableLocked, onExitToLobby]);
 
   // Core Display State
   const [state, setState] = useState<DisplayState>({
@@ -239,11 +257,25 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
 
     const setupPeer = async () => {
       try {
+        await syncAssetDeduplicator.warmDisplayCacheFromDisk();
         const code = await peerService.initDisplay(initialRoomCode);
         if (!unmounted) {
           setRoomCode(code);
           savedRoomCodeRef.current = code;
           displayCommandExecutor.setSessionContext(code, 1);
+          recordRoomVisit({
+            roomCode: code,
+            lastRole: 'display',
+            lastSceneName: stateRef.current.sceneName,
+          });
+          if (typeof window !== 'undefined' && window.location && window.history?.replaceState) {
+            try {
+              const nextUrl = `${window.location.pathname}?role=display&room=${encodeURIComponent(code)}`;
+              window.history.replaceState(null, '', nextUrl);
+            } catch {
+              // Ignore in restricted environments
+            }
+          }
         }
       } catch (err) {
         console.error('Failed to init display peer:', err);
@@ -259,9 +291,14 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
       }
 
       if (status === 'connected') {
-        // Persist room code for autonomous reconnection
+        // Persist room code for autonomous reconnection & room history
         const codeToSave = savedRoomCodeRef.current || initialRoomCode || '';
         if (codeToSave) {
+          recordRoomVisit({
+            roomCode: codeToSave,
+            lastRole: 'display',
+            lastSceneName: stateRef.current.sceneName,
+          });
           void sessionRecoveryService.saveIncrementalSnapshot({
             role: 'display',
             roomId: codeToSave,
@@ -425,6 +462,9 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
           },
           assetsStatus: updated,
           audioStatus: isAudioUnlocked ? 'enabled' : 'interaction_required',
+          batteryLevel: batteryRef.current.level,
+          batteryCharging: batteryRef.current.charging,
+          appliedSceneName: state.sceneName,
         },
       });
     };
@@ -603,8 +643,83 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
     }
   };
 
-  // Handle user activity to show HUD
+  // Sync remote rotation command from Master phone (0 | 180)
+  useEffect(() => {
+    if (state.displayRotation === 180) {
+      setIsRotated180(true);
+    } else if (state.displayRotation === 0) {
+      setIsRotated180(false);
+    }
+  }, [state.displayRotation]);
+
+  // Monitor tablet battery (where supported) & confirm scene delivery to Master phone
+  useEffect(() => {
+    const sendTabletTelemetry = () => {
+      if (connectionStatus !== 'connected') return;
+      const w = typeof window !== 'undefined' ? window.innerWidth : 1920;
+      const h = typeof window !== 'undefined' ? window.innerHeight : 1080;
+      const isAudioUnlocked = typeof (soundEngine as any).isUnlocked === 'function' ? (soundEngine as any).isUnlocked() : true;
+      peerService.send({
+        type: 'MESA_VIEWPORT_CHANGED',
+        payload: {
+          viewport: {
+            width: w,
+            height: h,
+            aspectRatio: h > 0 ? Number((w / h).toFixed(3)) : 16 / 9,
+          },
+          assetsStatus: assetsStatusRef.current,
+          audioStatus: isAudioUnlocked ? 'enabled' : 'interaction_required',
+          batteryLevel: batteryRef.current.level,
+          batteryCharging: batteryRef.current.charging,
+          appliedSceneName: state.sceneName,
+        },
+      });
+    };
+
+    sendTabletTelemetry();
+
+    const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & {
+      getBattery?: () => Promise<{
+        level: number;
+        charging: boolean;
+        addEventListener?: (type: string, fn: () => void) => void;
+        removeEventListener?: (type: string, fn: () => void) => void;
+      }>;
+    }) : null;
+
+    let batteryObj: {
+      level: number;
+      charging: boolean;
+      addEventListener?: (type: string, fn: () => void) => void;
+      removeEventListener?: (type: string, fn: () => void) => void;
+    } | null = null;
+    const onBatteryChange = () => {
+      if (!batteryObj) return;
+      batteryRef.current = { level: batteryObj.level, charging: batteryObj.charging };
+      sendTabletTelemetry();
+    };
+
+    if (nav && typeof nav.getBattery === 'function') {
+      nav.getBattery().then((bat) => {
+        batteryObj = bat;
+        batteryRef.current = { level: bat.level, charging: bat.charging };
+        bat.addEventListener?.('levelchange', onBatteryChange);
+        bat.addEventListener?.('chargingchange', onBatteryChange);
+        sendTabletTelemetry();
+      }).catch(() => {});
+    }
+
+    return () => {
+      if (batteryObj) {
+        batteryObj.removeEventListener?.('levelchange', onBatteryChange);
+        batteryObj.removeEventListener?.('chargingchange', onBatteryChange);
+      }
+    };
+  }, [connectionStatus, state.sceneName]);
+
+  // Handle user activity to show HUD (mouse or touch on tablet)
   const handleMouseMove = () => {
+    if (isTableLocked) return;
     setShowControls(true);
     if (hideControlsTimeout.current) {
       window.clearTimeout(hideControlsTimeout.current);
@@ -612,6 +727,56 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
     hideControlsTimeout.current = window.setTimeout(() => {
       setShowControls(false);
     }, 3500);
+  };
+
+  const handleToggleRotate180 = () => {
+    setIsRotated180((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('vp_display_rotate_180', next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const handleEnableTableLock = () => {
+    setIsTableLocked(true);
+    setShowControls(false);
+    setLockNoticeVisible(true);
+    if (lockNoticeTimerRef.current) {
+      window.clearTimeout(lockNoticeTimerRef.current);
+    }
+    lockNoticeTimerRef.current = window.setTimeout(() => {
+      setLockNoticeVisible(false);
+    }, 2200);
+  };
+
+  const handleDisplayTap = () => {
+    void unlockAudio();
+
+    if (isTableLocked) {
+      const now = Date.now();
+      const recent = tapTimestampsRef.current.filter((t) => now - t < 750);
+      recent.push(now);
+      tapTimestampsRef.current = recent;
+      if (recent.length >= 3) {
+        tapTimestampsRef.current = [];
+        setIsTableLocked(false);
+        setLockNoticeVisible(false);
+        setShowControls(true);
+        if (hideControlsTimeout.current) {
+          window.clearTimeout(hideControlsTimeout.current);
+        }
+        hideControlsTimeout.current = window.setTimeout(() => {
+          setShowControls(false);
+        }, 4000);
+      }
+      return;
+    }
+
+    handleMouseMove();
   };
 
   // Audio unlock banner and physical interaction handler (Pregunta 7: intento frente a resultado confirmado)
@@ -639,12 +804,52 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
     }
   };
 
+  const handleSwitchRoomCode = useCallback(async (rawCode: string) => {
+    const normalized = normalizeRoomCode(rawCode);
+    if (!normalized || normalized === savedRoomCodeRef.current) return;
+    reconnectAttemptsRef.current = 0;
+    setReconnectAttempt(0);
+    setIsReconnecting(false);
+    setIsSessionLost(false);
+    try {
+      const code = await peerService.initDisplay(normalized);
+      setRoomCode(code);
+      savedRoomCodeRef.current = code;
+      displayCommandExecutor.setSessionContext(code, 1);
+      recordRoomVisit({
+        roomCode: code,
+        lastRole: 'display',
+        lastSceneName: stateRef.current.sceneName,
+      });
+      if (typeof window !== 'undefined' && window.location && window.history?.replaceState) {
+        try {
+          window.history.replaceState(
+            null,
+            '',
+            `${window.location.pathname}?role=display&room=${encodeURIComponent(code)}`
+          );
+        } catch {
+          // Ignore
+        }
+      }
+    } catch (err) {
+      console.error('[PlayerDisplay] Failed to switch room code:', err);
+    }
+  }, []);
+
   return (
     <div
+      data-testid="player-display-root"
+      data-rotated-180={isRotated180 ? 'true' : 'false'}
+      data-table-locked={isTableLocked ? 'true' : 'false'}
       className={`player-display-root ${state.isBlackout ? 'blackout' : ''}`}
       onMouseMove={handleMouseMove}
-      onClick={unlockAudio}
-      style={{ cursor: showControls ? 'default' : 'none' }}
+      onClick={handleDisplayTap}
+      style={{
+        cursor: showControls && !isTableLocked ? 'default' : 'none',
+        transform: isRotated180 ? 'rotate(180deg)' : undefined,
+        transition: 'transform 0.28s ease',
+      }}
     >
       {/* ─── UNIFIED STAGE VIEWPORT (BACKGROUND, CAMERA, CHARACTERS, ATMOSPHERE, BANNER, DIALOGUE, COMBAT) ─── */}
       <StageViewport
@@ -660,13 +865,97 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
       {/* Opening Cinematic Recap Layer ("Anteriormente en la campaña...") */}
       <RecapDisplayLayer recap={state.activeRecap} />
 
-      {/* Audio Unlock Dialog */}
-      {!audioUnlocked && (
-        <div className="audio-unlock-overlay" onClick={unlockAudio}>
-          <button className="audio-unlock-btn">
-            <Volume2 size={24} />
-            <span>Haz clic para habilitar sonido en la mesa</span>
+      {/* Discreet corner Audio Unlock Pill (never blocks the center map, dismissible) */}
+      {!audioUnlocked && !audioNoticeDismissed && !isTableLocked && (
+        <div
+          data-testid="display-audio-unlock-pill"
+          style={{
+            position: 'fixed',
+            bottom: '16px',
+            left: '16px',
+            zIndex: 60,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '6px 10px',
+            borderRadius: '999px',
+            background: 'rgba(15, 23, 42, 0.88)',
+            border: '1px solid rgba(251, 191, 36, 0.45)',
+            backdropFilter: 'blur(10px)',
+            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.45)',
+            color: '#fef3c7',
+            fontSize: '0.78rem',
+            fontWeight: 600,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              void unlockAudio();
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: 'transparent',
+              border: 'none',
+              color: '#fef3c7',
+              cursor: 'pointer',
+              padding: 0,
+              font: 'inherit',
+            }}
+          >
+            <Volume2 size={15} style={{ color: '#fbbf24' }} />
+            <span>Activar sonido</span>
           </button>
+          <button
+            type="button"
+            data-testid="display-audio-dismiss-btn"
+            aria-label="Ocultar aviso de sonido"
+            title="Jugar sin sonido"
+            onClick={() => setAudioNoticeDismissed(true)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              background: 'transparent',
+              border: 'none',
+              color: '#94a3b8',
+              cursor: 'pointer',
+              padding: '2px',
+            }}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {/* Brief Table Lock Confirmation Toast */}
+      {lockNoticeVisible && (
+        <div
+          data-testid="display-table-lock-notice"
+          style={{
+            position: 'fixed',
+            top: '20px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 70,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '8px 14px',
+            borderRadius: '999px',
+            background: 'rgba(15, 23, 42, 0.92)',
+            border: '1px solid rgba(251, 191, 36, 0.5)',
+            color: '#fde68a',
+            fontSize: '0.8rem',
+            fontWeight: 700,
+            pointerEvents: 'none',
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55)',
+          }}
+        >
+          <Lock size={14} />
+          <span>Mesa bloqueada · Triple toque para mostrar controles</span>
         </div>
       )}
 
@@ -702,20 +991,26 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
           roomCode={roomCode}
           pairingInfo={pairingInfo}
           onMinimize={() => setIsOverlayMinimized(true)}
+          onSwitchRoomCode={(nextCode) => {
+            void handleSwitchRoomCode(nextCode);
+          }}
         />
       )}
 
       {/* Top HUD Controls */}
       <DisplayHUD
-        showControls={showControls}
+        showControls={showControls && !isTableLocked}
         connectionStatus={connectionStatus}
         latencyMs={latencyMs}
         roomCode={roomCode}
         isOverlayMinimized={isOverlayMinimized}
         isFullscreen={isFullscreen}
+        isRotated180={isRotated180}
         onOpenDiagnostic={() => setShowDiagnosticModal(true)}
         onRestoreOverlay={() => setIsOverlayMinimized(false)}
         onToggleFullscreen={toggleFullscreen}
+        onToggleRotate180={handleToggleRotate180}
+        onEnableTableLock={handleEnableTableLock}
         onExitToLobby={onExitToLobby}
       />
 

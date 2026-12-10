@@ -14,6 +14,26 @@ export interface CameraTransitionDirective {
   durationMs: number;
 }
 
+export interface StagePing {
+  id: string;
+  x: number; // 0-100% left
+  y: number; // 0-100% bottom (matches SceneProp/Character normalizedY)
+  color?: string;
+  timestamp: number;
+}
+
+export interface MapFogArea {
+  id: string;
+  x: number; // 0-100% left
+  y: number; // 0-100% bottom
+  radius: number; // 4-35% of stage width
+}
+
+export interface MapFogState {
+  enabled: boolean;
+  revealedAreas: MapFogArea[];
+}
+
 export interface DisplayState {
   currentSceneId?: string;
   sceneName: string;
@@ -73,4 +93,9 @@ export interface DisplayState {
   tacticalGrid?: TacticalGridConfig;
   aoeTemplates?: AoeTemplate[];
   ambientLayer?: AmbientLayerState;
+  stagePing?: StagePing | null;
+  mapFog?: MapFogState;
+  spotlightCharId?: string | null;
+  displayRotation?: 0 | 180;
+  sceneTransitionStyle?: 'fade' | 'cut' | 'dip_black';
 }

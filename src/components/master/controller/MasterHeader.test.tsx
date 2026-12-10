@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { MasterHeader, type MasterHeaderProps } from './MasterHeader';
 import type { DisplayState } from '../../../types';
@@ -108,5 +108,28 @@ describe('MasterHeader layout deduplication', () => {
 
     expect(container.querySelector('.quick-actions-bar')).not.toBeNull();
     expect(screen.getByText('Blackout (Pánico)')).toBeTruthy();
+  });
+
+  it('renders Simple/Completo switcher and streamlines tabs when isSimpleMode is true', () => {
+    const onChangeComplexityMode = vi.fn();
+    render(
+      <Tooltip.Provider>
+        <MasterHeader
+          {...baseProps}
+          isSimpleMode={true}
+          onChangeComplexityMode={onChangeComplexityMode}
+        />
+      </Tooltip.Provider>
+    );
+
+    expect(screen.getByTestId('complexity-mode-switcher')).toBeTruthy();
+    expect(screen.getByText('Mapas y Personajes')).toBeTruthy();
+    expect(screen.getByText('Campañas')).toBeTruthy();
+    expect(screen.queryByText('Combate')).toBeNull();
+    expect(screen.queryByText('Momentos')).toBeNull();
+    expect(screen.queryByText('Notas')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Completo/i }));
+    expect(onChangeComplexityMode).toHaveBeenCalledWith('full');
   });
 });

@@ -69,6 +69,21 @@
   animation: bgFadeIn 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+.stage-dip-black-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #020617;
+  pointer-events: none;
+  animation: stageDipBlack 0.65s ease-in-out forwards;
+}
+
+@keyframes stageDipBlack {
+  0% { opacity: 0.92; }
+  35% { opacity: 0.96; }
+  100% { opacity: 0; }
+}
+
 .background-layer {
   position: absolute;
   top: 0;
@@ -736,13 +751,27 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 40px;
   padding: 8px 16px;
   background: rgba(10, 12, 20, 0.85);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-full);
+  color: #f8fafc;
   font-size: 0.85rem;
   font-weight: 600;
   backdrop-filter: blur(12px);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.1s ease;
+}
+
+.connection-pill:hover {
+  border-color: var(--border-gold);
+  background: rgba(20, 24, 38, 0.92);
+}
+
+.connection-pill:active {
+  transform: scale(0.96);
 }
 
 .hud-right {
@@ -754,6 +783,7 @@
   background: rgba(10, 12, 20, 0.85);
   border: 1px solid var(--border-subtle);
   color: #fff;
+  min-height: 40px;
   padding: 8px 14px;
   border-radius: var(--radius-full);
   font-size: 0.85rem;
@@ -762,13 +792,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: all 0.2s;
   backdrop-filter: blur(12px);
+}
+
+.hud-btn.icon-btn {
+  min-width: 40px;
+  padding: 8px;
 }
 
 .hud-btn:hover {
   border-color: var(--border-gold);
   background: rgba(255, 255, 255, 0.1);
+}
+
+.hud-btn:active {
+  transform: scale(0.94);
 }
 
 .audio-unlock-btn {
@@ -982,4 +1023,142 @@
 @keyframes reconnect-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+
+/* ==========================================================================
+   CINEMATIC STAGE POLISH (PORTRAIT FEATHERING, COMPACT NAMEPLATES, BANNER)
+   ========================================================================== */
+@keyframes bgFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(1.025);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.cinematic-banner-container {
+  top: 18px;
+}
+
+.cinematic-banner {
+  padding: 10px 26px;
+  background: linear-gradient(180deg, rgba(13, 17, 30, 0.86) 0%, rgba(7, 9, 16, 0.94) 100%);
+  border: 1px solid var(--border-gold, rgba(245, 158, 11, 0.45));
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 22px rgba(245, 158, 11, 0.16);
+}
+
+.banner-title {
+  font-size: clamp(1rem, 2.5cqw, 1.75rem);
+  line-height: 1.15;
+}
+
+.banner-subtitle {
+  font-size: clamp(0.7rem, 1.25cqw, 0.95rem);
+}
+
+.avatar-img {
+  border-radius: 12px 12px 0 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 80%, transparent 100%);
+}
+
+.character-tag {
+  margin-top: 4px;
+  padding: 4px 12px;
+  max-width: min(215px, 28cqw);
+  background: linear-gradient(180deg, rgba(13, 17, 29, 0.92), rgba(7, 10, 18, 0.96));
+  border: 1px solid var(--border-gold, rgba(245, 158, 11, 0.42));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72);
+}
+
+.character-tag .char-name {
+  font-size: clamp(0.68rem, 1.45cqw, 0.9rem);
+  letter-spacing: 0.05em;
+}
+
+/* Frosted atmospheric pairing card polish */
+.pairing-overlay-card,
+.display-pairing-card {
+  background: linear-gradient(180deg, rgba(15, 21, 36, 0.88), rgba(8, 11, 20, 0.95));
+  border: 1px solid var(--vp-border-accent, rgba(245, 158, 11, 0.45));
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+}
+
+
+/* ==========================================================================
+   LIVE LASER PING & CHARACTER SPOTLIGHT (MAN-171)
+   ========================================================================== */
+.stage-ping-beacon {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-ping-core {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ping-color, #fbbf24);
+  box-shadow: 0 0 18px var(--ping-color, #fbbf24), 0 0 6px #ffffff;
+  animation: vpPingCore 2.4s ease-out forwards;
+}
+
+.stage-ping-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid var(--ping-color, #fbbf24);
+  box-shadow: 0 0 14px var(--ping-color, #fbbf24);
+  animation: vpPingRipple 1.15s cubic-bezier(0.16, 1, 0.3, 1) 2 forwards;
+}
+
+.stage-ping-ring-2 {
+  animation-delay: 0.28s;
+}
+
+@keyframes vpPingRipple {
+  0% {
+    transform: scale(0.25);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes vpPingCore {
+  0%, 75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.character-card.is-spotlighted,
+.tactical-display-token.is-spotlighted {
+  filter: drop-shadow(0 0 22px rgba(251, 191, 36, 0.72)) brightness(1.08);
+  transition: filter 0.25s ease, transform 0.25s ease;
+}
+
+.character-card.is-dimmed,
+.tactical-display-token.is-dimmed {
+  opacity: 0.45;
+  filter: brightness(0.74) saturate(0.8);
+  transition: opacity 0.25s ease, filter 0.25s ease;
 }

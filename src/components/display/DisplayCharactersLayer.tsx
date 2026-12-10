@@ -23,6 +23,7 @@ interface DisplayCharactersLayerProps {
   nameDisplayMode?: 'always' | 'speaker_only' | 'hidden';
   groundLineY?: number;
   tacticalGrid?: TacticalGridConfig;
+  spotlightCharId?: string | null;
 }
 
 function getSlotPositionPercent(pos: CharacterPosition): number {
@@ -62,6 +63,7 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
   nameDisplayMode = 'always',
   groundLineY = 0,
   tacticalGrid,
+  spotlightCharId = null,
 }) => {
   const hasSpeaking = characters.some((c) => c.isSpeaking);
   const { getSmoothedTransform } = useCharacterTransformSmoother(characters);
@@ -177,9 +179,12 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
           const smoothed = getSmoothedTransform(char.id, rawPosX, rawPosY, rawScale);
           const posX = smoothed.x;
           const posY = smoothed.y;
-          const effectiveScale = smoothed.scale;
+          const isSpotlighted = Boolean(spotlightCharId) && spotlightCharId === char.id;
+          const effectiveScale = smoothed.scale * (isSpotlighted ? 1.06 : 1);
           const isFlipped = !!char.isFlipped;
-          const isDimmed = hasSpeaking && !char.isSpeaking;
+          const isDimmed =
+            (hasSpeaking && !char.isSpeaking) ||
+            (Boolean(spotlightCharId) && !isSpotlighted);
           const visualAnchorOffsetY = char.visualAnchorOffsetY || 0;
 
           const combatant = combatState?.combatants?.find(
@@ -192,13 +197,18 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
             !!activeCombatant &&
             (activeCombatant.characterId === char.id || activeCombatant.id === char.id || activeCombatant.name === char.name);
 
-          const rawConditions =
+          const baseConditions: string[] =
             (char as any).activeConditions ||
             (char as any).conditions ||
             combatant?.conditions ||
             (isActiveCombatant ? activeCombatant?.conditions : null) ||
             [];
+          const rawConditions = baseConditions;
+          const tokenConditions = char.statusBadge && !baseConditions.includes(char.statusBadge)
+            ? [char.statusBadge, ...baseConditions]
+            : baseConditions;
           const hasConditions = Array.isArray(rawConditions) && rawConditions.length > 0;
+          const hasTokenConditions = Array.isArray(tokenConditions) && tokenConditions.length > 0;
 
           const conditionAuraClasses = (Array.isArray(rawConditions) ? rawConditions : [])
             .map((cond: string) => `aura-${cond.toLowerCase()}`)
@@ -234,13 +244,14 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
                   position: 'absolute',
                   left: `${posX}%`,
                   bottom: `${posY}%`,
-                  zIndex: item.zIndex,
+                  zIndex: isSpotlighted ? Math.max(item.zIndex, 40) : item.zIndex,
                   pointerEvents: 'none',
                   transform: 'translate(-50%, 50%)',
                 }}
               >
                 <div
-                  className={`tactical-display-token ${char.isSpeaking ? 'is-speaking' : ''} ${isDimmed ? 'is-dimmed' : ''}`}
+                  data-spotlighted={isSpotlighted ? 'true' : undefined}
+                  className={`tactical-display-token ${char.isSpeaking ? 'is-speaking' : ''} ${isSpotlighted ? 'is-spotlighted' : ''} ${isDimmed ? 'is-dimmed' : ''}`}
                   style={{ width: tokenSizeStyle }}
                 >
                   <div
@@ -251,6 +262,42 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
                     }}
                     aria-hidden="true"
                   />
+
+                  {hasTokenConditions && (
+                    <div
+                      data-testid={`token-status-badges-${char.id}`}
+                      style={{
+                        position: 'absolute',
+                        top: combatant && combatant.maxHp && combatant.maxHp > 0 ? '-24px' : '-18px',
+                        left: '50%',
+                        transform: 'translateX(-50%)',
+                        display: 'flex',
+                        gap: '3px',
+                        zIndex: 25,
+                        pointerEvents: 'none',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {tokenConditions.slice(0, 2).map((cond: string, idx: number) => (
+                        <span
+                          key={idx}
+                          className="combat-condition-chip condition-badge"
+                          style={{
+                            fontSize: '9px',
+                            fontWeight: 700,
+                            padding: '1px 5px',
+                            borderRadius: '999px',
+                            background: 'rgba(15, 23, 42, 0.92)',
+                            color: '#fde68a',
+                            border: '1px solid rgba(251, 191, 36, 0.65)',
+                            boxShadow: '0 2px 5px rgba(0,0,0,0.6)',
+                          }}
+                        >
+                          {cond}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {combatant && combatant.maxHp && combatant.maxHp > 0 && (
                     <div className="tactical-token-hp-container">
@@ -323,7 +370,7 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
                 position: 'absolute',
                 left: `${posX}%`,
                 bottom: `${posY}%`,
-                zIndex: item.zIndex,
+                zIndex: isSpotlighted ? Math.max(item.zIndex, 40) : item.zIndex,
                 pointerEvents: 'none',
               }}
             >
@@ -351,7 +398,10 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
               >
                 {/* 3. INNER WRAPPER: Instance visual transforms */}
                 <div
+                  data-spotlighted={isSpotlighted ? 'true' : undefined}
                   className={`character-card ${char.isSpeaking ? 'is-speaking' : ''} ${
+                    isSpotlighted ? 'is-spotlighted' : ''
+                  } ${
                     isDimmed ? 'is-dimmed' : ''
                   } ${isActiveCombatant ? 'active-combatant-focal ring-2 ring-amber-400/80 rounded-2xl' : ''} ${conditionAuraClasses} ${
                     isBloodied ? 'aura-bloodied' : ''
@@ -448,6 +498,15 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
                               src={char.avatarUrl}
                               alt={publicDisplayName}
                               className="standee-proportional-img"
+                              data-silhouette={isAppearanceHidden ? 'true' : undefined}
+                              style={
+                                isAppearanceHidden
+                                  ? {
+                                      filter:
+                                        'brightness(0) contrast(1.15) drop-shadow(0 0 10px rgba(167, 139, 250, 0.55))',
+                                    }
+                                  : undefined
+                              }
                               loading="eager"
                               onError={() => {
                                 setFailedAvatarUrls((prev) => new Set(prev).add(char.avatarUrl));
@@ -590,7 +649,7 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
               bottom: `${prop.normalizedY}%`,
               zIndex: item.zIndex,
               pointerEvents: 'none',
-              transition: 'left 0.4s cubic-bezier(0.16, 1, 0.3, 1), bottom 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+              transition: 'left 0.14s cubic-bezier(0.16, 1, 0.3, 1), bottom 0.14s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
             {/* 2. MIDDLE WRAPPER: Ephemeral transition animation */}
@@ -611,7 +670,7 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
                     prop.rotation || 0
                   }deg) scale(${effectiveScale}) scaleX(${prop.isFlipped ? -1 : 1})`,
                   opacity: prop.opacity !== undefined ? prop.opacity : 1.0,
-                  transition: 'opacity 0.3s ease',
+                  transition: 'opacity 0.25s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
                 }}
               >
                 <img

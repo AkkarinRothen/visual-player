@@ -1,5 +1,6 @@
 import React from 'react';
 import { Wifi, WifiOff, ArrowLeftRight, RefreshCw, EyeOff, AlertTriangle } from 'lucide-react';
+import { isDataSaverEnabled } from '../../services/syncAssetDeduplicator';
 
 /**
  * TransportStatusChip.tsx
@@ -171,7 +172,7 @@ export const TransportStatusChip: React.FC<TransportStatusChipProps> = ({
   const isClickable = !!onOpenDiagnostic;
   const displayLabel = handoverPhase
     ? `Cambiando: ${handoverPhase}`
-    : transportLabel
+    : transportLabel && transportLabel.toLowerCase() !== config.label.toLowerCase()
     ? `${config.label} (${transportLabel})`
     : config.label;
 
@@ -205,7 +206,33 @@ export const TransportStatusChip: React.FC<TransportStatusChipProps> = ({
         </span>
         <span>{displayLabel}</span>
         {latencyMs !== undefined && latencyMs > 0 && !isSwitching && (
-          <span style={{ opacity: 0.7, fontSize: '11px' }}>{latencyMs}ms</span>
+          <span
+            data-testid="transport-latency-badge"
+            style={{
+              fontSize: '11px',
+              fontWeight: 700,
+              color: latencyMs < 80 ? '#34d399' : latencyMs <= 250 ? '#fbbf24' : '#f87171',
+            }}
+          >
+            {latencyMs}ms
+          </span>
+        )}
+        {isDataSaverEnabled() && (
+          <span
+            data-testid="transport-data-saver-badge"
+            title="Modo Ahorro de Datos activo (4G / Hotspot)"
+            style={{
+              fontSize: '10px',
+              fontWeight: 800,
+              padding: '1px 5px',
+              borderRadius: '999px',
+              background: 'rgba(245, 158, 11, 0.2)',
+              border: '1px solid rgba(245, 158, 11, 0.45)',
+              color: '#fde68a',
+            }}
+          >
+            Ahorro
+          </span>
         )}
       </button>
 

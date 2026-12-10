@@ -13,20 +13,37 @@ import {
   ArrowLeft,
   Sparkles,
   Edit3,
+  Lock,
+  Unlock,
+  Copy,
+  Ghost,
 } from 'lucide-react';
 import type { Character, CharacterOnScreen } from '../../../types';
 import { sessionCommandBus } from '../../../services/sessionCommandBus';
 import { useLiveStreamSlider } from '../../../hooks/useLiveStreamSlider';
+import { triggerHaptic } from '../../../utils/haptics';
+
+const QUICK_STATUS_BADGES = [
+  { label: 'Herido', color: '#f87171' },
+  { label: 'Caído', color: '#94a3b8' },
+  { label: 'Veneno', color: '#4ade80' },
+  { label: 'Aturdido', color: '#fbbf24' },
+  { label: 'Concentración', color: '#38bdf8' },
+] as const;
 
 export interface ContextualCharacterInspectorProps {
   character: CharacterOnScreen;
   campaignCharacters?: Character[];
   onClose: () => void;
   onToggleVisibility: (id: string, currentlyHidden: boolean) => void;
+  onToggleLock?: (id: string, currentlyLocked: boolean) => void;
   onScaleChange: (id: string, delta: number) => void;
   onSetExactScale?: (id: string, scale: number) => void;
   onLayerChange: (id: string, direction: 'up' | 'down') => void;
   onToggleMirror: (id: string) => void;
+  onDuplicateCharacter?: (character: CharacterOnScreen) => void;
+  onUpdateStatusBadge?: (id: string, badge: string | undefined) => void;
+  onToggleSilhouette?: (id: string, currentlySilhouette: boolean) => void;
   onOpenQuickDialogue?: () => void;
   onDismissCharacter?: (id: string) => void;
   onEditCharacterSheet?: (characterId: string) => void;
@@ -38,10 +55,14 @@ export const ContextualCharacterInspector: React.FC<ContextualCharacterInspector
   campaignCharacters = [],
   onClose,
   onToggleVisibility,
+  onToggleLock,
   onScaleChange,
   onSetExactScale,
   onLayerChange,
   onToggleMirror,
+  onDuplicateCharacter,
+  onUpdateStatusBadge,
+  onToggleSilhouette,
   onOpenQuickDialogue,
   onDismissCharacter,
   onEditCharacterSheet,
@@ -53,6 +74,8 @@ export const ContextualCharacterInspector: React.FC<ContextualCharacterInspector
   const roleSubtitle = meta?.roleOrTitle || 'Personaje en escena';
 
   const isVisible = !character.isHidden;
+  const isLocked = Boolean(character.isLocked);
+  const isSilhouette = character.revelation?.isAppearanceRevealed === false;
   const currentScale = character.scale || 1.0;
   const currentLayer = character.zIndex || 1;
 
@@ -101,7 +124,33 @@ export const ContextualCharacterInspector: React.FC<ContextualCharacterInspector
             </div>
           </div>
 
-          <div className="modular-inspector-header-actions">
+          <div className="modular-inspector-header-actions" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            {onToggleLock && (
+              <button
+                type="button"
+                className="stage-fx-pill"
+                data-testid="character-lock-toggle-btn"
+                aria-pressed={isLocked}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onToggleLock(character.id, isLocked);
+                }}
+                title={isLocked ? 'Posición bloqueada (tocá para moverlo)' : 'Fijar posición para no moverlo por accidente'}
+                style={{
+                  gap: '4px',
+                  borderRadius: '8px',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  border: isLocked ? '1px solid rgba(245, 158, 11, 0.55)' : '1px solid rgba(148, 163, 184, 0.3)',
+                  background: isLocked ? 'rgba(245, 158, 11, 0.16)' : 'rgba(15, 23, 42, 0.6)',
+                  color: isLocked ? '#fbbf24' : '#cbd5e1',
+                }}
+              >
+                {isLocked ? <Lock size={14} /> : <Unlock size={14} />}
+                <span>{isLocked ? 'Fija' : 'Libre'}</span>
+              </button>
+            )}
             <button
               type="button"
               className="modular-inspector-close-btn"
@@ -161,6 +210,7 @@ export const ContextualCharacterInspector: React.FC<ContextualCharacterInspector
               </button>
               <input
                 {...sliderProps}
+                className="modular-range-slider"
                 style={{ flex: 1, margin: '0 6px' }}
                 aria-label="Deslizador de tamaño"
               />
@@ -189,7 +239,9 @@ export const ContextualCharacterInspector: React.FC<ContextualCharacterInspector
                   <button
                     key={p.label}
                     type="button"
+                    className="stage-fx-pill"
                     onClick={() => {
+                      triggerHaptic('light');
                       if (onSetExactScale) {
                         onSetExactScale(character.id, p.scale);
                       } else {
@@ -200,7 +252,7 @@ export const ContextualCharacterInspector: React.FC<ContextualCharacterInspector
                       flex: 1,
                       padding: '4px 0',
                       borderRadius: '6px',
-                      fontSize: '0.68rem',
+                      fontSize: '0.7rem',
                       fontWeight: isActive ? 800 : 500,
                       backgroundColor: isActive ? 'rgba(56, 189, 248, 0.25)' : 'rgba(15, 23, 42, 0.6)',
                       border: isActive ? '1px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.08)',
@@ -258,11 +310,14 @@ export const ContextualCharacterInspector: React.FC<ContextualCharacterInspector
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => onUpdateDisplayStyle?.(character.id, mode)}
+                  className="stage-fx-pill"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onUpdateDisplayStyle?.(character.id, mode);
+                  }}
                   style={{
-                    padding: '4px 10px',
                     borderRadius: '6px',
-                    fontSize: '0.72rem',
+                    fontSize: '0.74rem',
                     fontWeight: isActive ? 700 : 500,
                     backgroundColor: isActive ? 'rgba(56, 189, 248, 0.25)' : 'rgba(30, 41, 59, 0.6)',
                     border: isActive ? '1px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.08)',
@@ -276,6 +331,101 @@ export const ContextualCharacterInspector: React.FC<ContextualCharacterInspector
             })}
           </div>
         </div>
+
+        {/* 2.6 Estados rápidos y Silueta misteriosa */}
+        {(onUpdateStatusBadge || onToggleSilhouette) && (
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+              padding: '10px 12px',
+              background: 'rgba(15, 23, 42, 0.5)',
+              borderRadius: '10px',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              marginBottom: '10px',
+            }}
+          >
+            {onUpdateStatusBadge && (
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                  <span style={{ fontSize: '0.73rem', fontWeight: 600, color: '#cbd5e1' }}>Estado rápido:</span>
+                  {character.statusBadge && (
+                    <button
+                      type="button"
+                      data-testid="character-status-clear-btn"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        onUpdateStatusBadge(character.id, undefined);
+                      }}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: '#94a3b8',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        padding: '0 4px',
+                      }}
+                    >
+                      Quitar ({character.statusBadge})
+                    </button>
+                  )}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                  {QUICK_STATUS_BADGES.map((st) => {
+                    const isActive = character.statusBadge === st.label;
+                    return (
+                      <button
+                        key={st.label}
+                        type="button"
+                        className="stage-fx-pill"
+                        data-testid={`character-status-btn-${st.label.toLowerCase()}`}
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          triggerHaptic('light');
+                          onUpdateStatusBadge(character.id, isActive ? undefined : st.label);
+                        }}
+                        style={{
+                          borderRadius: '999px',
+                          fontSize: '0.72rem',
+                          fontWeight: isActive ? 800 : 600,
+                          border: isActive ? `1px solid ${st.color}` : '1px solid rgba(255,255,255,0.1)',
+                          background: isActive ? `${st.color}28` : 'rgba(30, 41, 59, 0.6)',
+                          color: isActive ? st.color : '#cbd5e1',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {st.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {onToggleSilhouette && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: onUpdateStatusBadge ? '6px' : 0, borderTop: onUpdateStatusBadge ? '1px solid rgba(255,255,255,0.06)' : 'none' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 600, color: isSilhouette ? '#c4b5fd' : '#cbd5e1' }}>
+                  <Ghost size={15} style={{ color: isSilhouette ? '#a78bfa' : '#94a3b8' }} />
+                  <span>Silueta misteriosa</span>
+                </span>
+                <label className="modular-switch" title="Proyectar como silueta oscura antes de revelar quién es">
+                  <input
+                    type="checkbox"
+                    data-testid="character-silhouette-toggle"
+                    checked={isSilhouette}
+                    onChange={() => {
+                      triggerHaptic('medium');
+                      onToggleSilhouette(character.id, isSilhouette);
+                    }}
+                  />
+                  <span className="modular-switch-slider" />
+                </label>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 3. Acciones rápidas del personaje */}
         <div className="modular-inspector-action-buttons">
@@ -313,6 +463,22 @@ export const ContextualCharacterInspector: React.FC<ContextualCharacterInspector
             <FlipHorizontal size={15} />
             <span>Espejo</span>
           </button>
+
+          {onDuplicateCharacter && (
+            <button
+              type="button"
+              data-testid="character-duplicate-btn"
+              className="modular-inspector-btn"
+              onClick={() => {
+                triggerHaptic('confirm');
+                onDuplicateCharacter(character);
+              }}
+              title="Duplicar este personaje en la mesa (ej. Guardia 2)"
+            >
+              <Copy size={15} style={{ color: '#fbbf24' }} />
+              <span>Duplicar</span>
+            </button>
+          )}
 
           {onDismissCharacter && (
             <button

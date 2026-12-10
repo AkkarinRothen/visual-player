@@ -2,8 +2,8 @@
  * Centralized Application Versioning, Protocol Specification and Feature Capability Matrix
  */
 
-export const APP_VERSION = '1.1.0';
-export const BUILD_ID = '2026.09.04.1';
+export const APP_VERSION = '1.2.0';
+export const BUILD_ID = '2026.12.08.2';
 export const PROTOCOL_VERSION = 2;
 
 export type AppCapability =
@@ -32,6 +32,35 @@ export interface VersionCompatibilityResult {
   message: string;
   missingCapabilities: AppCapability[];
   isProtocolMismatch: boolean;
+}
+
+function parseSemverParts(version: string): [number, number, number] {
+  const clean = version.replace(/^v/i, '').split('-')[0] || '0.0.0';
+  const parts = clean.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
+}
+
+/**
+ * Returns true if the remote app version or buildId is strictly newer than the local one.
+ */
+export function isNewerAppVersion(
+  localVersion: string,
+  localBuildId: string,
+  remoteVersion: string,
+  remoteBuildId?: string
+): boolean {
+  const [lMaj, lMin, lPat] = parseSemverParts(localVersion);
+  const [rMaj, rMin, rPat] = parseSemverParts(remoteVersion);
+
+  if (rMaj !== lMaj) return rMaj > lMaj;
+  if (rMin !== lMin) return rMin > lMin;
+  if (rPat !== lPat) return rPat > lPat;
+
+  if (remoteBuildId && localBuildId && remoteBuildId !== localBuildId) {
+    return remoteBuildId > localBuildId;
+  }
+
+  return false;
 }
 
 /**

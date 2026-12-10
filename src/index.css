@@ -9,6 +9,7 @@
 @import "tailwindcss/theme" layer(theme);
 @import "tailwindcss/utilities" layer(utilities);
 @import './styles/base.css';
+@import './styles/themes.css';
 @import './styles/ui.css';
 @import './styles/sessionLibrary.css';
 @import './styles/lobby.css';

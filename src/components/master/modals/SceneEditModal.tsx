@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { X, Image as ImageIcon } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Image as ImageIcon, Camera } from 'lucide-react';
 import type { Scene, WeatherType, LightingFilter } from '../../../types';
 import { AssetPickerModal } from '../../common/AssetPickerModal';
+import { optimizeUploadedImage } from '../../../utils/imageOptimizer';
+import { triggerHaptic } from '../../../utils/haptics';
 
 interface SceneEditModalProps {
   isOpen: boolean;
@@ -17,6 +19,8 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
   onClose,
 }) => {
   const [showAssetPicker, setShowAssetPicker] = useState(false);
+  const [isOptimizingGallery, setIsOptimizingGallery] = useState(false);
+  const quickGalleryRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState({
     name: '',
     backgroundUrl: '',
@@ -58,6 +62,43 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
   }, [sceneToEdit, isOpen]);
 
   if (!isOpen) return null;
+
+  const handleQuickGalleryPick = async (file: File) => {
+    setIsOptimizingGallery(true);
+    const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    try {
+      const optimized = await optimizeUploadedImage(file, 'background');
+      if (optimized?.dataUrl) {
+        setForm((prev) => ({
+          ...prev,
+          backgroundUrl: optimized.dataUrl,
+          name: prev.name || cleanName || 'Nuevo Mapa',
+          locationBanner: prev.locationBanner || cleanName || prev.name,
+        }));
+        triggerHaptic('confirm');
+        setIsOptimizingGallery(false);
+        return;
+      }
+    } catch {
+      // Fallback to FileReader
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string' && reader.result) {
+        setForm((prev) => ({
+          ...prev,
+          backgroundUrl: String(reader.result),
+          name: prev.name || cleanName || 'Nuevo Mapa',
+          locationBanner: prev.locationBanner || cleanName || prev.name,
+        }));
+        triggerHaptic('confirm');
+      }
+      setIsOptimizingGallery(false);
+    };
+    reader.onerror = () => setIsOptimizingGallery(false);
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,26 +150,69 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowAssetPicker(true)}
-              style={{
-                background: 'linear-gradient(135deg, #d97706, #b45309)',
-                border: 'none',
-                color: '#fff',
-                borderRadius: '8px',
-                padding: '10px 16px',
-                fontWeight: 600,
-                fontSize: '0.88rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                cursor: 'pointer',
-              }}
-            >
-              <ImageIcon size={16} />
-              <span>{form.backgroundUrl ? 'Cambiar Imagen' : 'Elegir Imagen (Fotos / Biblioteca)'}</span>
-            </button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', flex: 1 }}>
+              <input
+                ref={quickGalleryRef}
+                type="file"
+                accept="image/*"
+                data-testid="scene-edit-quick-gallery-input"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    void handleQuickGalleryPick(file);
+                  }
+                  e.currentTarget.value = '';
+                }}
+              />
+              <button
+                type="button"
+                data-testid="scene-edit-quick-gallery-btn"
+                disabled={isOptimizingGallery}
+                onClick={() => {
+                  triggerHaptic('light');
+                  quickGalleryRef.current?.click();
+                }}
+                style={{
+                  background: 'rgba(56, 189, 248, 0.16)',
+                  border: '1px solid rgba(56, 189, 248, 0.45)',
+                  color: '#bae6fd',
+                  borderRadius: '8px',
+                  padding: '10px 12px',
+                  fontWeight: 700,
+                  fontSize: '0.84rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  cursor: isOptimizingGallery ? 'wait' : 'pointer',
+                }}
+                title="Elegir foto directo desde tu galería o dispositivo"
+              >
+                <Camera size={15} />
+                <span>{isOptimizingGallery ? 'Procesando…' : 'Galería'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAssetPicker(true)}
+                style={{
+                  background: 'linear-gradient(135deg, #d97706, #b45309)',
+                  border: 'none',
+                  color: '#fff',
+                  borderRadius: '8px',
+                  padding: '10px 14px',
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  cursor: 'pointer',
+                }}
+              >
+                <ImageIcon size={16} />
+                <span>{form.backgroundUrl ? 'Cambiar' : 'Biblioteca / URL'}</span>
+              </button>
+            </div>
           </div>
 
           <div className="form-grid-2">
@@ -207,7 +291,22 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
             className="master-input textarea"
           />
 
-          <button type="submit" className="btn-primary full">
+          {!form.backgroundUrl && (
+            <p style={{ fontSize: '0.76rem', color: '#fbbf24', margin: '0 0 8px 0' }}>
+              Elegí una imagen de fondo (desde Galería o Biblioteca) para guardar la escena.
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="btn-primary full"
+            disabled={!form.name.trim() || !form.backgroundUrl || isOptimizingGallery}
+            style={
+              !form.name.trim() || !form.backgroundUrl || isOptimizingGallery
+                ? { opacity: 0.55, cursor: 'not-allowed' }
+                : undefined
+            }
+          >
             {sceneToEdit ? 'Guardar Cambios' : 'Crear Escena'}
           </button>
         </form>

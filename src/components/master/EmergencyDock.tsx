@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { ConnectionStatus } from '../../types';
 import type { CommandReceipt } from '../../services/commandReceiptStore';
+import { triggerHaptic } from '../../utils/haptics';
 
 interface EmergencyDockProps {
   isBlackout: boolean;
@@ -28,6 +29,7 @@ interface EmergencyDockProps {
   checkpointReceipt?: CommandReceipt | null;
   muteReceipt?: CommandReceipt | null;
   blackoutReceipt?: CommandReceipt | null;
+  isSimpleMode?: boolean;
 }
 
 export const EmergencyDock: React.FC<EmergencyDockProps> = ({
@@ -42,6 +44,7 @@ export const EmergencyDock: React.FC<EmergencyDockProps> = ({
   connectionStatus,
   checkpointReceipt,
   muteReceipt,
+  isSimpleMode = false,
 }) => {
   // Safe 2-touch activation for Blackout
   const [blackoutArmed, setBlackoutArmed] = useState<boolean>(false);
@@ -57,12 +60,15 @@ export const EmergencyDock: React.FC<EmergencyDockProps> = ({
 
   const handleBlackoutClick = () => {
     if (isBlackout) {
+      triggerHaptic('confirm');
       onToggleBlackout();
       setBlackoutArmed(false);
     } else {
       if (!blackoutArmed) {
+        triggerHaptic('warning');
         setBlackoutArmed(true);
       } else {
+        triggerHaptic('warning');
         onToggleBlackout();
         setBlackoutArmed(false);
       }
@@ -84,7 +90,10 @@ export const EmergencyDock: React.FC<EmergencyDockProps> = ({
         {/* MUTE TOTAL */}
         <button
           className={`emergency-btn mute-btn ${isMuted ? 'active-mute' : ''}`}
-          onClick={onToggleMuteTotal}
+          onClick={() => {
+            triggerHaptic('medium');
+            onToggleMuteTotal();
+          }}
           aria-label={isMuted ? 'Restaurar Audio Maestro' : 'Silencio Total de Emergencia'}
           title={isMuted ? 'Reactivar audio' : 'Silenciar todo el audio inmediatamente'}
         >
@@ -150,31 +159,33 @@ export const EmergencyDock: React.FC<EmergencyDockProps> = ({
           )}
         </button>
 
-        {/* CHECKPOINT RÁPIDO (OPERACIÓN LOCAL - MUESTRA GUARDADO LOCAL) */}
-        <button
-          className={`emergency-btn checkpoint-btn ${isCheckpointSaved ? 'checkpoint-saved' : ''}`}
-          onClick={onCreateQuickCheckpoint}
-          disabled={isSavingCheckpoint}
-          aria-label="Crear Checkpoint de Respaldo Rápido"
-          title="Guardar estado actual en la base de datos local (Dexie)"
-        >
-          {isSavingCheckpoint ? (
-            <>
-              <Loader2 size={20} className="animate-spin text-amber-400" />
-              <span className="emergency-label text-amber-300">Guardando...</span>
-            </>
-          ) : isCheckpointSaved ? (
-            <>
-              <Check size={20} className="text-emerald-400" />
-              <span className="emergency-label text-emerald-300">Guardado local</span>
-            </>
-          ) : (
-            <>
-              <BookmarkPlus size={20} />
-              <span className="emergency-label">Checkpoint</span>
-            </>
-          )}
-        </button>
+        {/* CHECKPOINT RÁPIDO (OCULTO EN MODO SIMPLE PARA DESPEJAR EL DOCK) */}
+        {!isSimpleMode && (
+          <button
+            className={`emergency-btn checkpoint-btn ${isCheckpointSaved ? 'checkpoint-saved' : ''}`}
+            onClick={onCreateQuickCheckpoint}
+            disabled={isSavingCheckpoint}
+            aria-label="Crear Checkpoint de Respaldo Rápido"
+            title="Guardar estado actual en la base de datos local (Dexie)"
+          >
+            {isSavingCheckpoint ? (
+              <>
+                <Loader2 size={20} className="animate-spin text-amber-400" />
+                <span className="emergency-label text-amber-300">Guardando...</span>
+              </>
+            ) : isCheckpointSaved ? (
+              <>
+                <Check size={20} className="text-emerald-400" />
+                <span className="emergency-label text-emerald-300">Guardado local</span>
+              </>
+            ) : (
+              <>
+                <BookmarkPlus size={20} />
+                <span className="emergency-label">Checkpoint</span>
+              </>
+            )}
+          </button>
+        )}
 
         {/* INDICADOR DE RED RESUMIDO */}
         <div

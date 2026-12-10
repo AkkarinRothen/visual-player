@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type {
   Campaign,
   Character,
@@ -22,6 +22,10 @@ import {
   Bookmark,
   Activity,
   LogOut,
+  RefreshCw,
+  BatteryLow,
+  Check,
+  Copy,
   WifiOff,
   AlertTriangle,
   X,
@@ -37,6 +41,8 @@ import {
   FolderOpen,
 } from 'lucide-react';
 import { IconTooltip } from '../../ui/IconTooltip';
+import type { UiComplexityMode } from '../../../services/uiSimpleModeService';
+import { triggerHaptic } from '../../../utils/haptics';
 
 export interface MasterHeaderProps {
   campaign: Campaign | null;
@@ -44,6 +50,10 @@ export interface MasterHeaderProps {
   pairingSecret?: string;
   connectionStatus: string;
   latencyMs: number;
+  isSimpleMode?: boolean;
+  onChangeComplexityMode?: (mode: UiComplexityMode) => void;
+  onForceResync?: () => void;
+  onToggleRemoteRotateTablet?: () => void;
   pastEvents: HistoryEvent[];
   futureEvents: HistoryEvent[];
   undo: () => void;
@@ -113,6 +123,10 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
   pairingSecret,
   connectionStatus,
   latencyMs,
+  isSimpleMode = false,
+  onChangeComplexityMode,
+  onForceResync,
+  onToggleRemoteRotateTablet,
   pastEvents,
   futureEvents,
   undo,
@@ -167,6 +181,21 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
   onAddCharacter,
   onLiveDragMove,
 }) => {
+  const [copiedRoomPin, setCopiedRoomPin] = useState(false);
+
+  const handleCopyHeaderRoomPin = async () => {
+    if (!roomCode) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(roomCode);
+      }
+      setCopiedRoomPin(true);
+      setTimeout(() => setCopiedRoomPin(false), 2000);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
   return (
     <header className="master-header">
       <div className="header-top">
@@ -175,13 +204,101 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
           <span className="app-badge">Cambiar</span>
         </div>
 
-        <div className="connection-group" style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-          {/* Quick Moments Button */}
-          <IconTooltip label="Disparador rápido de momentos">
-            <button className="icon-action-btn moments-btn" onClick={onOpenQuickMoments}>
-              <Sparkles size={15} className="text-amber-400" />
+        {/* Compact inline Live vs Staging toggle on desktop (>= 768px) — hidden in Simple Mode */}
+        {!isSimpleMode && (
+          <div className="desktop-inline-mode-switch" role="group" aria-label="Modo de publicación">
+            <button
+              type="button"
+              className={`desktop-mode-pill ${operationMode === 'live' ? 'active-live' : ''}`}
+              onClick={() => onToggleOperationMode('live')}
+            >
+              <Radio size={13} className={operationMode === 'live' ? 'animate-pulse' : ''} />
+              <span>En Vivo</span>
             </button>
-          </IconTooltip>
+            <button
+              type="button"
+              className={`desktop-mode-pill ${operationMode === 'staging' ? 'active-staging' : ''}`}
+              onClick={() => onToggleOperationMode('staging')}
+            >
+              <Layers size={13} />
+              <span>Preparación</span>
+              {pendingChangesCount > 0 && (
+                <span className="pending-badge-count">{pendingChangesCount}</span>
+              )}
+            </button>
+          </div>
+        )}
+
+        <div className="connection-group" style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+          {/* Simple vs Completo interface switcher */}
+          {onChangeComplexityMode && (
+            <div
+              role="group"
+              aria-label="Nivel de interfaz"
+              data-testid="complexity-mode-switcher"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '2px',
+                padding: '2px',
+                borderRadius: '999px',
+                background: 'rgba(15, 23, 42, 0.85)',
+                border: '1px solid rgba(148, 163, 184, 0.24)',
+              }}
+            >
+              <button
+                type="button"
+                className="stage-fx-pill"
+                onClick={() => {
+                  triggerHaptic('light');
+                  onChangeComplexityMode('simple');
+                }}
+                aria-pressed={isSimpleMode}
+                title="Vista limpia enfocada en mapas y personajes"
+                style={{
+                  borderRadius: '999px',
+                  border: 'none',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: isSimpleMode ? 'rgba(245, 158, 11, 0.24)' : 'transparent',
+                  color: isSimpleMode ? '#fde68a' : '#94a3b8',
+                }}
+              >
+                Simple
+              </button>
+              <button
+                type="button"
+                className="stage-fx-pill"
+                onClick={() => {
+                  triggerHaptic('light');
+                  onChangeComplexityMode('full');
+                }}
+                aria-pressed={!isSimpleMode}
+                title="Mostrar todas las herramientas (combate, clima, audio, preparación)"
+                style={{
+                  borderRadius: '999px',
+                  border: 'none',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: !isSimpleMode ? 'rgba(56, 189, 248, 0.22)' : 'transparent',
+                  color: !isSimpleMode ? '#7dd3fc' : '#94a3b8',
+                }}
+              >
+                Completo
+              </button>
+            </div>
+          )}
+
+          {/* Quick Moments Button (Full Mode only) */}
+          {!isSimpleMode && (
+            <IconTooltip label="Disparador rápido de momentos">
+              <button className="icon-action-btn moments-btn" onClick={onOpenQuickMoments}>
+                <Sparkles size={15} className="text-amber-400" />
+              </button>
+            </IconTooltip>
+          )}
 
           {/* Quick Undo / Redo / History / Checkpoint Actions */}
           <IconTooltip label={pastEvents.length > 0 ? `Deshacer: ${pastEvents[0].description}` : 'Deshacer'}>
@@ -195,34 +312,38 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
             </button>
           </IconTooltip>
 
-          <IconTooltip label={futureEvents.length > 0 ? `Rehacer: ${futureEvents[0].description}` : 'Rehacer'}>
-            <button
-              className="icon-action-btn"
-              onClick={redo}
-              disabled={futureEvents.length === 0}
-              style={{ opacity: futureEvents.length === 0 ? 0.4 : 1 }}
-            >
-              <RotateCw size={15} />
-            </button>
-          </IconTooltip>
+          {!isSimpleMode && (
+            <>
+              <IconTooltip label={futureEvents.length > 0 ? `Rehacer: ${futureEvents[0].description}` : 'Rehacer'}>
+                <button
+                  className="icon-action-btn"
+                  onClick={redo}
+                  disabled={futureEvents.length === 0}
+                  style={{ opacity: futureEvents.length === 0 ? 0.4 : 1 }}
+                >
+                  <RotateCw size={15} />
+                </button>
+              </IconTooltip>
 
-          <IconTooltip label="Ver historial de acciones">
-            <button className="icon-action-btn" onClick={onOpenHistory}>
-              <History size={15} />
-            </button>
-          </IconTooltip>
+              <IconTooltip label="Ver historial de acciones">
+                <button className="icon-action-btn" onClick={onOpenHistory}>
+                  <History size={15} />
+                </button>
+              </IconTooltip>
 
-          <IconTooltip label="Puntos de restauración">
-            <button className="icon-action-btn" onClick={onOpenCheckpoints}>
-              <Bookmark size={15} />
-            </button>
-          </IconTooltip>
+              <IconTooltip label="Puntos de restauración">
+                <button className="icon-action-btn" onClick={onOpenCheckpoints}>
+                  <Bookmark size={15} />
+                </button>
+              </IconTooltip>
 
-          <IconTooltip label="Diagnóstico de red">
-            <button className="icon-action-btn diagnostics-btn" onClick={onOpenDiagnostics}>
-              <Activity size={15} className={peerService.isChaosActive() ? 'text-rose-400 animate-pulse' : 'text-slate-400'} />
-            </button>
-          </IconTooltip>
+              <IconTooltip label="Diagnóstico de red">
+                <button className="icon-action-btn diagnostics-btn" onClick={onOpenDiagnostics}>
+                  <Activity size={15} className={peerService.isChaosActive() ? 'text-rose-400 animate-pulse' : 'text-slate-400'} />
+                </button>
+              </IconTooltip>
+            </>
+          )}
 
           {/* Transport Status Chip */}
           {(() => {
@@ -240,6 +361,90 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
               />
             );
           })()}
+
+          {connectionStatus === 'connected' &&
+            mesaTelemetry?.batteryLevel !== undefined &&
+            mesaTelemetry.batteryLevel <= 0.15 &&
+            !mesaTelemetry.batteryCharging && (
+              <span
+                data-testid="tablet-low-battery-pill"
+                className="status-chip"
+                title="Batería baja en la Tablet de Mesa"
+                style={{
+                  borderColor: 'rgba(239, 68, 68, 0.55)',
+                  background: 'rgba(239, 68, 68, 0.16)',
+                  color: '#fca5a5',
+                  gap: '4px',
+                  fontWeight: 700,
+                }}
+              >
+                <BatteryLow size={14} />
+                <span>Tablet {Math.round(mesaTelemetry.batteryLevel * 100)}%</span>
+              </span>
+            )}
+
+          {connectionStatus === 'connected' &&
+            (mesaTelemetry?.appliedSceneName === liveState.sceneName ||
+              mesaTelemetry?.commandStatus === 'applied') && (
+              <span
+                data-testid="tablet-delivery-status"
+                className="status-chip"
+                title="La Tablet confirmó que está proyectando esta escena"
+                style={{
+                  borderColor: 'rgba(16, 185, 129, 0.45)',
+                  background: 'rgba(16, 185, 129, 0.12)',
+                  color: '#6ee7b7',
+                  gap: '4px',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                }}
+              >
+                <Check size={12} />
+                <span>En Tablet</span>
+              </span>
+            )}
+
+          {connectionStatus === 'connected' && onToggleRemoteRotateTablet && (
+            <button
+              type="button"
+              data-testid="header-remote-rotate-tablet-btn"
+              className="status-chip"
+              onClick={onToggleRemoteRotateTablet}
+              aria-pressed={liveState.displayRotation === 180}
+              aria-label="Rotar Tablet 180 grados"
+              title={
+                liveState.displayRotation === 180
+                  ? 'Tablet rotada 180° (tocá para volver a normal)'
+                  : 'Rotar pantalla de la Tablet 180° desde tu celular'
+              }
+              style={{
+                borderColor:
+                  liveState.displayRotation === 180
+                    ? 'rgba(251, 191, 36, 0.55)'
+                    : 'rgba(148, 163, 184, 0.3)',
+                color: liveState.displayRotation === 180 ? '#fbbf24' : '#cbd5e1',
+              }}
+            >
+              <RotateCw size={13} />
+            </button>
+          )}
+
+          {connectionStatus === 'connected' && onForceResync && (
+            <button
+              type="button"
+              data-testid="header-force-resync-btn"
+              className="status-chip"
+              onClick={onForceResync}
+              aria-label="Reenviar escena a la Mesa"
+              title="Reenviar escena actual completa a la Mesa"
+              style={{
+                borderColor: 'rgba(56, 189, 248, 0.35)',
+                color: '#7dd3fc',
+              }}
+            >
+              <RefreshCw size={13} />
+            </button>
+          )}
 
           {onExitToLobby && (
             <button
@@ -277,22 +482,50 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
                 : `Sin conexión con la Mesa (${roomCode || '---'}). Tus notas y fichas siguen disponibles.`}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => connectToRoom(roomCode || '', pairingSecret)}
-            style={{
-              background: 'rgba(245, 158, 11, 0.25)',
-              border: '1px solid rgba(245, 158, 11, 0.5)',
-              borderRadius: '6px',
-              color: '#fbbf24',
-              padding: '3px 10px',
-              fontSize: '11px',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            Reconectar
-          </button>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+            {roomCode && (
+              <button
+                type="button"
+                data-testid="header-copy-room-pin-btn"
+                onClick={handleCopyHeaderRoomPin}
+                title={`Copiar PIN ${roomCode} para reabrir la sala en la tablet`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: copiedRoomPin ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+                  border: copiedRoomPin
+                    ? '1px solid rgba(52, 211, 153, 0.55)'
+                    : '1px solid rgba(245, 158, 11, 0.35)',
+                  borderRadius: '6px',
+                  color: copiedRoomPin ? '#6ee7b7' : '#fde68a',
+                  padding: '3px 8px',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {copiedRoomPin ? <Check size={12} /> : <Copy size={12} />}
+                <span>{copiedRoomPin ? 'Copiado' : 'Copiar PIN'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => connectToRoom(roomCode || '', pairingSecret)}
+              style={{
+                background: 'rgba(245, 158, 11, 0.25)',
+                border: '1px solid rgba(245, 158, 11, 0.5)',
+                borderRadius: '6px',
+                color: '#fbbf24',
+                padding: '3px 10px',
+                fontSize: '11px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Reconectar
+            </button>
+          </div>
         </div>
       )}
 
@@ -392,32 +625,41 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
         </div>
       )}
 
-      {/* Operation Mode Selector Bar: Live vs Staging */}
-      <div className="operation-mode-switcher-bar">
-        <div className="mode-switch-group">
-          <button
-            className={`mode-switch-btn ${operationMode === 'live' ? 'active-live' : ''}`}
-            onClick={() => onToggleOperationMode('live')}
-          >
-            <Radio size={14} className={operationMode === 'live' ? 'animate-pulse' : ''} />
-            <span>⚡ EN VIVO</span>
-          </button>
+      {/* Operation Mode Selector Bar: Live vs Staging (Full Mode only) */}
+      {!isSimpleMode && (
+        <div className="operation-mode-switcher-bar">
+          <div className="mode-switch-group">
+            <button
+              className={`mode-switch-btn ${operationMode === 'live' ? 'active-live' : ''}`}
+              onClick={() => onToggleOperationMode('live')}
+            >
+              <Radio size={14} className={operationMode === 'live' ? 'animate-pulse' : ''} />
+              <span>⚡ EN VIVO</span>
+            </button>
 
-          <button
-            className={`mode-switch-btn ${operationMode === 'staging' ? 'active-staging' : ''}`}
-            onClick={() => onToggleOperationMode('staging')}
-          >
-            <Layers size={14} />
-            <span>🛠️ PREPARACIÓN</span>
-            {pendingChangesCount > 0 && (
-              <span className="pending-badge-count">{pendingChangesCount}</span>
-            )}
-          </button>
+            <button
+              className={`mode-switch-btn ${operationMode === 'staging' ? 'active-staging' : ''}`}
+              onClick={() => onToggleOperationMode('staging')}
+            >
+              <Layers size={14} />
+              <span>🛠️ PREPARACIÓN</span>
+              {pendingChangesCount > 0 && (
+                <span className="pending-badge-count">{pendingChangesCount}</span>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Live Mini Preview Carousel in Header (hidden when Session view already renders full 16:9 stage) */}
       {!hideMiniPreview && (
+        <div className={activeTab === 'combat' ? 'master-preview-slot is-combat' : 'master-preview-slot'}>
+        {activeTab === 'combat' && (
+          <button type="button" className="mobile-combat-preview" onClick={onOpenFullScreenPreview}>
+            Ver vista previa
+          </button>
+        )}
+        <div className="master-preview-inline">
         <LiveMiniPreview
           liveState={liveState}
           stagedState={stagedState}
@@ -453,6 +695,8 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
           onAddCharacter={onAddCharacter}
           onLiveDragMove={onLiveDragMove}
         />
+        </div>
+        </div>
       )}
 
       {/* Floating / Sticky Staging Publish Bar */}
@@ -522,36 +766,40 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
         </div>
       )}
 
-      {/* Navigation Tabs (5 Tabs) */}
-      <nav className="tab-navigation five-tabs">
+      {/* Navigation Tabs (2 focused tabs in Simple Mode, 5 tabs in Full Mode) */}
+      <nav className={`tab-navigation ${isSimpleMode ? 'two-tabs' : 'five-tabs'}`}>
         <button
           className={`nav-tab ${activeTab === 'live' ? 'active' : ''}`}
           onClick={() => setActiveTab('live')}
         >
           <Sliders size={16} />
-          <span>{sessionViewMode === 'session' ? 'Sesión' : 'En Vivo'}</span>
+          <span>{isSimpleMode ? 'Mapas y Personajes' : sessionViewMode === 'session' ? 'Sesión' : 'En Vivo'}</span>
         </button>
-        <button
-          className={`nav-tab ${activeTab === 'moments' ? 'active' : ''}`}
-          onClick={() => setActiveTab('moments')}
-        >
-          <Sparkles size={16} />
-          <span>Momentos</span>
-        </button>
-        <button
-          className={`nav-tab ${activeTab === 'combat' ? 'active' : ''}`}
-          onClick={() => setActiveTab('combat')}
-        >
-          <Swords size={16} />
-          <span>Combate</span>
-        </button>
-        <button
-          className={`nav-tab ${activeTab === 'notes' ? 'active' : ''}`}
-          onClick={() => setActiveTab('notes')}
-        >
-          <BookOpen size={16} />
-          <span>Notas DM</span>
-        </button>
+        {!isSimpleMode && (
+          <>
+            <button
+              className={`nav-tab ${activeTab === 'moments' ? 'active' : ''}`}
+              onClick={() => setActiveTab('moments')}
+            >
+              <Sparkles size={16} />
+              <span>Momentos</span>
+            </button>
+            <button
+              className={`nav-tab ${activeTab === 'combat' ? 'active' : ''}`}
+              onClick={() => setActiveTab('combat')}
+            >
+              <Swords size={16} />
+              <span>Combate</span>
+            </button>
+            <button
+              className={`nav-tab ${activeTab === 'notes' ? 'active' : ''}`}
+              onClick={() => setActiveTab('notes')}
+            >
+              <BookOpen size={16} />
+              <span>Notas DM</span>
+            </button>
+          </>
+        )}
         <button
           className={`nav-tab ${activeTab === 'library' ? 'active' : ''}`}
           onClick={() => setActiveTab('library')}

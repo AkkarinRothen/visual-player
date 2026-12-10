@@ -34,7 +34,7 @@
   gap: 8px;
 }
 
-.workshop-tab-navigation > button {
+.workshop-tab-navigation>button {
   flex: 0 0 auto !important;
   justify-content: flex-start !important;
   border: 1px solid transparent !important;
@@ -43,7 +43,7 @@
   text-align: left;
 }
 
-.workshop-tab-navigation > button:hover {
+.workshop-tab-navigation>button:hover {
   background: rgba(245, 158, 11, 0.08) !important;
 }
 
@@ -84,7 +84,7 @@
     padding: 0 12px;
   }
 
-  .workshop-tab-navigation > button {
+  .workshop-tab-navigation>button {
     min-width: 132px;
     justify-content: center !important;
     text-align: center;
@@ -133,7 +133,7 @@
   border-bottom: 1px solid rgba(148, 163, 184, 0.14);
 }
 
-.master-command-heading > div {
+.master-command-heading>div {
   display: grid;
   gap: 4px;
 }
@@ -372,6 +372,12 @@
   border-radius: var(--radius-md);
 }
 
+.tab-navigation.two-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
 .tab-navigation.four-tabs {
   grid-template-columns: repeat(4, 1fr);
 }
@@ -387,6 +393,7 @@
     grid-template-columns: repeat(5, 1fr);
     gap: 2px;
   }
+
   .tab-navigation.five-tabs .nav-tab {
     padding: 6px 2px;
     font-size: 0.7rem;
@@ -710,26 +717,127 @@
 
 
 /* Compact Desktop & Tablet Landscape Header (>= 960px) */
-@media (min-width: 960px) {
-  .master-header {
-    padding-top: 6px;
-    padding-bottom: 0;
+/* Compact inline Live/Staging pill group (shown on tablet & desktop >= 768px, hidden on phone) */
+.desktop-inline-mode-switch {
+  display: none;
+}
+
+.master-header .connection-group>* {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .master-header .header-top {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 6px 12px;
   }
 
-  .master-header .header-top {
-    padding: 6px 16px;
+  .master-header .brand-group {
+    min-width: 0;
+    max-width: 260px;
+  }
+
+  .master-header .app-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (min-width: 768px) {
+  .desktop-inline-mode-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    flex-shrink: 0;
+  }
+
+  .desktop-mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .desktop-mode-pill:hover {
+    color: #f8fafc;
+  }
+
+  .desktop-mode-pill.active-live {
+    background: rgba(16, 185, 129, 0.22);
+    color: #34d399;
+    box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.45);
+  }
+
+  .desktop-mode-pill.active-staging {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fbbf24;
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45);
   }
 
   .master-header .operation-mode-switcher-bar {
-    padding: 4px 16px 6px;
+    display: none;
+  }
+}
+
+@media (min-width: 960px) {
+  .master-controller-root {
+    height: 100dvh;
+    overflow: hidden;
   }
 
+  .master-header {
+    padding-top: 4px;
+    padding-bottom: 0;
+    flex-shrink: 0;
+  }
+
+  .master-header .header-top {
+    padding: 5px 16px;
+    gap: 12px;
+  }
+
+  .master-header .tab-navigation.two-tabs,
   .master-header .tab-navigation.five-tabs {
-    min-height: 40px;
+    min-height: 36px;
   }
 
+  .master-header .tab-navigation.two-tabs .nav-tab,
   .master-header .tab-navigation.five-tabs .nav-tab {
-    padding: 7px 12px;
-    font-size: 0.82rem;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+
+  .master-content.is-modular-split {
+    overflow: hidden;
+    padding: 6px 16px 0;
+    min-height: 0;
+    gap: 0;
+  }
+
+  .master-content.is-modular-split .session-panel-root {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    max-width: 1680px;
+    width: 100%;
+    padding: 0;
+    gap: 6px;
+    overflow: hidden;
   }
 }

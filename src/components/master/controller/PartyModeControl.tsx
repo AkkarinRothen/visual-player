@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
-import { Monitor, Moon, Smartphone, Sun, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Monitor, Moon, Palette, Smartphone, Sun, X } from 'lucide-react';
+import { applyUiTheme, getStoredUiTheme, UI_THEMES, type UiThemeId } from '../../../services/uiThemeService';
 import {
   FloatingFocusManager,
   FloatingPortal,
@@ -40,6 +41,17 @@ export const PartyModeControl: React.FC<PartyModeControlProps> = ({
   partyImmersive,
   setPartyImmersive,
 }) => {
+  const [activeTheme, setActiveTheme] = useState<UiThemeId>(() => getStoredUiTheme());
+
+  useEffect(() => {
+    const onThemeChange = (e: Event) => {
+      const next = (e as CustomEvent<UiThemeId>).detail;
+      if (next) setActiveTheme(next);
+    };
+    window.addEventListener('vp:theme-change', onThemeChange);
+    return () => window.removeEventListener('vp:theme-change', onThemeChange);
+  }, []);
+
   // Android tabletop mode: keep the control surface awake and optionally immersive.
   useEffect(() => {
     const bridge = getPlatformBridge();
@@ -55,7 +67,7 @@ export const PartyModeControl: React.FC<PartyModeControlProps> = ({
   const { refs, floatingStyles, context } = useFloating({
     open: partyMenuOpen,
     onOpenChange: setPartyMenuOpen,
-    placement: 'bottom-end',
+    placement: 'top-end',
     whileElementsMounted: autoUpdate,
     middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
   });
@@ -116,6 +128,67 @@ export const PartyModeControl: React.FC<PartyModeControlProps> = ({
             <span>{partyControlsVisible ? 'Ocultar controles' : 'Mostrar controles'}</span>
             <small>{partyControlsVisible ? 'Consola visible' : 'Solo escena'}</small>
           </button>
+
+          <div
+            style={{
+              borderTop: '1px solid rgba(148, 163, 184, 0.16)',
+              paddingTop: '8px',
+              marginTop: '2px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '6px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8', padding: '0 4px' }}>
+              <Palette size={14} />
+              <span>Tema de consola</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '5px' }}>
+              {UI_THEMES.map((theme) => {
+                const isSelected = activeTheme === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => {
+                      const applied = applyUiTheme(theme.id);
+                      setActiveTheme(applied);
+                    }}
+                    title={theme.hint}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '6px 8px',
+                      borderRadius: '8px',
+                      border: `1px solid ${isSelected ? theme.swatch : 'rgba(148, 163, 184, 0.22)'}`,
+                      background: isSelected ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.65)',
+                      color: '#f8fafc',
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: '10px',
+                        height: '10px',
+                        borderRadius: '999px',
+                        background: theme.swatch,
+                        flexShrink: 0,
+                        boxShadow: `0 0 8px ${theme.swatch}`,
+                      }}
+                    />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {theme.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <button
             type="button"
             className="party-mode-exit"

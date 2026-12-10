@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   Clock3,
   Expand,
   Gauge,
   Library,
+  Map as MapIcon,
   MonitorPlay,
+  Palette,
+  Plus,
   Radio,
   Settings2,
   Sparkles,
@@ -13,12 +16,18 @@ import {
 } from 'lucide-react';
 import { Command } from 'cmdk';
 import { useHotkey } from '@tanstack/react-hotkeys';
+import type { Scene } from '../../../types';
+import { applyUiTheme, UI_THEMES } from '../../../services/uiThemeService';
 
 type MasterTab = 'live' | 'moments' | 'combat' | 'notes' | 'library';
 
 interface MasterCommandPaletteProps {
   activeTab: MasterTab;
   setActiveTab: (tab: MasterTab) => void;
+  scenes?: Scene[];
+  currentSceneId?: string | null;
+  onSelectScene?: (scene: Scene) => void;
+  onCreateNewScene?: () => void;
   onOpenQuickMoments: () => void;
   onOpenHistory: () => void;
   onOpenCheckpoints: () => void;
@@ -39,6 +48,10 @@ const tabCommands: Array<{ value: MasterTab; label: string; hint: string; icon: 
 export const MasterCommandPalette: React.FC<MasterCommandPaletteProps> = ({
   activeTab,
   setActiveTab,
+  scenes = [],
+  currentSceneId,
+  onSelectScene,
+  onCreateNewScene,
   onOpenQuickMoments,
   onOpenHistory,
   onOpenCheckpoints,
@@ -50,6 +63,12 @@ export const MasterCommandPalette: React.FC<MasterCommandPaletteProps> = ({
   const [open, setOpen] = useState(false);
 
   useHotkey('Mod+K', () => setOpen((current) => !current), { preventDefault: true });
+
+  useEffect(() => {
+    const handleOpenEvent = () => setOpen(true);
+    window.addEventListener('vp:open-command-palette', handleOpenEvent);
+    return () => window.removeEventListener('vp:open-command-palette', handleOpenEvent);
+  }, []);
 
   const run = (action: () => void) => {
     action();
@@ -70,9 +89,30 @@ export const MasterCommandPalette: React.FC<MasterCommandPaletteProps> = ({
         </div>
         <kbd>ESC</kbd>
       </div>
-      <Command.Input placeholder="Buscar una vista o herramienta..." autoFocus />
+      <Command.Input placeholder="Buscar un mapa, vista o herramienta..." autoFocus />
       <Command.List>
-        <Command.Empty>No encontramos esa herramienta.</Command.Empty>
+        <Command.Empty>No encontramos ese mapa ni herramienta.</Command.Empty>
+        {scenes.length > 0 && onSelectScene && (
+          <Command.Group heading="Cambiar de mapa">
+            {scenes.map((scene) => {
+              const isCurrent = currentSceneId === scene.id;
+              return (
+                <Command.Item
+                  key={scene.id}
+                  value={`mapa escena ${scene.name} ${scene.subtitle || ''}`}
+                  onSelect={() => run(() => onSelectScene(scene))}
+                >
+                  <span className="master-command-icon"><MapIcon size={17} /></span>
+                  <span className="master-command-copy">
+                    <strong>{scene.name}</strong>
+                    <small>{scene.subtitle || 'Cambiar mapa en vivo'}</small>
+                  </span>
+                  {isCurrent && <span className="master-command-current">ACTIVO</span>}
+                </Command.Item>
+              );
+            })}
+          </Command.Group>
+        )}
         <Command.Group heading="Vistas">
           {tabCommands.map((tab) => (
             <Command.Item
@@ -90,6 +130,12 @@ export const MasterCommandPalette: React.FC<MasterCommandPaletteProps> = ({
           ))}
         </Command.Group>
         <Command.Group heading="Herramientas">
+          {onCreateNewScene && (
+            <Command.Item value="nuevo mapa nueva escena crear" onSelect={() => run(onCreateNewScene)}>
+              <span className="master-command-icon"><Plus size={17} /></span>
+              <span className="master-command-copy"><strong>Nuevo mapa / escena</strong><small>Agregar un nuevo mapa a la campaña</small></span>
+            </Command.Item>
+          )}
           <Command.Item value="momentos rápidos macros" onSelect={() => run(onOpenQuickMoments)}>
             <span className="master-command-icon"><Sparkles size={17} /></span>
             <span className="master-command-copy"><strong>Momentos rápidos</strong><small>Disparar una escena preparada</small></span>
@@ -118,6 +164,21 @@ export const MasterCommandPalette: React.FC<MasterCommandPaletteProps> = ({
             <span className="master-command-icon"><Expand size={17} /></span>
             <span className="master-command-copy"><strong>Vista previa completa</strong><small>Ver la salida como la Mesa</small></span>
           </Command.Item>
+        </Command.Group>
+        <Command.Group heading="Tema visual de consola">
+          {UI_THEMES.map((theme) => (
+            <Command.Item
+              key={theme.id}
+              value={`tema color apariencia ${theme.label} ${theme.hint}`}
+              onSelect={() => run(() => applyUiTheme(theme.id))}
+            >
+              <span className="master-command-icon"><Palette size={17} style={{ color: theme.swatch }} /></span>
+              <span className="master-command-copy">
+                <strong>Tema: {theme.label}</strong>
+                <small>{theme.hint}</small>
+              </span>
+            </Command.Item>
+          ))}
         </Command.Group>
       </Command.List>
     </Command.Dialog>

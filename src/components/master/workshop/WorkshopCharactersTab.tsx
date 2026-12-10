@@ -80,7 +80,7 @@ export const WorkshopCharactersTab: React.FC<WorkshopCharactersTabProps> = ({
             />
 
             <div style={{ flex: 1, minWidth: 0 }}>
-              <strong style={{ display: 'block', fontSize: '0.95rem', color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <strong style={{ display: 'block', fontSize: '0.95rem', color: '#fff', lineHeight: 1.2, overflowWrap: 'anywhere' }}>
                 {ch.name}
               </strong>
               <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{ch.roleOrTitle}</span>

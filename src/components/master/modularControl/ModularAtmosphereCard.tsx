@@ -1,8 +1,19 @@
 import React from 'react';
-import { CloudRain, CloudFog, CloudLightning, Sun, Droplets, ChevronRight, Check } from 'lucide-react';
+import { CloudRain, CloudFog, CloudLightning, Sun, Droplets, ChevronRight, Check, X } from 'lucide-react';
 import type { WeatherType, LightingFilter } from '../../../types';
 import { useLiveStreamSlider } from '../../../hooks/useLiveStreamSlider';
 import { sessionCommandBus } from '../../../services/sessionCommandBus';
+import { triggerHaptic } from '../../../utils/haptics';
+
+const WEATHER_CHIPS: { id: WeatherType; label: string }[] = [
+  { id: 'none', label: 'Off' },
+  { id: 'rain', label: 'Lluvia' },
+  { id: 'storm', label: 'Tormenta' },
+  { id: 'fog', label: 'Niebla' },
+  { id: 'snow', label: 'Nieve' },
+  { id: 'embers', label: 'Cenizas' },
+  { id: 'fireflies', label: 'Luciérnagas' },
+];
 
 export interface ModularAtmosphereCardProps {
   weather: WeatherType;
@@ -74,36 +85,86 @@ export const ModularAtmosphereCard: React.FC<ModularAtmosphereCardProps> = ({
           <CloudRain size={18} className="modular-card-icon" />
           <span>Ambiente</span>
         </div>
-        {onOpenAtmospherePresets && (
-          <button
-            type="button"
-            className="modular-card-arrow"
-            onClick={onOpenAtmospherePresets}
-            aria-label="Presets atmosféricos"
-            title="Ver presets de iluminación y clima"
-          >
-            <ChevronRight size={18} />
-          </button>
-        )}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          {(isWeatherActive || lighting !== 'normal') && (
+            <button
+              type="button"
+              data-testid="atmo-clear-effects-btn"
+              onClick={() => {
+                triggerHaptic('medium');
+                onWeatherChange('none');
+                onLightingChange('normal');
+              }}
+              title="Quitar clima e iluminación del mapa actual"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+                padding: '2px 8px',
+                borderRadius: '999px',
+                border: '1px solid rgba(248, 113, 113, 0.45)',
+                background: 'rgba(239, 68, 68, 0.14)',
+                color: '#fecaca',
+                fontSize: '0.68rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <X size={11} />
+              <span>Sin efectos</span>
+            </button>
+          )}
+          {onOpenAtmospherePresets && (
+            <button
+              type="button"
+              className="modular-card-arrow"
+              onClick={onOpenAtmospherePresets}
+              aria-label="Presets atmosféricos"
+              title="Ver presets de iluminación y clima"
+            >
+              <ChevronRight size={18} />
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Row 1: Weather State & Switch */}
-      <div className="modular-atmo-row">
-        <div className="modular-atmo-state">
+      {/* Row 1: All 6 Weather Types (1-tap toggle) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <div className="modular-atmo-state" style={{ fontSize: '0.78rem' }}>
           {getWeatherIcon()}
           <span>{getWeatherLabel()}</span>
         </div>
-
-        <label className="modular-switch" title={isWeatherActive ? 'Desactivar clima' : 'Activar clima'}>
-          <input
-            type="checkbox"
-            checked={isWeatherActive}
-            onChange={(e) => {
-              onWeatherChange(e.target.checked ? 'rain' : 'none');
-            }}
-          />
-          <span className="modular-switch-slider" />
-        </label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+          {WEATHER_CHIPS.map((w) => {
+            const isSelected = weather === w.id;
+            return (
+              <button
+                key={w.id}
+                type="button"
+                data-testid={`atmo-weather-${w.id}`}
+                aria-pressed={isSelected}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onWeatherChange(isSelected && w.id !== 'none' ? 'none' : w.id);
+                }}
+                style={{
+                  padding: '4px 9px',
+                  borderRadius: '999px',
+                  fontSize: '0.72rem',
+                  fontWeight: isSelected ? 800 : 600,
+                  border: isSelected
+                    ? '1px solid #38bdf8'
+                    : '1px solid rgba(148, 163, 184, 0.2)',
+                  background: isSelected ? 'rgba(56, 189, 248, 0.22)' : 'rgba(15, 23, 42, 0.6)',
+                  color: isSelected ? '#bae6fd' : '#cbd5e1',
+                  cursor: 'pointer',
+                }}
+              >
+                {w.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Row 2: Intensity Slider (visible if weather active or default) */}
@@ -138,7 +199,10 @@ export const ModularAtmosphereCard: React.FC<ModularAtmosphereCardProps> = ({
                 type="button"
                 className={`modular-mood-circle ${isActive ? 'active' : ''}`}
                 style={{ backgroundColor: palette.color }}
-                onClick={() => onLightingChange(palette.id)}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onLightingChange(isActive && palette.id !== 'normal' ? 'normal' : palette.id);
+                }}
                 title={palette.name}
                 aria-label={palette.name}
               >

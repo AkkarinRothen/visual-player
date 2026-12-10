@@ -12,6 +12,9 @@ interface LiveModalsSectionProps {
   currentBackgroundUrl?: string;
   onSelectBackground: (asset: SelectedAssetResult) => void;
   onCloseBgPicker: () => void;
+  isPropPickerOpen?: boolean;
+  onSelectPropAsset?: (asset: SelectedAssetResult) => void;
+  onClosePropPicker?: () => void;
 }
 
 export const LiveModalsSection: React.FC<LiveModalsSectionProps> = ({
@@ -23,6 +26,9 @@ export const LiveModalsSection: React.FC<LiveModalsSectionProps> = ({
   currentBackgroundUrl,
   onSelectBackground,
   onCloseBgPicker,
+  isPropPickerOpen = false,
+  onSelectPropAsset,
+  onClosePropPicker,
 }) => {
   return (
     <>
@@ -43,6 +49,16 @@ export const LiveModalsSection: React.FC<LiveModalsSectionProps> = ({
           title="Subir o cambiar fondo de escenario"
           onSelectAsset={onSelectBackground}
           onClose={onCloseBgPicker}
+        />
+      )}
+
+      {isPropPickerOpen && onSelectPropAsset && onClosePropPicker && (
+        <AssetPickerModal
+          isOpen={isPropPickerOpen}
+          mode="prop"
+          title="Integrar imagen al mapa"
+          onSelectAsset={onSelectPropAsset}
+          onClose={onClosePropPicker}
         />
       )}
     </>

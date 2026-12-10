@@ -1,8 +1,26 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Camera as NativeCamera, CameraResultType, CameraSource } from '@capacitor/camera';
-import { Tv, Smartphone, Sparkles, ArrowRight, Camera, RefreshCw, Trash2, Image, ShieldAlert, Compass, Eye } from 'lucide-react';
+import { Browser } from '@capacitor/browser';
+import { Tv, Smartphone, Sparkles, ArrowRight, Camera, RefreshCw, Trash2, Image, ShieldAlert, Compass, Eye, History, Download, X } from 'lucide-react';
+import {
+  checkForAppUpdate,
+  dismissUpdateBuild,
+  type AppUpdateCheckResult,
+} from '../../services/appUpdateService';
+import { APP_VERSION } from '../../version';
 import { sessionRecoveryService, type RecoverySnapshot } from '../../services/sessionRecovery';
+import {
+  getLastRoomByRole,
+  getRoomHistory,
+  normalizeRoomCode,
+  removeRoomFromHistory,
+  type RoomHistoryEntry,
+} from '../../services/roomHistoryService';
+import {
+  getPreferredDeviceRole,
+  setPreferredDeviceRole,
+} from '../../services/deviceRolePreference';
 import { getLatestCheckpoints } from '../../db';
 import type { Role, SessionCheckpoint } from '../../types';
 import heroImage from '../../assets/hero.png';
@@ -16,6 +34,14 @@ interface LobbyProps {
 
 export const Lobby: React.FC<LobbyProps> = ({ onSelectRole }) => {
   const [pinInput, setPinInput] = useState<string>('');
+  const [displayPinInput, setDisplayPinInput] = useState<string>('');
+  const [roomHistory, setRoomHistory] = useState<RoomHistoryEntry[]>(() => getRoomHistory());
+  const [autoOpenDisplay, setAutoOpenDisplay] = useState<boolean>(
+    () => getPreferredDeviceRole() === 'display'
+  );
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateCheckResult | null>(null);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState<boolean>(false);
+  const [manualUpdateFeedback, setManualUpdateFeedback] = useState<string | null>(null);
   const [showScanner, setShowScanner] = useState<boolean>(false);
   const [showCameraPrompt, setShowCameraPrompt] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -41,7 +67,40 @@ export const Lobby: React.FC<LobbyProps> = ({ onSelectRole }) => {
         }
       }
     });
+
+    checkForAppUpdate().then((result) => {
+      if (result.status === 'update_available' && !result.dismissed) {
+        setUpdateInfo(result);
+      }
+    }).catch(() => {});
   }, []);
+
+  const handleOpenUpdateUrl = async (url: string) => {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await Browser.open({ url });
+        return;
+      } catch {
+        // Fallback to window.open
+      }
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleManualCheckUpdate = async () => {
+    setIsCheckingUpdate(true);
+    setManualUpdateFeedback(null);
+    const result = await checkForAppUpdate({ force: true });
+    setIsCheckingUpdate(false);
+    if (result.status === 'update_available') {
+      setUpdateInfo({ ...result, dismissed: false });
+      setManualUpdateFeedback(null);
+    } else if (result.status === 'up_to_date') {
+      setManualUpdateFeedback(`Tenés la última versión (v${APP_VERSION})`);
+    } else {
+      setManualUpdateFeedback('No se pudo comprobar ahora (revisá tu conexión)');
+    }
+  };
 
   // Check URL query parameters for auto-join
   useEffect(() => {
@@ -169,14 +228,21 @@ export const Lobby: React.FC<LobbyProps> = ({ onSelectRole }) => {
 
   const handleManualPinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (pinInput.trim()) {
-      let code = pinInput.trim().toUpperCase();
-      if (!code.startsWith('VP-') && code.length === 4) {
-        code = `VP-${code}`;
-      }
+    const code = normalizeRoomCode(pinInput);
+    if (code) {
       onSelectRole('master', code);
     }
   };
+
+  const handleDisplayReopenSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = normalizeRoomCode(displayPinInput);
+    if (code) {
+      onSelectRole('display', code);
+    }
+  };
+
+  const lastDisplayRoom = getLastRoomByRole('display') || roomHistory[0] || null;
 
   return (
     <div className="lobby-root">
@@ -194,6 +260,86 @@ export const Lobby: React.FC<LobbyProps> = ({ onSelectRole }) => {
             Plataforma visual inmersiva para sesiones de rol. Conecta tu tablet como pantalla para los jugadores y tu celular como control del Master.
           </p>
         </header>
+
+        {/* Automatic App Update Available Banner */}
+        {updateInfo?.status === 'update_available' && updateInfo.remote && !updateInfo.dismissed && (
+          <div
+            data-testid="lobby-update-banner"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '10px',
+              padding: '12px 14px',
+              borderRadius: '14px',
+              background: 'linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(15, 23, 42, 0.92))',
+              border: '1px solid rgba(56, 189, 248, 0.45)',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
+              marginBottom: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', flex: 1, minWidth: '200px' }}>
+              <strong style={{ color: '#e0f2fe', fontSize: '0.9rem' }}>
+                Nueva actualización disponible (v{updateInfo.remote.version})
+              </strong>
+              {updateInfo.remote.notes && (
+                <span style={{ color: '#cbd5e1', fontSize: '0.78rem' }}>
+                  {updateInfo.remote.notes}
+                </span>
+              )}
+              <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>
+                Instalá el APK encima sin desinstalar para conservar tus campañas.
+              </span>
+            </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <button
+                type="button"
+                data-testid="lobby-update-download-btn"
+                onClick={() => {
+                  void handleOpenUpdateUrl(updateInfo.remote!.downloadUrl);
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 13px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(56, 189, 248, 0.6)',
+                  background: 'rgba(14, 165, 233, 0.25)',
+                  color: '#e0f2fe',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                <Download size={15} />
+                <span>Descargar APK</span>
+              </button>
+              <button
+                type="button"
+                data-testid="lobby-update-dismiss-btn"
+                aria-label="Ocultar aviso de actualización"
+                onClick={() => {
+                  dismissUpdateBuild(updateInfo.remote!.buildId);
+                  setUpdateInfo(null);
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  background: 'transparent',
+                  border: '1px solid rgba(148, 163, 184, 0.28)',
+                  borderRadius: '9px',
+                  color: '#94a3b8',
+                  padding: '7px',
+                  cursor: 'pointer',
+                }}
+              >
+                <X size={15} />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Interrupted Session Recovery Banner */}
         {pendingRecovery && (
@@ -371,9 +517,111 @@ export const Lobby: React.FC<LobbyProps> = ({ onSelectRole }) => {
                 Pon esta pantalla en la tablet frente a tus jugadores para mostrar fondos animados, NPCs, lluvia, relámpagos y música ambiental.
               </p>
               <button className="role-btn btn-display" onClick={() => onSelectRole('display')}>
-                <span>Abrir en esta Pantalla</span>
+                <span>Abrir nueva Pantalla</span>
                 <ArrowRight size={16} />
               </button>
+
+              {lastDisplayRoom && (
+                <button
+                  type="button"
+                  onClick={() => onSelectRole('display', lastDisplayRoom.roomCode)}
+                  data-testid="lobby-reopen-last-display-btn"
+                  style={{
+                    width: '100%',
+                    marginTop: '8px',
+                    padding: '9px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(251, 191, 36, 0.45)',
+                    background: 'rgba(245, 158, 11, 0.14)',
+                    color: '#fde68a',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '7px',
+                  }}
+                >
+                  <RefreshCw size={15} />
+                  <span>Reabrir última sala ({lastDisplayRoom.roomCode})</span>
+                </button>
+              )}
+
+              <form
+                onSubmit={handleDisplayReopenSubmit}
+                style={{
+                  display: 'flex',
+                  gap: '6px',
+                  width: '100%',
+                  marginTop: '8px',
+                }}
+              >
+                <input
+                  type="text"
+                  value={displayPinInput}
+                  onChange={(e) => setDisplayPinInput(e.target.value)}
+                  placeholder="Reabrir PIN (ej: VP-QWDX)"
+                  aria-label="Reabrir pantalla con código de sala"
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    padding: '8px 10px',
+                    borderRadius: '9px',
+                    border: '1px solid rgba(148, 163, 184, 0.25)',
+                    background: 'rgba(15, 23, 42, 0.72)',
+                    color: '#f8fafc',
+                    fontSize: '0.82rem',
+                    fontFamily: 'monospace',
+                    textTransform: 'uppercase',
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={!displayPinInput.trim()}
+                  data-testid="lobby-reopen-display-submit"
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: '9px',
+                    border: '1px solid rgba(56, 189, 248, 0.4)',
+                    background: 'rgba(14, 165, 233, 0.18)',
+                    color: '#7dd3fc',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: displayPinInput.trim() ? 'pointer' : 'not-allowed',
+                    opacity: displayPinInput.trim() ? 1 : 0.5,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Reabrir
+                </button>
+              </form>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  width: '100%',
+                  marginTop: '10px',
+                  fontSize: '0.78rem',
+                  color: '#cbd5e1',
+                  cursor: 'pointer',
+                  userSelect: 'none',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  data-testid="lobby-auto-display-toggle"
+                  checked={autoOpenDisplay}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setAutoOpenDisplay(checked);
+                    setPreferredDeviceRole(checked ? 'display' : 'none');
+                  }}
+                />
+                <span>Abrir siempre como Pantalla en esta tablet</span>
+              </label>
             </div>
           </div>
 
@@ -389,6 +637,36 @@ export const Lobby: React.FC<LobbyProps> = ({ onSelectRole }) => {
                 Controla la sesión en tiempo real desde tu celular: cambia escenas, invoca personajes, notas secretas y disparadores FX.
               </p>
 
+              {(getLastRoomByRole('master') || roomHistory[0]) && (() => {
+                const quickRoom = getLastRoomByRole('master') || roomHistory[0];
+                return (
+                  <button
+                    type="button"
+                    data-testid="lobby-quick-reconnect-master-btn"
+                    onClick={() => onSelectRole('master', quickRoom.roomCode)}
+                    style={{
+                      width: '100%',
+                      marginBottom: '10px',
+                      padding: '10px 14px',
+                      borderRadius: '11px',
+                      border: '1px solid rgba(245, 158, 11, 0.55)',
+                      background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(217, 119, 6, 0.16))',
+                      color: '#fef3c7',
+                      fontSize: '0.86rem',
+                      fontWeight: 800,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <RefreshCw size={15} />
+                    <span>Reconectar a mi Tablet ({quickRoom.roomCode})</span>
+                  </button>
+                );
+              })()}
+
               {/* Connect Form */}
               <form onSubmit={handleManualPinSubmit} className="pin-connect-form">
                 <div className="pin-input-group">
@@ -397,7 +675,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onSelectRole }) => {
                     placeholder="Código PIN (Ej. VP-8492)"
                     value={pinInput}
                     onChange={(e) => setPinInput(e.target.value.toUpperCase())}
-                    maxLength={7}
+                    maxLength={12}
                     autoCapitalize="characters"
                     autoCorrect="off"
                     spellCheck={false}
@@ -444,6 +722,182 @@ export const Lobby: React.FC<LobbyProps> = ({ onSelectRole }) => {
             </div>
           </div>
         </div>
+
+        {/* Persistent Room History Section */}
+        {roomHistory.length > 0 && (
+          <section
+            aria-label="Historial de salas recientes"
+            data-testid="lobby-room-history"
+            style={{
+              width: '100%',
+              marginTop: '20px',
+              padding: '14px 16px',
+              borderRadius: '16px',
+              background: 'var(--vp-surface-2, rgba(18, 22, 36, 0.88))',
+              border: '1px solid var(--vp-border-subtle, rgba(148, 163, 184, 0.18))',
+              textAlign: 'left',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.84rem', fontWeight: 700, color: '#fbbf24' }}>
+                <History size={16} />
+                <span>Historial de salas recientes ({roomHistory.length})</span>
+              </div>
+              <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
+                Retomá cualquier código en Pantalla o Control
+              </span>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '8px' }}>
+              {roomHistory.map((item) => {
+                const minsAgo = Math.max(0, Math.floor((Date.now() - item.lastUsedAt) / 60000));
+                const timeLabel =
+                  minsAgo < 1
+                    ? 'Hace instantes'
+                    : minsAgo < 60
+                    ? `Hace ${minsAgo} min`
+                    : minsAgo < 1440
+                    ? `Hace ${Math.floor(minsAgo / 60)} h`
+                    : `Hace ${Math.floor(minsAgo / 1440)} d`;
+                return (
+                  <div
+                    key={item.roomCode}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                      padding: '10px 12px',
+                      borderRadius: '12px',
+                      background: 'rgba(15, 23, 42, 0.72)',
+                      border: '1px solid rgba(148, 163, 184, 0.18)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontFamily: 'monospace', fontSize: '0.95rem', fontWeight: 800, color: '#fde68a', letterSpacing: '0.06em' }}>
+                          {item.roomCode}
+                        </div>
+                        <div style={{ fontSize: '0.73rem', color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {item.lastSceneName || item.campaignTitle || (item.lastRole === 'display' ? 'Pantalla de Mesa' : 'Control Remoto')} · {timeLabel}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setRoomHistory(removeRoomFromHistory(item.roomCode))}
+                        aria-label={`Quitar sala ${item.roomCode} del historial`}
+                        title="Quitar del historial"
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: '#64748b',
+                          cursor: 'pointer',
+                          padding: '4px',
+                        }}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectRole('display', item.roomCode)}
+                        style={{
+                          flex: 1,
+                          padding: '6px 8px',
+                          borderRadius: '8px',
+                          border: '1px solid rgba(56, 189, 248, 0.35)',
+                          background: 'rgba(14, 165, 233, 0.16)',
+                          color: '#7dd3fc',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '5px',
+                        }}
+                      >
+                        <Tv size={13} />
+                        <span>Abrir Pantalla</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectRole('master', item.roomCode)}
+                        style={{
+                          flex: 1,
+                          padding: '6px 8px',
+                          borderRadius: '8px',
+                          border: '1px solid rgba(245, 158, 11, 0.35)',
+                          background: 'rgba(245, 158, 11, 0.14)',
+                          color: '#fde68a',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '5px',
+                        }}
+                      >
+                        <Smartphone size={13} />
+                        <span>Conectar Control</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Discreet Version & Manual Update Check Footer */}
+        <footer
+          style={{
+            marginTop: '18px',
+            paddingTop: '12px',
+            borderTop: '1px solid rgba(148, 163, 184, 0.14)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            gap: '10px',
+            color: '#94a3b8',
+            fontSize: '0.76rem',
+          }}
+        >
+          <span>Visual Player v{APP_VERSION}</span>
+          <button
+            type="button"
+            data-testid="lobby-check-update-btn"
+            disabled={isCheckingUpdate}
+            onClick={() => {
+              void handleManualCheckUpdate();
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '4px 10px',
+              borderRadius: '999px',
+              border: '1px solid rgba(148, 163, 184, 0.25)',
+              background: 'rgba(15, 23, 42, 0.65)',
+              color: '#cbd5e1',
+              fontSize: '0.74rem',
+              fontWeight: 600,
+              cursor: isCheckingUpdate ? 'wait' : 'pointer',
+            }}
+          >
+            <RefreshCw size={12} className={isCheckingUpdate ? 'animate-spin' : ''} />
+            <span>{isCheckingUpdate ? 'Buscando...' : 'Buscar actualización'}</span>
+          </button>
+          {manualUpdateFeedback && (
+            <span style={{ color: '#6ee7b7', fontWeight: 600 }}>{manualUpdateFeedback}</span>
+          )}
+        </footer>
       </div>
 
       {/* Hidden container for image file scanning */}

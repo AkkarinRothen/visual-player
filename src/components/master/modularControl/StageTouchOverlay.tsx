@@ -1,5 +1,5 @@
-import React, { useRef, useState, useMemo } from 'react';
-import { ZoomIn, RotateCcw } from 'lucide-react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { ZoomIn, RotateCcw, Lock } from 'lucide-react';
 import type { CharacterOnScreen, TacticalGridConfig, CameraTransform } from '../../../types';
 import { tacticalDistanceInCells } from '../../../domain/display/tacticalDistance';
 import {
@@ -7,6 +7,7 @@ import {
   findContextualMagneticSnap,
   snapToCellCenter,
 } from '../../../domain/display/tacticalFormations';
+import { triggerHaptic } from '../../../utils/haptics';
 
 export interface StageTouchOverlayProps {
   characters: CharacterOnScreen[];
@@ -21,13 +22,19 @@ export interface StageTouchOverlayProps {
   camera?: CameraTransform;
   isTacticalMode?: boolean;
   gridConfig?: TacticalGridConfig;
+  tapToMoveEnabled?: boolean;
+  onTapToMoveCompleted?: () => void;
+  onQuickPing?: (x: number, y: number) => void;
 }
 
 interface PointerInfo {
   x: number;
   y: number;
   targetCharId: string | null;
+  updatedAt: number;
 }
+
+const STALE_POINTER_MS = 3500;
 
 const getDndScaleLabel = (scale: number): string => {
   if (scale <= 0.35) return 'Diminuto';
@@ -50,17 +57,75 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
   camera,
   isTacticalMode = false,
   gridConfig,
+  tapToMoveEnabled = false,
+  onTapToMoveCompleted,
+  onQuickPing,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const lastStreamEmitRef = useRef<number>(0);
   const lastCameraStreamEmitRef = useRef<number>(0);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressRingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressOriginRef = useRef<{ pointerId: number; startX: number; startY: number } | null>(null);
+  const longPressTriggeredRef = useRef<boolean>(false);
+  const [longPressRing, setLongPressRing] = useState<{ xPct: number; yTopPct: number } | null>(null);
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    if (longPressRingTimerRef.current !== null) {
+      clearTimeout(longPressRingTimerRef.current);
+      longPressRingTimerRef.current = null;
+    }
+    longPressOriginRef.current = null;
+    setLongPressRing(null);
+  };
 
   // Active pointers registry across the stage
   const activePointersRef = useRef<Map<number, PointerInfo>>(new Map());
 
+  const purgeStalePointers = () => {
+    const now = Date.now();
+    for (const [id, info] of activePointersRef.current.entries()) {
+      if (now - info.updatedAt > STALE_POINTER_MS) {
+        activePointersRef.current.delete(id);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const clearAllPointers = () => {
+      cancelLongPress();
+      longPressTriggeredRef.current = false;
+      activePointersRef.current.clear();
+      activeDragRef.current = null;
+      activeCharPinchRef.current = null;
+      activeCameraPinchRef.current = null;
+      activeCameraPanRef.current = null;
+      isCameraPinchingRef.current = false;
+      setDragState(null);
+      setPinchScaleState(null);
+      setCameraPinchState(null);
+    };
+    const handleVisibility = () => {
+      if (document.hidden) clearAllPointers();
+    };
+    window.addEventListener('blur', clearAllPointers);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      cancelLongPress();
+      window.removeEventListener('blur', clearAllPointers);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
   // ── Dragging State ──
   const [dragState, setDragState] = useState<{
     charId: string;
+    initialNormX: number;
+    initialNormY: number;
     currentNormX: number;
     currentNormY: number;
   } | null>(null);
@@ -111,6 +176,16 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
     initialZoom: number;
     currentZoom: number;
   } | null>(null);
+  const activeCameraPanRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    initialFocalX: number;
+    initialFocalY: number;
+    currentFocalX: number;
+    currentFocalY: number;
+    hasMoved: boolean;
+  } | null>(null);
 
   const lastBackgroundTapTimeRef = useRef<number>(0);
 
@@ -127,6 +202,11 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
     e: React.PointerEvent<HTMLDivElement>
   ) => {
     e.stopPropagation();
+    if (char.isLocked) {
+      triggerHaptic('light');
+      onSelectCharacter(char.id);
+      return;
+    }
     const target = e.currentTarget;
     if (typeof target.setPointerCapture === 'function') {
       try {
@@ -136,10 +216,12 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
       }
     }
 
+    purgeStalePointers();
     activePointersRef.current.set(e.pointerId, {
       x: e.clientX,
       y: e.clientY,
       targetCharId: char.id,
+      updatedAt: Date.now(),
     });
 
     const pointersForChar = Array.from(activePointersRef.current.values()).filter(
@@ -195,7 +277,15 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
         ...prev,
         x: e.clientX,
         y: e.clientY,
+        updatedAt: Date.now(),
       });
+    }
+
+    const lp = longPressOriginRef.current;
+    if (lp && lp.pointerId === e.pointerId) {
+      if (Math.hypot(e.clientX - lp.startX, e.clientY - lp.startY) > 8) {
+        cancelLongPress();
+      }
     }
 
     // 1. Check Character Pinch
@@ -238,13 +328,15 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
     const deltaPixelX = e.clientX - drag.startX;
     const deltaPixelY = e.clientY - drag.startY;
 
-    if (!drag.hasMoved && (Math.abs(deltaPixelX) > 4 || Math.abs(deltaPixelY) > 4)) {
+    const dragThreshold = e.pointerType === 'touch' ? 8 : 4;
+    if (!drag.hasMoved && (Math.abs(deltaPixelX) > dragThreshold || Math.abs(deltaPixelY) > dragThreshold)) {
       drag.hasMoved = true;
     }
 
     if (drag.hasMoved) {
-      const deltaPercentX = (deltaPixelX / rect.width) * 100;
-      const deltaPercentY = -(deltaPixelY / rect.height) * 100;
+      const zoomDivisor = Math.max(1, cameraPinchState?.zoom ?? camera?.zoom ?? activeCameraRef.current.zoom ?? 1.0);
+      const deltaPercentX = (deltaPixelX / (rect.width * zoomDivisor)) * 100;
+      const deltaPercentY = -(deltaPixelY / (rect.height * zoomDivisor)) * 100;
 
       const rawX = Math.max(0, Math.min(100, Math.round(drag.initialNormX + deltaPercentX)));
       const rawY = Math.max(0, Math.min(100, Math.round(drag.initialNormY + deltaPercentY)));
@@ -267,6 +359,8 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
       // Always maintain instant responsive local visual feedback on the mobile device
       setDragState({
         charId: drag.charId,
+        initialNormX: drag.initialNormX,
+        initialNormY: drag.initialNormY,
         currentNormX: targetX,
         currentNormY: targetY,
       });
@@ -305,8 +399,10 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
     if (drag && drag.charId === char.id) {
       if (!drag.hasMoved) {
         // Tap/click => select
+        triggerHaptic('light');
         onSelectCharacter(char.id);
       } else if (onMoveCharacter) {
+        triggerHaptic('light');
         if (isTacticalMode) {
           const snapped = snapToCellCenter(drag.currentNormX, drag.currentNormY, columns, rows);
           onMoveCharacter(char.id, snapped.x, snapped.y);
@@ -333,12 +429,14 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
     }
   };
 
-  // ── Background Stage Handlers (Pinch-to-Zoom Camera) ──
+  // ── Background Stage Handlers (Pinch-to-Zoom, Pan-by-Drag & Tap-to-Move) ──
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    purgeStalePointers();
     activePointersRef.current.set(e.pointerId, {
       x: e.clientX,
       y: e.clientY,
       targetCharId: null,
+      updatedAt: Date.now(),
     });
 
     const bgPointers = Array.from(activePointersRef.current.values()).filter(
@@ -346,6 +444,8 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
     );
 
     if (bgPointers.length >= 2) {
+      cancelLongPress();
+      activeCameraPanRef.current = null;
       isCameraPinchingRef.current = true;
       const p1 = bgPointers[0];
       const p2 = bgPointers[1];
@@ -361,6 +461,67 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
         ...activeCameraRef.current,
         zoom: startZoom,
       });
+      return;
+    }
+
+    // Single pointer on background when zoomed in and not in tap-to-move: initiate Pan-by-Drag
+    const effectiveZoom = cameraPinchState?.zoom ?? camera?.zoom ?? activeCameraRef.current.zoom ?? 1.0;
+    if (!tapToMoveEnabled && effectiveZoom > 1.01 && (onCameraChange || onStreamCameraChange)) {
+      const focal = cameraPinchState?.focalPoint ?? camera?.focalPoint ?? activeCameraRef.current.focalPoint ?? { x: 50, y: 50 };
+      activeCameraPanRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        initialFocalX: focal.x,
+        initialFocalY: focal.y,
+        currentFocalX: focal.x,
+        currentFocalY: focal.y,
+        hasMoved: false,
+      };
+      if (typeof e.currentTarget.setPointerCapture === 'function') {
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore in unsupported environments
+        }
+      }
+    }
+
+    // Long-press (450ms stationary touch/click on empty map) triggers an instant Laser Ping
+    if (onQuickPing && !tapToMoveEnabled && bgPointers.length === 1) {
+      cancelLongPress();
+      longPressTriggeredRef.current = false;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      longPressOriginRef.current = { pointerId: e.pointerId, startX, startY };
+      longPressRingTimerRef.current = setTimeout(() => {
+        longPressRingTimerRef.current = null;
+        if (!containerRef.current) return;
+        const rect = containerRef.current.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const xPct = Math.max(0, Math.min(100, ((startX - rect.left) / rect.width) * 100));
+        const yTopPct = Math.max(0, Math.min(100, ((startY - rect.top) / rect.height) * 100));
+        setLongPressRing({ xPct, yTopPct });
+      }, 120);
+      longPressTimerRef.current = setTimeout(() => {
+        longPressTimerRef.current = null;
+        longPressOriginRef.current = null;
+        setLongPressRing(null);
+        if (!containerRef.current) return;
+        const rect = containerRef.current.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const sx = ((startX - rect.left) / rect.width) * 100;
+        const syTop = ((startY - rect.top) / rect.height) * 100;
+        const z = Math.max(1, activeCameraRef.current.zoom ?? 1.0);
+        const focal = activeCameraRef.current.focalPoint ?? { x: 50, y: 50 };
+        const nx = Math.max(0, Math.min(100, Math.round((focal.x + (sx - focal.x) / z) * 10) / 10));
+        const nyTop = Math.max(0, Math.min(100, focal.y + (syTop - focal.y) / z));
+        const normY = Math.max(0, Math.min(100, Math.round((100 - nyTop) * 10) / 10));
+        activeCameraPanRef.current = null;
+        longPressTriggeredRef.current = true;
+        triggerHaptic('medium');
+        onQuickPing(nx, normY);
+      }, 450);
     }
   };
 
@@ -371,7 +532,15 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
         ...prev,
         x: e.clientX,
         y: e.clientY,
+        updatedAt: Date.now(),
       });
+    }
+
+    const lp = longPressOriginRef.current;
+    if (lp && lp.pointerId === e.pointerId) {
+      if (Math.hypot(e.clientX - lp.startX, e.clientY - lp.startY) > 8) {
+        cancelLongPress();
+      }
     }
 
     const camPinch = activeCameraPinchRef.current;
@@ -401,11 +570,52 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
           }
         }
       }
+      return;
+    }
+
+    // Single-pointer Pan-by-Drag when zoomed in
+    const pan = activeCameraPanRef.current;
+    if (pan && pan.pointerId === e.pointerId && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const dx = e.clientX - pan.startX;
+      const dy = e.clientY - pan.startY;
+      if (!pan.hasMoved && Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+      pan.hasMoved = true;
+
+      const z = Math.max(1.05, camera?.zoom ?? activeCameraRef.current.zoom ?? 1.25);
+      const sensitivity = Math.max(0.6, z - 0.35);
+      const nextFocalX = Math.max(5, Math.min(95, Math.round(pan.initialFocalX - (dx / rect.width) * 100 / sensitivity)));
+      const nextFocalY = Math.max(5, Math.min(95, Math.round(pan.initialFocalY - (dy / rect.height) * 100 / sensitivity)));
+
+      pan.currentFocalX = nextFocalX;
+      pan.currentFocalY = nextFocalY;
+      const nextCam: CameraTransform = {
+        focalPoint: { x: nextFocalX, y: nextFocalY },
+        zoom: z,
+      };
+      activeCameraRef.current = nextCam;
+      setCameraPinchState(nextCam);
+
+      if (onStreamCameraChange) {
+        const now = performance.now();
+        if (now - lastCameraStreamEmitRef.current >= 50) {
+          lastCameraStreamEmitRef.current = now;
+          onStreamCameraChange(nextCam);
+        }
+      }
     }
   };
 
   const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    cancelLongPress();
     activePointersRef.current.delete(e.pointerId);
+
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      activeCameraPanRef.current = null;
+      return;
+    }
 
     const camPinch = activeCameraPinchRef.current;
     if (camPinch) {
@@ -425,12 +635,79 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
         isCameraPinchingRef.current = false;
         setCameraPinchState(null);
       }
+      return;
     }
 
-    // Double-tap on background reset zoom to 1.0x
+    // Complete Pan-by-Drag if user dragged the zoomed map
+    const pan = activeCameraPanRef.current;
+    if (pan && pan.pointerId === e.pointerId) {
+      activeCameraPanRef.current = null;
+      try {
+        if (typeof e.currentTarget.releasePointerCapture === 'function') {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore
+      }
+      if (pan.hasMoved) {
+        const committedCam: CameraTransform = {
+          focalPoint: { x: pan.currentFocalX, y: pan.currentFocalY },
+          zoom: activeCameraRef.current.zoom || 1.0,
+        };
+        activeCameraRef.current = committedCam;
+        setCameraPinchState(null);
+        onCameraChange?.(committedCam);
+        return;
+      }
+    }
+
+    // Tap-to-Move: move selected character to tapped coordinate (compensating for camera zoom & focalPoint)
+    if (tapToMoveEnabled && selectedCharId && onMoveCharacter && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const sx = ((e.clientX - rect.left) / rect.width) * 100;
+        const syTop = ((e.clientY - rect.top) / rect.height) * 100;
+        const z = Math.max(1, cameraPinchState?.zoom ?? camera?.zoom ?? activeCameraRef.current.zoom ?? 1.0);
+        const focal = cameraPinchState?.focalPoint ?? camera?.focalPoint ?? activeCameraRef.current.focalPoint ?? { x: 50, y: 50 };
+        const nx = Math.max(2, Math.min(98, Math.round(focal.x + (sx - focal.x) / z)));
+        const nyTop = Math.max(2, Math.min(98, focal.y + (syTop - focal.y) / z));
+        const normY = Math.max(2, Math.min(98, Math.round(100 - nyTop)));
+
+        if (isTacticalMode) {
+          const snapped = snapToCellCenter(nx, normY, columns, rows);
+          onMoveCharacter(selectedCharId, snapped.x, snapped.y);
+        } else {
+          onMoveCharacter(selectedCharId, nx, normY);
+        }
+        triggerHaptic('light');
+        onTapToMoveCompleted?.();
+        return;
+      }
+    }
+
+    // Smart double-tap on background: zoom in to 1.8x at tapped point if unzoomed, or reset to 1.0x if zoomed in
     const now = Date.now();
     if (now - lastBackgroundTapTimeRef.current < 300) {
-      handleResetCameraZoom();
+      lastBackgroundTapTimeRef.current = 0;
+      const currentZoom = cameraPinchState?.zoom ?? camera?.zoom ?? activeCameraRef.current.zoom ?? 1.0;
+      if (currentZoom <= 1.05 && containerRef.current && (onCameraChange || onStreamCameraChange)) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const fx = rect.width > 0
+          ? Math.max(10, Math.min(90, Math.round(((e.clientX - rect.left) / rect.width) * 100)))
+          : 50;
+        const fy = rect.height > 0
+          ? Math.max(10, Math.min(90, Math.round(((e.clientY - rect.top) / rect.height) * 100)))
+          : 50;
+        const zoomedCam: CameraTransform = { focalPoint: { x: fx, y: fy }, zoom: 1.8 };
+        activeCameraRef.current = zoomedCam;
+        setCameraPinchState(null);
+        triggerHaptic('light');
+        onCameraChange?.(zoomedCam);
+      } else {
+        triggerHaptic('light');
+        handleResetCameraZoom();
+      }
+      return;
     }
     lastBackgroundTapTimeRef.current = now;
   };
@@ -451,6 +728,8 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
   };
 
   const currentEffectiveZoom = cameraPinchState?.zoom ?? camera?.zoom ?? activeCameraRef.current.zoom ?? 1.0;
+  const currentEffectiveFocal = cameraPinchState?.focalPoint ?? camera?.focalPoint ?? activeCameraRef.current.focalPoint ?? { x: 50, y: 50 };
+  const draggingChar = dragState ? characters.find((c) => c.id === dragState.charId) || null : null;
 
   // Find dragging or selected character for tactical distance calculation
   const activeCharForTactics = useMemo(() => {
@@ -500,120 +779,85 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
         zIndex: 30,
       }}
     >
-      {/* 0. BACKGROUND HITBOX FOR CAMERA PINCH-TO-ZOOM AND DOUBLE-TAP RESET */}
+      {/* 0. BACKGROUND HITBOX FOR CAMERA PINCH-TO-ZOOM, PAN-BY-DRAG, TAP-TO-MOVE & DOUBLE-TAP RESET */}
       <div
         data-testid="stage-background-touch-area"
         onPointerDown={handleStagePointerDown}
         onPointerMove={handleStagePointerMove}
         onPointerUp={handleStagePointerUp}
         onPointerCancel={handleStagePointerUp}
+        onLostPointerCapture={handleStagePointerUp}
         style={{
           position: 'absolute',
           inset: 0,
           pointerEvents: 'auto',
           touchAction: 'none',
+          cursor: tapToMoveEnabled && selectedCharId
+            ? 'crosshair'
+            : currentEffectiveZoom > 1.01
+              ? 'grab'
+              : 'default',
           zIndex: 0,
         }}
       />
 
-      {/* 1. TACTICAL GRID SVG LAYER (LINES / HEXES & DISTANCE ELASTIC LINE) */}
-      {isTacticalMode && (
-        <svg
-          viewBox="0 0 1000 562.5"
-          preserveAspectRatio="none"
+      {/* 0.25 VISUAL CHARGE RING FOR LONG-PRESS QUICK PING */}
+      {longPressRing && (
+        <div
+          data-testid="stage-longpress-ping-ring"
           style={{
             position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
+            left: `${longPressRing.xPct}%`,
+            top: `${longPressRing.yTopPct}%`,
+            transform: 'translate(-50%, -50%)',
+            width: '44px',
+            height: '44px',
+            borderRadius: '50%',
+            border: '2.5px solid #fbbf24',
+            background: 'rgba(251, 191, 36, 0.16)',
+            boxShadow: '0 0 18px rgba(251, 191, 36, 0.75)',
             pointerEvents: 'none',
-            zIndex: 1,
-            opacity: activeGrid.opacity || 0.55,
+            zIndex: 44,
+            animation: 'pulse 0.35s ease-in-out infinite',
           }}
-          aria-hidden="true"
+        />
+      )}
+
+      {/* 0.5 ELEVATED DRAG FEEDBACK PILL (VISIBLE ABOVE THUMB ON MOBILE) */}
+      {dragState && draggingChar && (
+        <div
+          data-testid="stage-drag-feedback-pill"
+          style={{
+            position: 'absolute',
+            top: '8px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            backgroundColor: 'rgba(15, 23, 42, 0.92)',
+            border: '1px solid rgba(56, 189, 248, 0.65)',
+            borderRadius: '9999px',
+            padding: '4px 12px',
+            color: '#e0f2fe',
+            fontSize: '0.73rem',
+            fontWeight: 700,
+            boxShadow: '0 4px 14px rgba(0, 0, 0, 0.55)',
+            zIndex: 45,
+            pointerEvents: 'none',
+            whiteSpace: 'nowrap',
+          }}
         >
-          {/* Square Grid */}
-          {activeGrid.type === 'square' && (
-            <>
-              {Array.from({ length: columns + 1 }, (_, i) => {
-                const x = (i * 1000) / columns;
-                return (
-                  <line
-                    key={`grid-v-${i}`}
-                    x1={x}
-                    y1={0}
-                    x2={x}
-                    y2={562.5}
-                    stroke="rgba(56, 189, 248, 0.45)"
-                    strokeWidth="1"
-                  />
-                );
-              })}
-              {Array.from({ length: rows + 1 }, (_, j) => {
-                const y = (j * 562.5) / rows;
-                return (
-                  <line
-                    key={`grid-h-${j}`}
-                    x1={0}
-                    y1={y}
-                    x2={1000}
-                    y2={y}
-                    stroke="rgba(56, 189, 248, 0.45)"
-                    strokeWidth="1"
-                  />
-                );
-              })}
-            </>
-          )}
-
-          {/* Hexagonal Grid */}
-          {activeGrid.type === 'hex' &&
-            (() => {
-              const radius = 1000 / columns / Math.sqrt(3);
-              const verticalStep = radius * 1.5;
-              const hexRows = Math.ceil(562.5 / verticalStep) + 1;
-              const hexes: React.ReactNode[] = [];
-
-              for (let r = -1; r < hexRows; r++) {
-                for (let c = -1; c < columns + 1; c++) {
-                  const cx = c * radius * Math.sqrt(3) + (r % 2 ? (radius * Math.sqrt(3)) / 2 : 0);
-                  const cy = r * verticalStep;
-                  const pts = Array.from({ length: 6 }, (_, idx) => {
-                    const angle = (Math.PI / 180) * (60 * idx + 30);
-                    return `${cx + radius * Math.cos(angle)},${cy + radius * Math.sin(angle)}`;
-                  }).join(' ');
-                  hexes.push(
-                    <polygon
-                      key={`hex-${r}-${c}`}
-                      points={pts}
-                      fill="none"
-                      stroke="rgba(56, 189, 248, 0.45)"
-                      strokeWidth="1"
-                    />
-                  );
-                }
-              }
-              return hexes;
-            })()}
-
-          {/* Elastic Distance Line to Nearest Opponent */}
-          {activeCharForTactics && nearestOpponent && (
-            <line
-              x1={((activeCharForTactics.normalizedX ?? 50) / 100) * 1000}
-              y1={562.5 - ((activeCharForTactics.normalizedY ?? 15) / 100) * 562.5}
-              x2={((nearestOpponent.character.normalizedX ?? 50) / 100) * 1000}
-              y2={562.5 - ((nearestOpponent.character.normalizedY ?? 15) / 100) * 562.5}
-              stroke="#f59e0b"
-              strokeWidth="2.5"
-              strokeDasharray="6,4"
-              strokeLinecap="round"
-            />
-          )}
-        </svg>
+          {draggingChar.name} ·{' '}
+          {isTacticalMode
+            ? `${tacticalDistanceInCells(
+              { normalizedX: dragState.initialNormX, normalizedY: dragState.initialNormY },
+              { normalizedX: dragState.currentNormX, normalizedY: dragState.currentNormY },
+              columns
+            ).toFixed(1)} casillas`
+            : `${Math.round(dragState.currentNormX)}%, ${Math.round(dragState.currentNormY)}%`}
+        </div>
       )}
 
       {/* 2. PRIVATE DM HUD DISTANCE BADGE */}
-      {isTacticalMode && activeCharForTactics && nearestOpponent && (
+      {!dragState && isTacticalMode && activeCharForTactics && nearestOpponent && (
         <div
           className="stage-tactical-hud-distance"
           data-testid="stage-tactical-hud-distance"
@@ -697,37 +941,331 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
         </div>
       )}
 
-      {/* 3. CHARACTERS: EITHER TACTICAL CIRCULAR TOKENS OR STAND-EE HITBOXES */}
-      {characters.map((char) => {
-        if (char.isHidden) return null;
-        const isSelected = char.id === selectedCharId;
-        const isDragging = dragState?.charId === char.id;
-        const isPinching = pinchScaleState?.charId === char.id;
+      {/* CAMERA-ALIGNED INTERACTIVE LAYER (MATCHES StageViewport ZOOM & FOCAL POINT 1:1) */}
+      <div
+        data-testid="stage-camera-aligned-layer"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          transformOrigin: `${currentEffectiveFocal.x}% ${currentEffectiveFocal.y}%`,
+          transform: `scale(${currentEffectiveZoom})`,
+          transition: activeCameraPinchRef.current || activeCameraPanRef.current ? 'none' : 'transform 0.18s ease-out',
+        }}
+      >
+        {/* 0.8 DRAG ORIGIN-TO-DESTINATION TRAIL */}
+        {dragState && (
+          <svg
+            viewBox="0 0 1000 562.5"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              pointerEvents: 'none',
+              zIndex: 2,
+            }}
+          >
+            <circle
+              cx={(dragState.initialNormX / 100) * 1000}
+              cy={562.5 - (dragState.initialNormY / 100) * 562.5}
+              r="6"
+              fill="rgba(56, 189, 248, 0.35)"
+              stroke="#38bdf8"
+              strokeWidth="2"
+            />
+            <line
+              x1={(dragState.initialNormX / 100) * 1000}
+              y1={562.5 - (dragState.initialNormY / 100) * 562.5}
+              x2={(dragState.currentNormX / 100) * 1000}
+              y2={562.5 - (dragState.currentNormY / 100) * 562.5}
+              stroke="#38bdf8"
+              strokeWidth="2.5"
+              strokeDasharray="6,4"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
 
-        const posX = isDragging
-          ? dragState.currentNormX
-          : char.normalizedX !== undefined
-          ? char.normalizedX
-          : 50;
-        const posY = isDragging
-          ? dragState.currentNormY
-          : char.normalizedY !== undefined
-          ? char.normalizedY
-          : 15;
-        const scale = isPinching ? pinchScaleState.scale : (char.scale || 1.0);
+        {/* 1. TACTICAL GRID SVG LAYER (LINES / HEXES & DISTANCE ELASTIC LINE) */}
+        {isTacticalMode && (
+          <svg
+            viewBox="0 0 1000 562.5"
+            preserveAspectRatio="none"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              pointerEvents: 'none',
+              zIndex: 1,
+              opacity: activeGrid.opacity || 0.55,
+            }}
+            aria-hidden="true"
+          >
+            {/* Square Grid */}
+            {activeGrid.type === 'square' && (
+              <>
+                {Array.from({ length: columns + 1 }, (_, i) => {
+                  const x = (i * 1000) / columns;
+                  return (
+                    <line
+                      key={`grid-v-${i}`}
+                      x1={x}
+                      y1={0}
+                      x2={x}
+                      y2={562.5}
+                      stroke="rgba(56, 189, 248, 0.45)"
+                      strokeWidth="1"
+                    />
+                  );
+                })}
+                {Array.from({ length: rows + 1 }, (_, j) => {
+                  const y = (j * 562.5) / rows;
+                  return (
+                    <line
+                      key={`grid-h-${j}`}
+                      x1={0}
+                      y1={y}
+                      x2={1000}
+                      y2={y}
+                      stroke="rgba(56, 189, 248, 0.45)"
+                      strokeWidth="1"
+                    />
+                  );
+                })}
+              </>
+            )}
 
-        const isToken = shouldRenderAsToken(char, isTacticalMode);
+            {/* Hexagonal Grid */}
+            {activeGrid.type === 'hex' &&
+              (() => {
+                const radius = 1000 / columns / Math.sqrt(3);
+                const verticalStep = radius * 1.5;
+                const hexRows = Math.ceil(562.5 / verticalStep) + 1;
+                const hexes: React.ReactNode[] = [];
 
-        if (isToken) {
-          // TACTICAL CIRCULAR TOKEN
-          const teamColor =
-            char.tacticalTeam === 'enemies'
-              ? '#ef4444'
-              : char.tacticalTeam === 'allies'
-              ? '#22c55e'
-              : '#fbbf24';
+                for (let r = -1; r < hexRows; r++) {
+                  for (let c = -1; c < columns + 1; c++) {
+                    const cx = c * radius * Math.sqrt(3) + (r % 2 ? (radius * Math.sqrt(3)) / 2 : 0);
+                    const cy = r * verticalStep;
+                    const pts = Array.from({ length: 6 }, (_, idx) => {
+                      const angle = (Math.PI / 180) * (60 * idx + 30);
+                      return `${cx + radius * Math.cos(angle)},${cy + radius * Math.sin(angle)}`;
+                    }).join(' ');
+                    hexes.push(
+                      <polygon
+                        key={`hex-${r}-${c}`}
+                        points={pts}
+                        fill="none"
+                        stroke="rgba(56, 189, 248, 0.45)"
+                        strokeWidth="1"
+                      />
+                    );
+                  }
+                }
+                return hexes;
+              })()}
 
-          const tokenSizeStyle = `clamp(24px, calc(var(--stage-height, 100vh) * 0.14 * ${scale}), 120px)`;
+            {/* Elastic Distance Line to Nearest Opponent */}
+            {activeCharForTactics && nearestOpponent && (
+              <line
+                x1={((activeCharForTactics.normalizedX ?? 50) / 100) * 1000}
+                y1={562.5 - ((activeCharForTactics.normalizedY ?? 15) / 100) * 562.5}
+                x2={((nearestOpponent.character.normalizedX ?? 50) / 100) * 1000}
+                y2={562.5 - ((nearestOpponent.character.normalizedY ?? 15) / 100) * 562.5}
+                stroke="#f59e0b"
+                strokeWidth="2.5"
+                strokeDasharray="6,4"
+                strokeLinecap="round"
+              />
+            )}
+          </svg>
+        )}
+
+        {/* 3. CHARACTERS: EITHER TACTICAL CIRCULAR TOKENS OR STAND-EE HITBOXES */}
+        {characters.map((char) => {
+          if (char.isHidden) return null;
+          const isSelected = char.id === selectedCharId;
+          const isDragging = dragState?.charId === char.id;
+          const isPinching = pinchScaleState?.charId === char.id;
+
+          const posX = isDragging
+            ? dragState.currentNormX
+            : char.normalizedX !== undefined
+              ? char.normalizedX
+              : 50;
+          const posY = isDragging
+            ? dragState.currentNormY
+            : char.normalizedY !== undefined
+              ? char.normalizedY
+              : 15;
+          const scale = isPinching ? pinchScaleState.scale : (char.scale || 1.0);
+
+          const isToken = shouldRenderAsToken(char, isTacticalMode);
+
+          if (isToken) {
+            const nearbyTokens = characters
+              .filter((other) => {
+                if (other.isHidden) return false;
+                const otherX = other.normalizedX ?? 50;
+                const otherY = other.normalizedY ?? 15;
+                return Math.abs(otherX - posX) <= 16 && Math.abs(otherY - posY) <= 14;
+              })
+              .sort((a, b) => {
+                const xDifference = (a.normalizedX ?? 50) - (b.normalizedX ?? 50);
+                return xDifference || a.id.localeCompare(b.id);
+              });
+            const nearbyTokenIndex = nearbyTokens.findIndex((other) => other.id === char.id);
+            const placeNameAbove = nearbyTokenIndex > 0 && nearbyTokenIndex % 2 === 1;
+
+            // TACTICAL CIRCULAR TOKEN
+            const teamColor =
+              char.tacticalTeam === 'enemies'
+                ? '#ef4444'
+                : char.tacticalTeam === 'allies'
+                  ? '#22c55e'
+                  : '#fbbf24';
+
+            const tokenSizeStyle = `clamp(24px, calc(var(--stage-height, 100vh) * 0.14 * ${scale}), 120px)`;
+
+            return (
+              <div
+                key={char.id}
+                data-testid={`stage-char-hitbox-${char.id}`}
+                onPointerDown={(e) => handlePointerDown(char, e)}
+                onPointerMove={handlePointerMove}
+                onPointerUp={(e) => handlePointerUp(char, e)}
+                onPointerCancel={(e) => handlePointerUp(char, e)}
+                onLostPointerCapture={(e) => handlePointerUp(char, e)}
+                style={{
+                  position: 'absolute',
+                  left: `${posX}%`,
+                  bottom: `${posY}%`,
+                  transform: 'translate(-50%, 50%)',
+                  width: tokenSizeStyle,
+                  height: `calc(${tokenSizeStyle} + 18px)`,
+                  minWidth: '40px',
+                  minHeight: '40px',
+                  cursor: 'pointer',
+                  pointerEvents: 'auto',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  touchAction: 'none',
+                  zIndex: isSelected || isDragging || isPinching ? 35 : char.zIndex || 10,
+                }}
+                title={`${char.name} (Token táctico - arrastrar para mover)`}
+              >
+                {/* Floating Live Pinch Badge */}
+                {isPinching && (
+                  <div
+                    data-testid={`stage-pinch-scale-chip-${char.id}`}
+                    style={{
+                      position: 'absolute',
+                      top: '-26px',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                      border: '1px solid #38bdf8',
+                      borderRadius: '9999px',
+                      padding: '2px 8px',
+                      color: '#38bdf8',
+                      fontSize: '0.6875rem',
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.6)',
+                      pointerEvents: 'none',
+                      zIndex: 50,
+                    }}
+                  >
+                    {Math.round(scale * 100)}% · {getDndScaleLabel(scale)}
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    width: tokenSizeStyle,
+                    height: tokenSizeStyle,
+                    borderRadius: '50%',
+                    border: `3px solid ${isSelected ? '#fef3c7' : teamColor}`,
+                    backgroundColor: '#020617',
+                    backgroundImage: char.avatarUrl ? `url(${char.avatarUrl})` : undefined,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    boxShadow: isSelected
+                      ? `0 0 16px ${teamColor}, inset 0 0 8px rgba(254, 243, 199, 0.8)`
+                      : '0 4px 10px rgba(0, 0, 0, 0.7)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#ffffff',
+                    fontWeight: 800,
+                    fontSize: '0.875rem',
+                    textShadow: '0 1px 3px rgba(0,0,0,0.8)',
+                    transform: isDragging || isPinching ? 'scale(1.12)' : 'scale(1)',
+                    transition: isDragging || isPinching ? 'none' : 'transform 0.15s ease',
+                  }}
+                >
+                  {!char.avatarUrl && char.name.charAt(0)}
+                </div>
+                {char.isLocked && (
+                  <span
+                    data-testid={`stage-char-lock-badge-${char.id}`}
+                    aria-label="Posición fija"
+                    style={{
+                      position: 'absolute',
+                      top: '-4px',
+                      right: '-4px',
+                      width: '16px',
+                      height: '16px',
+                      borderRadius: '999px',
+                      background: 'rgba(15, 23, 42, 0.92)',
+                      border: '1px solid rgba(251, 191, 36, 0.7)',
+                      color: '#fbbf24',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      pointerEvents: 'none',
+                      zIndex: 6,
+                    }}
+                  >
+                    <Lock size={9} />
+                  </span>
+                )}
+                <span
+                  style={{
+                    position: placeNameAbove ? 'absolute' : undefined,
+                    top: placeNameAbove ? '-18px' : undefined,
+                    left: placeNameAbove ? '50%' : undefined,
+                    transform: placeNameAbove ? 'translateX(-50%)' : undefined,
+                    fontSize: '0.625rem',
+                    fontWeight: 700,
+                    color: '#f8fafc',
+                    backgroundColor: 'rgba(2, 6, 23, 0.85)',
+                    padding: '1px 5px',
+                    borderRadius: '4px',
+                    marginTop: placeNameAbove ? 0 : '2px',
+                    whiteSpace: 'nowrap',
+                    textOverflow: 'ellipsis',
+                    maxWidth: '70px',
+                    overflow: 'hidden',
+                    textAlign: 'center',
+                    zIndex: 2,
+                  }}
+                >
+                  {char.name}
+                </span>
+              </div>
+            );
+          }
+
+          // CLASSIC STANDEE HITBOX (NON-TACTICAL MODE)
+          const standeeWidthStyle = `clamp(22px, calc(var(--stage-height, 100vh) * 0.28 * ${scale}), 260px)`;
+          const standeeHeightStyle = `clamp(32px, calc(var(--stage-height, 100vh) * 0.46 * ${scale}), 400px)`;
 
           return (
             <div
@@ -737,23 +1275,26 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
               onPointerMove={handlePointerMove}
               onPointerUp={(e) => handlePointerUp(char, e)}
               onPointerCancel={(e) => handlePointerUp(char, e)}
+              onLostPointerCapture={(e) => handlePointerUp(char, e)}
               style={{
                 position: 'absolute',
                 left: `${posX}%`,
                 bottom: `${posY}%`,
-                transform: 'translate(-50%, 50%)',
-                width: tokenSizeStyle,
-                height: `calc(${tokenSizeStyle} + 18px)`,
+                transform: 'translate(-50%, 0)',
+                width: standeeWidthStyle,
+                height: standeeHeightStyle,
+                minWidth: '40px',
+                minHeight: '44px',
                 cursor: 'pointer',
                 pointerEvents: 'auto',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                justifyContent: 'center',
+                justifyContent: 'flex-end',
                 touchAction: 'none',
-                zIndex: isSelected || isDragging || isPinching ? 35 : char.zIndex || 10,
+                zIndex: isSelected || isPinching ? 35 : char.zIndex || 10,
               }}
-              title={`${char.name} (Token táctico - arrastrar para mover)`}
+              title={`${char.name} (Tocar para editar)`}
             >
               {/* Floating Live Pinch Badge */}
               {isPinching && (
@@ -781,129 +1322,52 @@ export const StageTouchOverlay: React.FC<StageTouchOverlayProps> = ({
                 </div>
               )}
 
-              <div
-                style={{
-                  width: tokenSizeStyle,
-                  height: tokenSizeStyle,
-                  borderRadius: '50%',
-                  border: `3px solid ${isSelected ? '#fef3c7' : teamColor}`,
-                  backgroundColor: '#020617',
-                  backgroundImage: char.avatarUrl ? `url(${char.avatarUrl})` : undefined,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  boxShadow: isSelected
-                    ? `0 0 16px ${teamColor}, inset 0 0 8px rgba(254, 243, 199, 0.8)`
-                    : '0 4px 10px rgba(0, 0, 0, 0.7)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: '0.875rem',
-                  textShadow: '0 1px 3px rgba(0,0,0,0.8)',
-                  transform: isDragging || isPinching ? 'scale(1.12)' : 'scale(1)',
-                  transition: isDragging || isPinching ? 'none' : 'transform 0.15s ease',
-                }}
-              >
-                {!char.avatarUrl && char.name.charAt(0)}
-              </div>
-              <span
-                style={{
-                  fontSize: '0.625rem',
-                  fontWeight: 700,
-                  color: '#f8fafc',
-                  backgroundColor: 'rgba(2, 6, 23, 0.85)',
-                  padding: '1px 5px',
-                  borderRadius: '4px',
-                  marginTop: '2px',
-                  whiteSpace: 'nowrap',
-                  textOverflow: 'ellipsis',
-                  maxWidth: '70px',
-                  overflow: 'hidden',
-                  textAlign: 'center',
-                }}
-              >
-                {char.name}
-              </span>
+              {/* Subtle Lock Badge on Locked Standee */}
+              {char.isLocked && (
+                <span
+                  data-testid={`stage-char-lock-badge-${char.id}`}
+                  aria-label="Posición fija"
+                  style={{
+                    position: 'absolute',
+                    top: '4px',
+                    right: '4px',
+                    width: '18px',
+                    height: '18px',
+                    borderRadius: '999px',
+                    background: 'rgba(15, 23, 42, 0.92)',
+                    border: '1px solid rgba(251, 191, 36, 0.7)',
+                    color: '#fbbf24',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    pointerEvents: 'none',
+                    zIndex: 45,
+                  }}
+                >
+                  <Lock size={10} />
+                </span>
+              )}
+
+              {/* Cyan/Gold RPG Ring under selected character */}
+              {isSelected && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    bottom: '4px',
+                    width: `clamp(20px, calc(var(--stage-height, 100vh) * 0.22 * ${scale}), 200px)`,
+                    height: `clamp(6px, calc(var(--stage-height, 100vh) * 0.07 * ${scale}), 55px)`,
+                    borderRadius: '50%',
+                    border: '2.5px solid #38bdf8',
+                    boxShadow: '0 0 16px #38bdf8, inset 0 0 10px rgba(56, 189, 248, 0.6)',
+                    pointerEvents: 'none',
+                    animation: 'pulse 1.8s infinite',
+                  }}
+                />
+              )}
             </div>
           );
-        }
-
-        // CLASSIC STANDEE HITBOX (NON-TACTICAL MODE)
-        const standeeWidthStyle = `clamp(22px, calc(var(--stage-height, 100vh) * 0.28 * ${scale}), 260px)`;
-        const standeeHeightStyle = `clamp(32px, calc(var(--stage-height, 100vh) * 0.46 * ${scale}), 400px)`;
-
-        return (
-          <div
-            key={char.id}
-            data-testid={`stage-char-hitbox-${char.id}`}
-            onPointerDown={(e) => handlePointerDown(char, e)}
-            onPointerMove={handlePointerMove}
-            onPointerUp={(e) => handlePointerUp(char, e)}
-            onPointerCancel={(e) => handlePointerUp(char, e)}
-            style={{
-              position: 'absolute',
-              left: `${posX}%`,
-              bottom: `${posY}%`,
-              transform: 'translate(-50%, 0)',
-              width: standeeWidthStyle,
-              height: standeeHeightStyle,
-              cursor: 'pointer',
-              pointerEvents: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              touchAction: 'none',
-              zIndex: isSelected || isPinching ? 35 : char.zIndex || 10,
-            }}
-            title={`${char.name} (Tocar para editar)`}
-          >
-            {/* Floating Live Pinch Badge */}
-            {isPinching && (
-              <div
-                data-testid={`stage-pinch-scale-chip-${char.id}`}
-                style={{
-                  position: 'absolute',
-                  top: '-26px',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  backgroundColor: 'rgba(15, 23, 42, 0.92)',
-                  border: '1px solid #38bdf8',
-                  borderRadius: '9999px',
-                  padding: '2px 8px',
-                  color: '#38bdf8',
-                  fontSize: '0.6875rem',
-                  fontWeight: 700,
-                  whiteSpace: 'nowrap',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.6)',
-                  pointerEvents: 'none',
-                  zIndex: 50,
-                }}
-              >
-                {Math.round(scale * 100)}% · {getDndScaleLabel(scale)}
-              </div>
-            )}
-
-            {/* Cyan/Gold RPG Ring under selected character */}
-            {isSelected && (
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: '4px',
-                  width: `clamp(20px, calc(var(--stage-height, 100vh) * 0.22 * ${scale}), 200px)`,
-                  height: `clamp(6px, calc(var(--stage-height, 100vh) * 0.07 * ${scale}), 55px)`,
-                  borderRadius: '50%',
-                  border: '2.5px solid #38bdf8',
-                  boxShadow: '0 0 16px #38bdf8, inset 0 0 10px rgba(56, 189, 248, 0.6)',
-                  pointerEvents: 'none',
-                  animation: 'pulse 1.8s infinite',
-                }}
-              />
-            )}
-          </div>
-        );
-      })}
+        })}
+      </div>
     </div>
   );
 };

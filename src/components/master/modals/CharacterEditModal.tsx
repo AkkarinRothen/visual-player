@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
-import { X, Image as ImageIcon, Sparkles } from 'lucide-react';
+import { X, Image as ImageIcon, Sparkles, Camera } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -8,6 +8,8 @@ import type { Character } from '../../../types';
 import { AssetPickerModal } from '../../common/AssetPickerModal';
 import { TokenCreatorModal } from '../../common/TokenCreatorModal';
 import { ModalErrorBoundary } from '../../common/ModalErrorBoundary';
+import { optimizeUploadedImage } from '../../../utils/imageOptimizer';
+import { triggerHaptic } from '../../../utils/haptics';
 
 interface CharacterEditModalProps {
   isOpen: boolean;
@@ -42,6 +44,8 @@ export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
 }) => {
   const [showAssetPicker, setShowAssetPicker] = useState(false);
   const [showTokenCreator, setShowTokenCreator] = useState(false);
+  const [isOptimizingGallery, setIsOptimizingGallery] = useState(false);
+  const quickGalleryRef = useRef<HTMLInputElement>(null);
   const {
     register,
     reset,
@@ -71,6 +75,39 @@ export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
   }, [charToEdit, isOpen, reset]);
 
   if (!isOpen) return null;
+
+  const handleQuickGalleryPick = async (file: File) => {
+    setIsOptimizingGallery(true);
+    const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    try {
+      const optimized = await optimizeUploadedImage(file, 'character');
+      if (optimized?.dataUrl) {
+        setValue('defaultAvatarUrl', optimized.dataUrl, { shouldValidate: true });
+        if (!watch('name') && cleanName) {
+          setValue('name', cleanName, { shouldValidate: true });
+        }
+        triggerHaptic('confirm');
+        setIsOptimizingGallery(false);
+        return;
+      }
+    } catch {
+      // Fallback to FileReader
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string' && reader.result) {
+        setValue('defaultAvatarUrl', String(reader.result), { shouldValidate: true });
+        if (!watch('name') && cleanName) {
+          setValue('name', cleanName, { shouldValidate: true });
+        }
+        triggerHaptic('confirm');
+      }
+      setIsOptimizingGallery(false);
+    };
+    reader.onerror = () => setIsOptimizingGallery(false);
+    reader.readAsDataURL(file);
+  };
 
   const onSubmit = (data: CharacterFormValues) => {
     onSave(data);
@@ -122,7 +159,7 @@ export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
             </div>
 
             <label>Avatar / Retrato del Personaje</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
               <div
                 style={{
                   width: '56px',
@@ -144,6 +181,47 @@ export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
                 )}
               </div>
 
+              <input
+                ref={quickGalleryRef}
+                type="file"
+                accept="image/*"
+                data-testid="char-edit-quick-gallery-input"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    void handleQuickGalleryPick(file);
+                  }
+                  e.currentTarget.value = '';
+                }}
+              />
+              <button
+                type="button"
+                data-testid="char-edit-quick-gallery-btn"
+                disabled={isOptimizingGallery}
+                onClick={() => {
+                  triggerHaptic('light');
+                  quickGalleryRef.current?.click();
+                }}
+                style={{
+                  background: 'rgba(56, 189, 248, 0.16)',
+                  border: '1px solid rgba(56, 189, 248, 0.45)',
+                  color: '#bae6fd',
+                  borderRadius: '8px',
+                  padding: '10px 12px',
+                  fontWeight: 700,
+                  fontSize: '0.84rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  cursor: isOptimizingGallery ? 'wait' : 'pointer',
+                }}
+                title="Elegir retrato directo desde tu galería o dispositivo"
+              >
+                <Camera size={15} />
+                <span>{isOptimizingGallery ? 'Procesando…' : 'Galería'}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setShowAssetPicker(true)}
@@ -152,17 +230,17 @@ export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
                   border: 'none',
                   color: '#fff',
                   borderRadius: '8px',
-                  padding: '10px 16px',
+                  padding: '10px 14px',
                   fontWeight: 600,
-                  fontSize: '0.88rem',
-                  display: 'flex',
+                  fontSize: '0.85rem',
+                  display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
                   cursor: 'pointer',
                 }}
               >
                 <ImageIcon size={16} />
-                <span>{avatarUrl ? 'Cambiar Retrato' : 'Elegir Retrato (Fotos / Biblioteca)'}</span>
+                <span>{avatarUrl ? 'Cambiar' : 'Biblioteca / URL'}</span>
               </button>
 
               {avatarUrl && (

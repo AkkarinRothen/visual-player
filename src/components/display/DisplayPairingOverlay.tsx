@@ -1,13 +1,15 @@
-import React from 'react';
-import { EyeOff, QrCode, ShieldAlert } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Copy, EyeOff, History, QrCode, RefreshCw, ShieldAlert } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { pairingEngine, type PairingPhaseInfo } from '../../services/pairingEngine';
+import { getRoomHistory, normalizeRoomCode } from '../../services/roomHistoryService';
 
 interface DisplayPairingOverlayProps {
   isVisible: boolean;
   roomCode: string;
   pairingInfo: PairingPhaseInfo;
   onMinimize: () => void;
+  onSwitchRoomCode?: (roomCode: string) => void;
 }
 
 export const DisplayPairingOverlay: React.FC<DisplayPairingOverlayProps> = ({
@@ -15,8 +17,36 @@ export const DisplayPairingOverlay: React.FC<DisplayPairingOverlayProps> = ({
   roomCode,
   pairingInfo,
   onMinimize,
+  onSwitchRoomCode,
 }) => {
+  const [showReopenBox, setShowReopenBox] = useState(false);
+  const [customCodeInput, setCustomCodeInput] = useState('');
+  const [copiedPin, setCopiedPin] = useState(false);
+
+  const handleCopyRoomCode = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(roomCode);
+      }
+      setCopiedPin(true);
+      setTimeout(() => setCopiedPin(false), 2000);
+    } catch {
+      // Ignore clipboard failures in restricted environments
+    }
+  };
+
   if (!isVisible) return null;
+
+  const recentOtherRooms = getRoomHistory().filter((r) => r.roomCode !== roomCode).slice(0, 4);
+
+  const handleApplyCustomCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalized = normalizeRoomCode(customCodeInput);
+    if (!normalized || !onSwitchRoomCode) return;
+    onSwitchRoomCode(normalized);
+    setCustomCodeInput('');
+    setShowReopenBox(false);
+  };
 
   return (
     <div
@@ -194,26 +224,43 @@ export const DisplayPairingOverlay: React.FC<DisplayPairingOverlayProps> = ({
               />
             </div>
 
-            {/* Room Code Big Display */}
+            {/* Room Code Big Display (tap to copy) */}
             <div>
               <p style={{ fontSize: '12px', color: '#a3a3a3', margin: '0 0 6px 0' }}>
-                O introduce este PIN en tu celular:
+                O introduce este PIN en tu celular (tocá para copiar):
               </p>
-              <div
+              <button
+                type="button"
+                data-testid="display-pairing-copy-pin-btn"
+                onClick={handleCopyRoomCode}
+                title="Copiar código PIN de la sala"
                 style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '10px',
                   fontSize: '28px',
                   fontWeight: 800,
                   letterSpacing: '0.15em',
-                  color: '#fbbf24',
+                  color: copiedPin ? '#34d399' : '#fbbf24',
                   fontFamily: 'monospace',
                   background: 'rgba(0, 0, 0, 0.4)',
-                  padding: '8px 24px',
+                  padding: '8px 20px',
                   borderRadius: '12px',
-                  border: '1px solid rgba(251, 191, 36, 0.3)',
+                  border: copiedPin
+                    ? '1px solid rgba(52, 211, 153, 0.6)'
+                    : '1px solid rgba(251, 191, 36, 0.35)',
+                  cursor: 'pointer',
+                  transition: 'border-color 0.2s ease, color 0.2s ease',
                 }}
               >
-                {roomCode}
-              </div>
+                <span>{roomCode}</span>
+                {copiedPin ? <Check size={18} /> : <Copy size={16} style={{ opacity: 0.75 }} />}
+              </button>
+              {copiedPin && (
+                <div style={{ fontSize: '11px', color: '#34d399', fontWeight: 700, marginTop: '4px' }}>
+                  ✓ PIN copiado
+                </div>
+              )}
             </div>
           </>
         )}
@@ -258,6 +305,108 @@ export const DisplayPairingOverlay: React.FC<DisplayPairingOverlayProps> = ({
           Abre <strong>visual-player.vercel.app</strong> en tu celular, pulsa &quot;Escanear QR&quot; o introduce el PIN
           para controlar escenas, combates y música.
         </p>
+
+        {/* Reopen / Switch Room Code directly on Display */}
+        {onSwitchRoomCode && (
+          <div style={{ width: '100%', borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '12px' }}>
+            {!showReopenBox ? (
+              <button
+                type="button"
+                onClick={() => setShowReopenBox(true)}
+                data-testid="display-reopen-code-toggle"
+                style={{
+                  background: 'rgba(245, 158, 11, 0.12)',
+                  border: '1px solid rgba(245, 158, 11, 0.32)',
+                  borderRadius: '10px',
+                  color: '#fbbf24',
+                  padding: '7px 14px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <History size={14} />
+                <span>¿Se cerró tu sala? Reabrir con código anterior</span>
+              </button>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                <form
+                  onSubmit={handleApplyCustomCode}
+                  style={{ display: 'flex', gap: '6px', width: '100%' }}
+                >
+                  <input
+                    type="text"
+                    value={customCodeInput}
+                    onChange={(e) => setCustomCodeInput(e.target.value)}
+                    placeholder="Ej: VP-QWDX o QWDX"
+                    aria-label="Código de sala a reabrir"
+                    style={{
+                      flex: 1,
+                      padding: '7px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(148, 163, 184, 0.3)',
+                      background: 'rgba(15, 23, 42, 0.85)',
+                      color: '#f8fafc',
+                      fontSize: '13px',
+                      fontFamily: 'monospace',
+                      textTransform: 'uppercase',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    style={{
+                      padding: '7px 12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#f59e0b',
+                      color: '#020617',
+                      fontWeight: 700,
+                      fontSize: '12px',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
+                    <RefreshCw size={13} />
+                    <span>Usar</span>
+                  </button>
+                </form>
+
+                {recentOtherRooms.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'center' }}>
+                    {recentOtherRooms.map((item) => (
+                      <button
+                        key={item.roomCode}
+                        type="button"
+                        onClick={() => {
+                          onSwitchRoomCode(item.roomCode);
+                          setShowReopenBox(false);
+                        }}
+                        style={{
+                          padding: '4px 9px',
+                          borderRadius: '999px',
+                          border: '1px solid rgba(251, 191, 36, 0.35)',
+                          background: 'rgba(251, 191, 36, 0.1)',
+                          color: '#fde68a',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          fontFamily: 'monospace',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {item.roomCode}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

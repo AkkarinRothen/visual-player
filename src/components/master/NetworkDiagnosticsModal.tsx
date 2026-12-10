@@ -4,6 +4,13 @@ import type { ChaosConfig } from '../../domain/protocol/transport';
 import { peerService } from '../../services/peerService';
 import { iceTelemetry, type IceTelemetrySnapshot } from '../../services/iceTelemetry';
 import {
+  formatBytesCompact,
+  isDataSaverEnabled,
+  setDataSaverEnabled,
+  syncAssetDeduplicator,
+  type DataUsageStats,
+} from '../../services/syncAssetDeduplicator';
+import {
   Activity,
   X,
   Wifi,
@@ -33,6 +40,8 @@ export const NetworkDiagnosticsModal: React.FC<NetworkDiagnosticsModalProps> = (
 }) => {
   const [chaos, setChaos] = useState<ChaosConfig>(peerService.getChaosConfig());
   const [forceRelay, setForceRelay] = useState<boolean>(peerService.getForceRelayOnly());
+  const [dataSaver, setDataSaver] = useState<boolean>(() => isDataSaverEnabled());
+  const [dataStats, setDataStats] = useState<DataUsageStats>(() => syncAssetDeduplicator.getStats());
   const [telemetry, setTelemetry] = useState<IceTelemetrySnapshot>(iceTelemetry.getSnapshot());
 
   useEffect(() => {
@@ -42,8 +51,14 @@ export const NetworkDiagnosticsModal: React.FC<NetworkDiagnosticsModalProps> = (
     const unsub = iceTelemetry.onTelemetry((snap) => {
       setTelemetry(snap);
     });
+    const unsubData = syncAssetDeduplicator.onStatsChange((stats) => {
+      setDataStats(stats);
+    });
 
-    return () => unsub();
+    return () => {
+      unsub();
+      unsubData();
+    };
   }, []);
 
   const applyChaos = (updated: Partial<ChaosConfig>) => {
@@ -177,8 +192,25 @@ export const NetworkDiagnosticsModal: React.FC<NetworkDiagnosticsModalProps> = (
             </div>
           </div>
 
-          {/* Force Relay (TURN) Test Switch */}
-          <div className="force-relay-row">
+          {/* Force Relay (TURN) & Data Saver Switches */}
+          <div className="force-relay-row" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <label className="checkbox-pill-lg">
+              <input
+                type="checkbox"
+                data-testid="network-data-saver-toggle"
+                checked={dataSaver}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setDataSaver(next);
+                  setDataSaverEnabled(next);
+                }}
+              />
+              <Activity size={16} className="text-amber-400" />
+              <span>
+                <strong>Modo Ahorro de Datos (4G / Hotspot)</strong> — comprime mapas nuevos a 1280px WebP
+              </span>
+            </label>
+
             <label className="checkbox-pill-lg">
               <input
                 type="checkbox"
@@ -193,16 +225,86 @@ export const NetworkDiagnosticsModal: React.FC<NetworkDiagnosticsModalProps> = (
           </div>
         </div>
 
+        {/* 2.5 Live Data Usage & Image Deduplication Monitor */}
+        <div
+          data-testid="network-data-usage-card"
+          style={{
+            padding: '12px 14px',
+            borderRadius: '12px',
+            background: 'rgba(15, 23, 42, 0.72)',
+            border: '1px solid rgba(56, 189, 248, 0.25)',
+            marginBottom: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <strong style={{ color: '#e2e8f0', fontSize: '0.84rem' }}>Uso de Datos y Caché de Imágenes</strong>
+            {dataStats.bytesSavedByCache > 0 && (
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  background: 'rgba(16, 185, 129, 0.2)',
+                  color: '#6ee7b7',
+                  border: '1px solid rgba(52, 211, 153, 0.4)',
+                }}
+              >
+                {Math.round(
+                  (dataStats.bytesSavedByCache / Math.max(1, dataStats.bytesSent + dataStats.bytesSavedByCache)) * 100
+                )}
+                % ahorrado
+              </span>
+            )}
+          </div>
+          <div className="ice-details-grid">
+            <div className="ice-detail-item">
+              <span>Enviados:</span>
+              <strong>{formatBytesCompact(dataStats.bytesSent)}</strong>
+            </div>
+            <div className="ice-detail-item">
+              <span>Recibidos:</span>
+              <strong>{formatBytesCompact(dataStats.bytesReceived)}</strong>
+            </div>
+            <div className="ice-detail-item">
+              <span>Ahorrados por caché:</span>
+              <strong style={{ color: '#34d399' }}>{formatBytesCompact(dataStats.bytesSavedByCache)}</strong>
+            </div>
+          </div>
+        </div>
+
         {/* 3. Resync Action Bar */}
         <div className="resync-action-box">
           <div className="resync-info">
-            <strong>Resincronización de Emergencia:</strong>
-            <span>Envía un `FULL_STATE` transaccional forzado para reparar discrepancias visuales.</span>
+            <strong>Resincronización y Reconexión:</strong>
+            <span>Reenvía el estado completo o reinicia el canal limpiando el caché de referencias.</span>
           </div>
-          <button className="btn-primary-sm" onClick={onForceResync}>
-            <RefreshCw size={14} />
-            <span>⚡ Forzar FULL_STATE</span>
-          </button>
+          <div style={{ display: 'inline-flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              data-testid="network-hard-reconnect-btn"
+              className="btn-primary-sm"
+              style={{ background: 'rgba(56, 189, 248, 0.18)', border: '1px solid rgba(56, 189, 248, 0.45)', color: '#bae6fd' }}
+              onClick={() => {
+                syncAssetDeduplicator.resetPeerKnownHashes();
+                void peerService.connectAsMaster(roomCode);
+              }}
+            >
+              <RotateCcw size={14} />
+              <span>Reconectar desde cero</span>
+            </button>
+            <button
+              type="button"
+              className="btn-primary-sm"
+              onClick={() => {
+                syncAssetDeduplicator.resetPeerKnownHashes();
+                onForceResync();
+              }}
+            >
+              <RefreshCw size={14} />
+              <span>⚡ Forzar FULL_STATE</span>
+            </button>
+          </div>
         </div>
 
         {/* 4. Chaos Simulation Section (DEV) */}

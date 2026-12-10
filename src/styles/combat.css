@@ -315,3 +315,13 @@
   border-color: var(--primary);
 }
 
+
+
+/* Unified theme surface integration for Combat & Secondary Tabs */
+.combat-tab-root .combat-panel-card,
+.combat-tab-root .combatant-row,
+.moments-panel .moment-card,
+.control-section {
+  background: var(--vp-surface-2, rgba(18, 22, 36, 0.88));
+  border-color: var(--vp-border-subtle, rgba(148, 163, 184, 0.16));
+}

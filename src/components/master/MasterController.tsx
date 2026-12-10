@@ -6,6 +6,7 @@ import type {
   CharacterPosition,
   CinematicMacro,
   DisplayState,
+  MapFogState,
   Scene,
   SavedEncounter,
   GameSession,
@@ -19,6 +20,7 @@ import {
   getCampaignCheckpoints,
   getCampaignEncounters,
   saveCheckpoint,
+  updateCampaign,
   db,
 } from '../../db';
 import { gameSessionService } from '../../services/gameSessionService';
@@ -59,6 +61,12 @@ import { getPlatformBridge } from '../../platform';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { toast } from 'sonner';
 import { clearMesaDisconnectNotification, notifyMesaDisconnected } from '../../services/sessionNotificationService';
+import { recordRoomVisit } from '../../services/roomHistoryService';
+import {
+  getStoredComplexityMode,
+  setStoredComplexityMode,
+  type UiComplexityMode,
+} from '../../services/uiSimpleModeService';
 
 export interface MasterControllerProps {
   initialRoomCode?: string;
@@ -76,9 +84,9 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   // Keep screen awake during live Master directing
   useEffect(() => {
     const bridge = getPlatformBridge();
-    bridge.screen.setKeepAwake(true).catch(() => {});
+    bridge.screen.setKeepAwake(true).catch(() => { });
     return () => {
-      bridge.screen.setKeepAwake(false).catch(() => {});
+      bridge.screen.setKeepAwake(false).catch(() => { });
     };
   }, []);
 
@@ -94,7 +102,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       if (!disposed && previousAvailability === null) {
         previousAvailability = availabilityFrom(status);
       }
-    }).catch(() => {});
+    }).catch(() => { });
 
     const unsubscribe = bridge.network.onNetworkChange((status) => {
       const available = availabilityFrom(status);
@@ -135,23 +143,47 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   const [editingChar, setEditingChar] = useState<Character | null>(null);
   const [editingConversation, setEditingConversation] = useState<SavedConversation | null>(null);
 
-  // Session View Mode (defaults to 'session' on touch/mobile screens)
-  const [sessionViewMode, setSessionViewMode] = useState<'session' | 'classic'>(() => {
+  // Session View Mode (unified Panel Modular by default on both desktop and mobile/tablet)
+  const [sessionViewMode, setSessionViewModeState] = useState<'session' | 'classic'>(() => {
     if (typeof window !== 'undefined') {
-      const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-      const isMobileWidth = window.innerWidth <= 768;
-      if (isTouch || isMobileWidth) {
-        return 'session';
+      try {
+        const saved = window.localStorage.getItem('vp_master_view_mode');
+        if (saved === 'classic' || saved === 'session') {
+          return saved;
+        }
+      } catch {
+        // Ignore storage errors in restricted environments
       }
     }
-    return 'classic';
+    return 'session';
   });
+
+  const setSessionViewMode = useCallback((mode: 'session' | 'classic') => {
+    setSessionViewModeState(mode);
+    try {
+      window.localStorage.setItem('vp_master_view_mode', mode);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const [partyMode, setPartyMode] = useState(false);
   const [partyMenuOpen, setPartyMenuOpen] = useState(false);
   const [partyControlsVisible, setPartyControlsVisible] = useState(true);
   const [partyKeepAwake, setPartyKeepAwake] = useState(false);
   const [partyImmersive, setPartyImmersive] = useState(false);
+  const [complexityMode, setComplexityModeState] = useState<UiComplexityMode>(() =>
+    getStoredComplexityMode()
+  );
+  const isSimpleMode = complexityMode === 'simple';
+
+  const handleChangeComplexityMode = useCallback((next: UiComplexityMode) => {
+    setComplexityModeState(setStoredComplexityMode(next));
+    if (next === 'simple') {
+      setActiveTab((cur) => (cur === 'library' ? 'library' : 'live'));
+      setSessionViewMode('session');
+    }
+  }, [setSessionViewMode]);
 
   // Zustand: Centralized Master Modal Store
   const {
@@ -212,9 +244,9 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     if (previousStatus === null || previousStatus === connectionStatus) return;
 
     if (connectionStatus === 'disconnected' && document.visibilityState === 'hidden') {
-      void notifyMesaDisconnected().catch(() => {});
+      void notifyMesaDisconnected().catch(() => { });
     } else if (connectionStatus === 'connected') {
-      void clearMesaDisconnectNotification().catch(() => {});
+      void clearMesaDisconnectNotification().catch(() => { });
     }
   }, [connectionStatus]);
 
@@ -258,6 +290,19 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   }, { ignoreInputs: true, preventDefault: true });
   useHotkey('Mod+Shift+Z', () => redo(), { ignoreInputs: true, preventDefault: true });
   useHotkey('Mod+Y', () => redo(), { ignoreInputs: true, preventDefault: true });
+
+  // Auto-resync current scene to Tablet Display when returning to the phone after screen lock / app switch
+  const liveStateForResumeRef = useRef(liveState);
+  liveStateForResumeRef.current = liveState;
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && connectionStatus === 'connected') {
+        broadcastFullState(liveStateForResumeRef.current);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [connectionStatus, broadcastFullState]);
 
   // Checkpoints Management Hook
   const {
@@ -431,8 +476,13 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     setPreviewTab(newMode === 'staging' ? 'staged' : 'live');
   };
 
+  const [previousSceneId, setPreviousSceneId] = useState<string | null>(null);
+
   // Scene Selection
   const selectScene = (scene: Scene) => {
+    if (activeDisplay.currentSceneId && activeDisplay.currentSceneId !== scene.id) {
+      setPreviousSceneId(activeDisplay.currentSceneId);
+    }
     let suggestedCharacters: CharacterOnScreen[] = [];
     if (scene.suggestedNpcIds && scene.suggestedNpcIds.length > 0 && campaign) {
       suggestedCharacters = campaign.characters
@@ -452,6 +502,22 @@ export const MasterController: React.FC<MasterControllerProps> = ({
 
     if (operationMode === 'live') {
       createAutoCheckpoint(`Cambio de Escena a "${scene.name}"`, liveState);
+    }
+
+    // Save current scene fog before switching & restore target scene's saved fog (if any)
+    let restoredFog: MapFogState = { enabled: false, revealedAreas: [] };
+    try {
+      const rawFogMap = localStorage.getItem('vp_scene_fog_map');
+      const fogMap: Record<string, MapFogState> = rawFogMap ? JSON.parse(rawFogMap) : {};
+      if (activeDisplay.currentSceneId && activeDisplay.mapFog) {
+        fogMap[activeDisplay.currentSceneId] = activeDisplay.mapFog;
+        localStorage.setItem('vp_scene_fog_map', JSON.stringify(fogMap));
+      }
+      if (fogMap[scene.id]) {
+        restoredFog = fogMap[scene.id];
+      }
+    } catch {
+      // Ignore storage failures
     }
 
     updateDisplay(
@@ -475,6 +541,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
         occlusionRegions: scene.occlusionRegions || [],
         waypoints: scene.waypoints || [],
         groundLineY: scene.groundLineY ?? prev.groundLineY,
+        mapFog: restoredFog,
       }),
       `Cambio de Escena a "${scene.name}"`
     );
@@ -483,6 +550,126 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       soundEngine.setAmbient(scene.ambientAudioUrl, true, activeDisplay.ambientVolume, true);
     }
   };
+
+  // Cycle previous / next map with Alt+ArrowLeft / Alt+ArrowRight
+  const cycleCampaignScene = useCallback(
+    (delta: -1 | 1) => {
+      if (!campaign || campaign.scenes.length < 2) return;
+      const currentIdx = campaign.scenes.findIndex((s) => s.id === activeDisplay.currentSceneId);
+      const baseIdx = currentIdx >= 0 ? currentIdx : 0;
+      const nextIdx = (baseIdx + delta + campaign.scenes.length) % campaign.scenes.length;
+      selectScene(campaign.scenes[nextIdx]);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [campaign, activeDisplay.currentSceneId, operationMode]
+  );
+
+  const previousScene =
+    previousSceneId && previousSceneId !== activeDisplay.currentSceneId
+      ? campaign?.scenes.find((s) => s.id === previousSceneId) || null
+      : null;
+
+  const handleReturnToPreviousScene = useCallback(() => {
+    if (previousScene) {
+      selectScene(previousScene);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previousScene, operationMode]);
+
+  useHotkey('Alt+ArrowLeft', () => cycleCampaignScene(-1), { ignoreInputs: true, preventDefault: true });
+  useHotkey('Alt+ArrowRight', () => cycleCampaignScene(1), { ignoreInputs: true, preventDefault: true });
+  useHotkey('Alt+B', () => handleReturnToPreviousScene(), { ignoreInputs: true, preventDefault: true });
+
+  // Preload adjacent campaign scene backgrounds (prev/next) for zero-flash map switching
+  useEffect(() => {
+    if (!campaign || campaign.scenes.length < 2) return;
+    const idx = campaign.scenes.findIndex((s) => s.id === activeDisplay.currentSceneId);
+    const baseIdx = idx >= 0 ? idx : 0;
+    const neighborIndices = [
+      (baseIdx + 1) % campaign.scenes.length,
+      (baseIdx - 1 + campaign.scenes.length) % campaign.scenes.length,
+    ];
+    const uniqueUrls = new Set<string>();
+    for (const ni of neighborIndices) {
+      const url = campaign.scenes[ni]?.backgroundUrl;
+      if (url && url !== activeDisplay.backgroundUrl && /^(https?:|data:image\/|blob:|\/)/.test(url)) {
+        uniqueUrls.add(url);
+      }
+    }
+    const imgs: HTMLImageElement[] = [];
+    uniqueUrls.forEach((url) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      imgs.push(img);
+    });
+    return () => {
+      imgs.length = 0;
+    };
+  }, [campaign, activeDisplay.currentSceneId, activeDisplay.backgroundUrl]);
+
+  // Persist per-scene Map Fog of War in localStorage whenever it changes
+  useEffect(() => {
+    if (!activeDisplay.currentSceneId || !activeDisplay.mapFog) return;
+    try {
+      const raw = localStorage.getItem('vp_scene_fog_map');
+      const fogMap: Record<string, MapFogState> = raw ? JSON.parse(raw) : {};
+      fogMap[activeDisplay.currentSceneId] = activeDisplay.mapFog;
+      localStorage.setItem('vp_scene_fog_map', JSON.stringify(fogMap));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [activeDisplay.currentSceneId, activeDisplay.mapFog]);
+
+  // Persist currently active weather & lighting effects onto the active campaign scene
+  const handleSaveAtmosphereToCurrentScene = useCallback(async () => {
+    if (!campaign || !activeDisplay.currentSceneId) return;
+    const targetScene = campaign.scenes.find((s) => s.id === activeDisplay.currentSceneId);
+    if (!targetScene) return;
+
+    const updatedScenes = campaign.scenes.map((sc) =>
+      sc.id === targetScene.id
+        ? {
+            ...sc,
+            weather: activeDisplay.weather || 'none',
+            weatherIntensity: activeDisplay.weatherIntensity ?? 0.5,
+            lighting: activeDisplay.lighting || 'normal',
+          }
+        : sc
+    );
+    const updatedCampaign: Campaign = { ...campaign, scenes: updatedScenes };
+    setCampaign(updatedCampaign);
+    try {
+      await updateCampaign(updatedCampaign);
+      const isClean = (activeDisplay.weather || 'none') === 'none' && (activeDisplay.lighting || 'normal') === 'normal';
+      toast.success(
+        isClean
+          ? `Mapa "${targetScene.name}" guardado sin efectos`
+          : `Efectos guardados en "${targetScene.name}"`
+      );
+    } catch {
+      toast.error('No se pudieron guardar los efectos en el mapa.');
+    }
+  }, [campaign, activeDisplay.currentSceneId, activeDisplay.weather, activeDisplay.weatherIntensity, activeDisplay.lighting]);
+
+  // Persist currently placed map images (props) onto the active campaign scene
+  const handleSavePropsToCurrentScene = useCallback(async () => {
+    if (!campaign || !activeDisplay.currentSceneId) return;
+    const targetScene = campaign.scenes.find((s) => s.id === activeDisplay.currentSceneId);
+    if (!targetScene) return;
+
+    const updatedScenes = campaign.scenes.map((sc) =>
+      sc.id === targetScene.id ? { ...sc, props: activeDisplay.props || [] } : sc
+    );
+    const updatedCampaign: Campaign = { ...campaign, scenes: updatedScenes };
+    setCampaign(updatedCampaign);
+    try {
+      await updateCampaign(updatedCampaign);
+      toast.success(`Imágenes guardadas en "${targetScene.name}"`);
+    } catch {
+      toast.error('No se pudieron guardar las imágenes en el mapa.');
+    }
+  }, [campaign, activeDisplay.currentSceneId, activeDisplay.props]);
 
   // Macro Execution
   const handleExecuteMacro = (macro: CinematicMacro) => {
@@ -810,6 +997,17 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     }
   };
 
+  // Record active room code in persistent room history so Display or Master can reopen it later
+  useEffect(() => {
+    if (!roomCode) return;
+    recordRoomVisit({
+      roomCode,
+      lastRole: 'master',
+      lastSceneName: liveState.sceneName,
+      campaignTitle: campaign?.title,
+    });
+  }, [roomCode, liveState.sceneName, campaign?.title]);
+
   const joinUrl = `${window.location.origin}${window.location.pathname}#join=${roomCode}${pairingSecret ? `&secret=${pairingSecret}` : ''}`;
 
   return (
@@ -821,6 +1019,19 @@ export const MasterController: React.FC<MasterControllerProps> = ({
         pairingSecret={pairingSecret}
         connectionStatus={connectionStatus}
         latencyMs={latencyMs}
+        isSimpleMode={isSimpleMode}
+        onChangeComplexityMode={handleChangeComplexityMode}
+        onForceResync={() => {
+          broadcastFullState(liveState);
+          toast.success('Escena reenviada a la Mesa');
+        }}
+        onToggleRemoteRotateTablet={() => {
+          const nextRot = liveState.displayRotation === 180 ? 0 : 180;
+          updateDisplay(
+            (prev) => ({ ...prev, displayRotation: nextRot }),
+            nextRot === 180 ? 'Rotar Tablet 180°' : 'Restaurar rotación de Tablet'
+          );
+        }}
         pastEvents={pastEvents}
         futureEvents={futureEvents}
         undo={undo}
@@ -879,6 +1090,13 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       <MasterCommandPalette
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        scenes={campaign?.scenes || []}
+        currentSceneId={activeDisplay.currentSceneId}
+        onSelectScene={selectScene}
+        onCreateNewScene={() => {
+          setEditingScene(null);
+          setShowNewSceneModal(true);
+        }}
         onOpenQuickMoments={() => setShowQuickMoments(true)}
         onOpenHistory={() => setShowHistoryModal(true)}
         onOpenCheckpoints={() => setShowCheckpointsModal(true)}
@@ -889,7 +1107,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       />
 
       {/* MAIN CONTENT AREA */}
-      <main className="master-content">
+      <main className={`master-content ${activeTab === 'live' && sessionViewMode === 'session' ? 'is-modular-split' : ''}`}>
         {/* TAB 1: LIVE STAGE / SESSION PANEL */}
         {activeTab === 'live' && sessionViewMode === 'session' && (
           <SessionPanel
@@ -897,6 +1115,8 @@ export const MasterController: React.FC<MasterControllerProps> = ({
             liveState={liveState}
             stagedState={stagedState}
             operationMode={operationMode}
+            isSimpleMode={isSimpleMode}
+            mesaAspectRatio={mesaTelemetry?.viewport?.aspectRatio}
             pendingChangesCount={pendingChangesCount}
             connectionStatus={connectionStatus}
             latencyMs={latencyMs}
@@ -1001,6 +1221,18 @@ export const MasterController: React.FC<MasterControllerProps> = ({
             onCancelMacro={handleCancelRunningMacro}
             isMuted={isMasterAudioMuted}
             onToggleMuteTotal={handleToggleMuteTotal}
+            onCreateNewScene={() => {
+              setEditingScene(null);
+              setShowNewSceneModal(true);
+            }}
+            onSavePropsToScene={() => {
+              void handleSavePropsToCurrentScene();
+            }}
+            previousScene={previousScene}
+            onReturnToPreviousScene={previousScene ? handleReturnToPreviousScene : undefined}
+            onSaveAtmosphereToScene={() => {
+              void handleSaveAtmosphereToCurrentScene();
+            }}
           />
         )}
 
@@ -1049,6 +1281,10 @@ export const MasterController: React.FC<MasterControllerProps> = ({
           setShowNewCharModal={setShowNewCharModal}
           openEditCharModal={openEditCharModal}
           onOpenResourcePacks={() => setShowResourcePacksModal(true)}
+          onSavePropsToScene={() => {
+            void handleSavePropsToCurrentScene();
+          }}
+          onSwitchToModularView={() => setSessionViewMode('session')}
         />
       </main>
 
@@ -1066,6 +1302,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
         checkpointReceipt={checkpointReceipt}
         muteReceipt={muteReceipt}
         blackoutReceipt={blackoutReceipt}
+        isSimpleMode={isSimpleMode}
       />
 
       {/* PARTY MODE CONTROL (Modularized) */}
@@ -1188,6 +1425,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       <MasterBottomNav
         activeTab={activeTab}
         sessionViewMode={sessionViewMode}
+        isSimpleMode={isSimpleMode}
         onSelectTab={setActiveTab}
         onOpenTools={() => setMobileToolsOpen(true)}
         onOpenScene={() => setShowCompositorModal(true)}
