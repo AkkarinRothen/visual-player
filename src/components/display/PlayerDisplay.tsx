@@ -200,7 +200,7 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
       void bridge.screen.setKeepAwake(false);
       void bridge.screen.setOrientation('unlocked');
       void bridge.screen.setImmersive(false);
-      void appStateListener.then((listener) => listener.remove()).catch(() => {});
+      void appStateListener.then((listener) => listener.remove()).catch(() => { });
     };
   }, []);
 
@@ -320,8 +320,16 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
           window.clearTimeout(reconnectTimerRef.current);
           reconnectTimerRef.current = null;
         }
-      } else if ((status === 'disconnected' || status === 'error') && !isIntentionalExitRef.current) {
-        // Trigger autonomous reconnect loop
+      } else if (
+        (status === 'error' ||
+          (status === 'disconnected' &&
+            typeof peerService.isDisplayReady === 'function' &&
+            !peerService.isDisplayReady())) &&
+        !isIntentionalExitRef.current
+      ) {
+        // Only trigger Display Peer recreation if the Display signaling peer itself died/errored.
+        // When status === 'disconnected' and isDisplayReady() is true, the Tablet is healthy and simply
+        // waiting for the Master phone to (re)connect — destroying it here would cause an unavailable-id loop!
         const codeToUse = savedRoomCodeRef.current || initialRoomCode || '';
         if (codeToUse) {
           scheduleAutoReconnect(codeToUse);
@@ -388,9 +396,10 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
       unsubStatus();
       unsubMsg();
       unsubPairing();
+      peerService.destroy?.();
       displayCommandExecutor.reset();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialRoomCode, scheduleAutoReconnect]);
 
   // Background crossfade helper
@@ -516,7 +525,7 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
           },
         });
       }
-    }).catch(() => {});
+    }).catch(() => { });
   }, [state.videoConfig?.videoAssetId]);
 
   // Handle incoming messages from Master Remote via sequential transactional executor
@@ -706,7 +715,7 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
         bat.addEventListener?.('levelchange', onBatteryChange);
         bat.addEventListener?.('chargingchange', onBatteryChange);
         sendTabletTelemetry();
-      }).catch(() => {});
+      }).catch(() => { });
     }
 
     return () => {

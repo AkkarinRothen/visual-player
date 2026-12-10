@@ -2,6 +2,18 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-10 — MAN-196: Corrección Crítica de Reconexión al Salir y Volver a Entrar (Bucle Autodestructivo en Tablet, Teardown al Salir, Timeout de Handshake 10 s y Etiqueta «Conectando…»)
+
+- **Walkthrough y entorno:** diagnóstico y corrección del escenario reportado por el usuario (iniciar sesión, salir del celular y volver a entrar a la misma sala sin reconectar, quedando atascado en *«Cambiando de red»*); ampliación de `src/services/connectionReliability.test.ts` (9/9 casos, incluyendo reingreso a la misma sala y recuperación de handshake colgado a los 10 s), ejecución de las 10 suites de conexión/protocolo/cabecera (**50/50 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`), push a GitHub y actualización del APK en Google Drive. Prueba de campo en celular y tablet físicos pendiente de confirmación del usuario tras instalar este APK en **ambos** dispositivos.
+- **Correcciones aplicadas:**
+  1. `src/components/display/PlayerDisplay.tsx` y `src/services/peerService.ts`: añadido `peerService.isDisplayReady()`. La Tablet ya **no destruye ni recrea su propio Peer** cuando el celular se desconecta (`status === 'disconnected'` con Peer sano esperando al Master), eliminando el bucle infinito de `initDisplay()` / `unavailable-id` que impedía reconectar. Además, `PlayerDisplay` llama `peerService.destroy?.()` al desmontar para liberar el PIN al instante.
+  2. `src/services/peerService.ts`: nuevo **timeout de handshake WebRTC de `10 s`** (`connectHandshakeTimeout`) en `establishConnectionToDisplay` — si `peer.connect()` se queda silenciosamente trabado sin disparar `open` ni `error`, cierra el canal colgado y reintenta limpiamente en vez de quedar atascado para siempre.
+  3. `src/App.tsx` y `src/hooks/useMasterConnection.ts`: llamada a `peerService.destroy?.()` en `handleExitToLobby` y al desmontar `useMasterConnection`, y eliminación de `roomCode` de las dependencias del `useEffect` principal para no desmontar listeners en medio del handshake.
+  4. `src/components/common/TransportStatusChip.tsx` y `src/components/master/controller/MasterHeader.tsx`: nuevo estado `'connecting'` (*«Conectando…»*) en lugar de reutilizar `'switching'` (*«Cambiando»*), reservando este último solo para cambios reales de interfaz de red.
+- **Manual:** sin cambios obligatorios de instrucciones de uso; manual revisado.
+- **Evidencia:** 50/50 tests aprobados en 10 suites, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
 ## 2026-12-10 — MAN-195: Auditoría de Conexión, Corrección de 6 Bugs/Condiciones de Carrera WebRTC y Suite de Regresión (`connectionReliability.test.ts`)
 
 - **Walkthrough y entorno:** auditoría línea por línea de `peerService.ts`, `useMasterConnection.ts`, `displayCommandExecutor.ts`, `reliableQueue.ts` y `sessionCommandBus.ts`; creación de la suite `src/services/connectionReliability.test.ts` (7 casos) y ejecución de las 9 suites de conexión y protocolo (**45/45 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`), push a GitHub y actualización del APK en Google Drive. Prueba de campo con celular y tablet físicos pendiente de confirmación del usuario tras instalar el APK actualizado.

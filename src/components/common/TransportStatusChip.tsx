@@ -16,6 +16,7 @@ import { isDataSaverEnabled } from '../../services/syncAssetDeduplicator';
 export type TransportStatusState =
   | 'local'
   | 'internet'
+  | 'connecting'
   | 'switching'
   | 'syncing'
   | 'read_only'
@@ -53,6 +54,13 @@ const STATUS_CONFIG: Record<
     color: '#3b82f6',
     bg: 'rgba(59, 130, 246, 0.12)',
     border: 'rgba(59, 130, 246, 0.3)',
+  },
+  connecting: {
+    label: 'Conectando…',
+    icon: <RefreshCw size={14} />,
+    color: '#f59e0b',
+    bg: 'rgba(245, 158, 11, 0.12)',
+    border: 'rgba(245, 158, 11, 0.3)',
   },
   switching: {
     label: 'Cambiando',
@@ -95,6 +103,7 @@ export const TransportStatusChip: React.FC<TransportStatusChipProps> = ({
 }) => {
   const config = STATUS_CONFIG[status];
   const isMaster = role === 'master';
+  const isConnecting = status === 'connecting';
   const isSwitching = status === 'switching';
   const isSyncing = status === 'syncing';
   const isReadOnly = status === 'read_only';
@@ -172,6 +181,8 @@ export const TransportStatusChip: React.FC<TransportStatusChipProps> = ({
   const isClickable = !!onOpenDiagnostic;
   const displayLabel = handoverPhase
     ? `Cambiando: ${handoverPhase}`
+    : isConnecting
+    ? config.label
     : transportLabel && transportLabel.toLowerCase() !== config.label.toLowerCase()
     ? `${config.label} (${transportLabel})`
     : config.label;
@@ -198,14 +209,14 @@ export const TransportStatusChip: React.FC<TransportStatusChipProps> = ({
           cursor: isClickable ? 'pointer' : 'default',
           transition: 'all 0.2s',
           userSelect: 'none',
-          animation: isSwitching ? 'pulse 1.5s ease-in-out infinite' : undefined,
+          animation: isSwitching || isConnecting ? 'pulse 1.5s ease-in-out infinite' : undefined,
         }}
       >
-        <span style={{ animation: isSyncing || isSwitching ? 'spin 1.2s linear infinite' : undefined }}>
+        <span style={{ animation: isSyncing || isSwitching || isConnecting ? 'spin 1.2s linear infinite' : undefined }}>
           {config.icon}
         </span>
         <span>{displayLabel}</span>
-        {latencyMs !== undefined && latencyMs > 0 && !isSwitching && (
+        {latencyMs !== undefined && latencyMs > 0 && !isSwitching && !isConnecting && (
           <span
             data-testid="transport-latency-badge"
             style={{

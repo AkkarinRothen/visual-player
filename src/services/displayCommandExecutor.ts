@@ -205,30 +205,30 @@ export class DisplayCommandExecutor {
 
         const safeCharacters = Array.isArray(hydratedPayload.characters)
           ? hydratedPayload.characters.map((ch, idx) => {
-              const rawChar = Array.isArray(rawPayload.characters) ? rawPayload.characters[idx] : undefined;
-              const wasMissingRef =
-                isAssetRef(rawChar?.avatarUrl) && (!ch.avatarUrl || isAssetRef(ch.avatarUrl));
-              if (!wasMissingRef) return ch;
-              const prev = currentState.characters?.find((c) => c.id === ch.id);
-              return {
-                ...ch,
-                avatarUrl: prev && !isAssetRef(prev.avatarUrl) ? prev.avatarUrl : '',
-              };
-            })
+            const rawChar = Array.isArray(rawPayload.characters) ? rawPayload.characters[idx] : undefined;
+            const wasMissingRef =
+              isAssetRef(rawChar?.avatarUrl) && (!ch.avatarUrl || isAssetRef(ch.avatarUrl));
+            if (!wasMissingRef) return ch;
+            const prev = currentState.characters?.find((c) => c.id === ch.id);
+            return {
+              ...ch,
+              avatarUrl: prev && !isAssetRef(prev.avatarUrl) ? prev.avatarUrl : '',
+            };
+          })
           : hydratedPayload.characters;
 
         const safeProps = Array.isArray(hydratedPayload.props)
           ? hydratedPayload.props.map((p, idx) => {
-              const rawProp = Array.isArray(rawPayload.props) ? rawPayload.props[idx] : undefined;
-              const wasMissingRef =
-                isAssetRef(rawProp?.assetUrl) && (!p.assetUrl || isAssetRef(p.assetUrl));
-              if (!wasMissingRef) return p;
-              const prev = currentState.props?.find((old) => old.id === p.id);
-              return {
-                ...p,
-                assetUrl: prev && !isAssetRef(prev.assetUrl) ? prev.assetUrl : '',
-              };
-            })
+            const rawProp = Array.isArray(rawPayload.props) ? rawPayload.props[idx] : undefined;
+            const wasMissingRef =
+              isAssetRef(rawProp?.assetUrl) && (!p.assetUrl || isAssetRef(p.assetUrl));
+            if (!wasMissingRef) return p;
+            const prev = currentState.props?.find((old) => old.id === p.id);
+            return {
+              ...p,
+              assetUrl: prev && !isAssetRef(prev.assetUrl) ? prev.assetUrl : '',
+            };
+          })
           : hydratedPayload.props;
 
         effectiveMsg = {

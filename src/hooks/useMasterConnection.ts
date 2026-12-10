@@ -151,8 +151,9 @@ export function useMasterConnection(options: UseMasterConnectionOptions = {}) {
       unsubMsg();
       unsubTelemetry();
       sessionCommandBus.cancelPendingCommands('Desconectado de la sala');
+      peerService.destroy?.();
     };
-  }, [initialRoomCode, pairingSecret, connectToRoom, roomCode]);
+  }, [initialRoomCode, pairingSecret, connectToRoom]);
 
   return {
     roomCode,

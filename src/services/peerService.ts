@@ -39,9 +39,11 @@ class PeerService {
   private lastInboundActivityAt: number = 0;
   private latencyMs: number = 0;
   private reconnectTimeout: number | null = null;
+  private connectHandshakeTimeout: number | null = null;
   private reconnectAttempts: number = 0;
   private maxReconnectAttempts: number = 10;
   private readonly heartbeatTimeoutMs: number = 16000;
+  private readonly connectHandshakeTimeoutMs: number = 10000;
 
   // Anti-Storm & Single-Flight State
   private connectionGeneration: number = 0;
@@ -126,6 +128,10 @@ class PeerService {
       clearTimeout(this.reconnectTimeout);
       this.reconnectTimeout = null;
     }
+    if (this.connectHandshakeTimeout) {
+      clearTimeout(this.connectHandshakeTimeout);
+      this.connectHandshakeTimeout = null;
+    }
     if (this.networkDebounceTimer) {
       clearTimeout(this.networkDebounceTimer);
       this.networkDebounceTimer = null;
@@ -190,6 +196,17 @@ class PeerService {
 
   public getStatus(): ConnectionStatus {
     return this.status;
+  }
+
+  /**
+   * True when Display's PeerJS signaling peer is open and ready to accept incoming Master connections.
+   */
+  public isDisplayReady(): boolean {
+    return (
+      this.isDisplayRole &&
+      !this.isIntentionalDestroy &&
+      Boolean(this.peer && !this.peer.destroyed && !this.peer.disconnected)
+    );
   }
 
   public getRoomId(): string {
@@ -495,13 +512,47 @@ class PeerService {
       this.connection = null;
     }
 
+    if (this.connectHandshakeTimeout) {
+      clearTimeout(this.connectHandshakeTimeout);
+      this.connectHandshakeTimeout = null;
+    }
+
     const conn = this.peer.connect(targetPeerId, {
       reliable: true,
     });
 
     this.connection = conn;
 
+    // Guard against silent ICE/NAT handshake stalls where neither 'open' nor 'error' ever fires
+    this.connectHandshakeTimeout = window.setTimeout(() => {
+      this.connectHandshakeTimeout = null;
+      if (generation !== this.connectionGeneration || this.isIntentionalDestroy) return;
+      if (this.connection === conn && !conn.open) {
+        console.warn(`[PeerMaster] DataConnection handshake timed out after ${this.connectHandshakeTimeoutMs}ms. Retrying...`);
+        connectionDiagnostics.logEvent('signaling', 'HANDSHAKE_TIMEOUT', {
+          targetPeerId,
+          roomId: this.currentRoomId,
+        });
+        try {
+          conn.close();
+        } catch {
+          // Ignore close error
+        }
+        this.activeConnectPromise = null;
+        this.notifyStatus('connecting');
+        if (this.currentRoomId) {
+          this.scheduleReconnect(() => {
+            void this.connectAsMaster(this.currentRoomId);
+          }, generation, 1200);
+        }
+      }
+    }, this.connectHandshakeTimeoutMs);
+
     conn.on('open', () => {
+      if (this.connectHandshakeTimeout) {
+        clearTimeout(this.connectHandshakeTimeout);
+        this.connectHandshakeTimeout = null;
+      }
       if (generation !== this.connectionGeneration || this.isIntentionalDestroy) return;
       console.log('[PeerMaster] Connected to Display successfully!');
       this.reconnectAttempts = 0;
@@ -524,6 +575,10 @@ class PeerService {
     });
 
     conn.on('close', () => {
+      if (this.connectHandshakeTimeout) {
+        clearTimeout(this.connectHandshakeTimeout);
+        this.connectHandshakeTimeout = null;
+      }
       if (generation !== this.connectionGeneration || this.isIntentionalDestroy) return;
       console.warn('[PeerMaster] Connection to Display closed');
       this.notifyStatus('disconnected');
@@ -533,8 +588,13 @@ class PeerService {
     });
 
     conn.on('error', (err) => {
+      if (this.connectHandshakeTimeout) {
+        clearTimeout(this.connectHandshakeTimeout);
+        this.connectHandshakeTimeout = null;
+      }
       if (generation !== this.connectionGeneration || this.isIntentionalDestroy) return;
       console.error('[PeerMaster] Connection error:', err);
+      this.activeConnectPromise = null;
       this.notifyStatus('error');
       if (reject) reject(err);
     });
@@ -629,6 +689,10 @@ class PeerService {
     if (this.reconnectTimeout) {
       clearTimeout(this.reconnectTimeout);
       this.reconnectTimeout = null;
+    }
+    if (this.connectHandshakeTimeout) {
+      clearTimeout(this.connectHandshakeTimeout);
+      this.connectHandshakeTimeout = null;
     }
     if (this.networkDebounceTimer) {
       clearTimeout(this.networkDebounceTimer);
@@ -819,6 +883,10 @@ class PeerService {
     if (this.reconnectTimeout) {
       clearTimeout(this.reconnectTimeout);
       this.reconnectTimeout = null;
+    }
+    if (this.connectHandshakeTimeout) {
+      clearTimeout(this.connectHandshakeTimeout);
+      this.connectHandshakeTimeout = null;
     }
     if (this.networkDebounceTimer) {
       clearTimeout(this.networkDebounceTimer);

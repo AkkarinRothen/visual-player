@@ -372,4 +372,59 @@ describe('Connection Reliability & Race Condition Regression Suite', () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(onFullStateRequested).toHaveBeenCalledTimes(1);
   });
+
+  it('8. Display stays ready (isDisplayReady=true) when Master exits so Master can re-enter the same room cleanly', async () => {
+    const { peerService } = await import('./peerService');
+
+    const initPromise = peerService.initDisplay('VP-REJOIN');
+    await vi.advanceTimersByTimeAsync(10);
+    const displayPeer = createdPeers[0];
+    displayPeer.emit('open', 'visual-player-VP-REJOIN');
+    await initPromise;
+
+    expect(peerService.isDisplayReady()).toBe(true);
+    expect(peerService.getStatus()).toBe('disconnected');
+
+    // First phone session connects
+    const firstMasterConn = new MockDataConnection('phone-session-1');
+    displayPeer.emit('connection', firstMasterConn);
+    firstMasterConn.emit('open');
+    expect(peerService.getStatus()).toBe('connected');
+
+    // Phone exits session -> Display returns to waiting ('disconnected') while Peer stays alive & ready
+    firstMasterConn.emit('close');
+    expect(peerService.getStatus()).toBe('disconnected');
+    expect(peerService.isDisplayReady()).toBe(true);
+    expect(displayPeer.destroyed).toBe(false);
+    expect(createdPeers).toHaveLength(1);
+
+    // Phone re-enters the same room with a new Peer ID -> connects immediately on first try
+    const secondMasterConn = new MockDataConnection('phone-session-2');
+    displayPeer.emit('connection', secondMasterConn);
+    secondMasterConn.emit('open');
+    expect(peerService.getStatus()).toBe('connected');
+    expect(createdPeers).toHaveLength(1);
+  });
+
+  it('9. Master recovers from a silently stalled WebRTC handshake after 10s timeout instead of staying stuck in connecting', async () => {
+    const { peerService } = await import('./peerService');
+
+    void peerService.connectAsMaster('VP-HANG');
+    await vi.advanceTimersByTimeAsync(10);
+    expect(createdPeers).toHaveLength(1);
+
+    // First Peer opens signaling and calls peer.connect(), but ICE/NAT stalls silently (never fires open or error)
+    createdPeers[0].emit('open', 'mock-master-hang-1');
+    expect(createdPeers[0].outgoingConnections).toHaveLength(1);
+    expect(peerService.getStatus()).toBe('connecting');
+
+    // After 10s handshake timeout + 1.2s retry delay, PeerService must spawn a fresh Peer and retry
+    await vi.advanceTimersByTimeAsync(11500);
+    expect(createdPeers).toHaveLength(2);
+
+    // Second attempt opens cleanly
+    createdPeers[1].emit('open', 'mock-master-hang-2');
+    createdPeers[1].outgoingConnections[0].emit('open');
+    expect(peerService.getStatus()).toBe('connected');
+  });
 });

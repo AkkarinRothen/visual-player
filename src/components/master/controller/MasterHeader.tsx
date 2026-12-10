@@ -349,7 +349,7 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
           {(() => {
             const transportStatus: TransportStatusState =
               connectionStatus === 'connected' ? 'internet'
-              : connectionStatus === 'connecting' ? 'switching'
+              : connectionStatus === 'connecting' ? 'connecting'
               : 'disconnected';
             return (
               <TransportStatusChip

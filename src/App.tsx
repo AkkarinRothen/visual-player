@@ -11,6 +11,7 @@ import { VisualProviders } from './components/ui/VisualProviders';
 import { parseAppJoinUrl } from './services/appLinkService';
 import { getLastRoomByRole, normalizeRoomCode } from './services/roomHistoryService';
 import { getPreferredDeviceRole } from './services/deviceRolePreference';
+import { peerService } from './services/peerService';
 
 const Lobby = lazy(() => import('./components/lobby/Lobby').then((module) => ({ default: module.Lobby })));
 const PlayerDisplay = lazy(() => import('./components/display/PlayerDisplay').then((module) => ({ default: module.PlayerDisplay })));
@@ -212,6 +213,7 @@ export const App: React.FC = () => {
   };
 
   const handleExitToLobby = () => {
+    peerService.destroy();
     setRole('lobby');
     if (typeof window !== 'undefined' && !Capacitor.isNativePlatform()) {
       window.history.replaceState(null, '', window.location.pathname);
