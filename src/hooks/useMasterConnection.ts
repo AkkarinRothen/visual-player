@@ -67,21 +67,39 @@ export function useMasterConnection(options: UseMasterConnectionOptions = {}) {
     }
 
     let prevStatus: ConnectionStatus = peerService.getStatus();
+    let connectSyncFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearConnectSyncFallback = () => {
+      if (connectSyncFallbackTimer !== null) {
+        clearTimeout(connectSyncFallbackTimer);
+        connectSyncFallbackTimer = null;
+      }
+    };
+
     const unsubStatus = peerService.onStatusChange((status, _, lat) => {
       setConnectionStatus(status);
       if (lat !== undefined) {
         setLatencyMs(lat);
       }
-      // Auto-sync any changes made while briefly disconnected as soon as link recovers
+      // Give the Display a brief 350ms window to send REQUEST_FULL_STATE with its cached knownAssetHashes
+      // so we avoid blasting a duplicate un-deduplicated FULL_STATE right before the handshake arrives.
       if (status === 'connected' && prevStatus !== 'connected') {
-        syncAssetDeduplicator.resetPeerKnownHashes();
-        onFullStateRequestedRef.current?.();
+        clearConnectSyncFallback();
+        connectSyncFallbackTimer = setTimeout(() => {
+          connectSyncFallbackTimer = null;
+          if (peerService.getStatus() === 'connected') {
+            syncAssetDeduplicator.resetPeerKnownHashes();
+            onFullStateRequestedRef.current?.();
+          }
+        }, 350);
+      } else if (status !== 'connected') {
+        clearConnectSyncFallback();
       }
       prevStatus = status;
     });
 
     const unsubMsg = peerService.onMessage(async (msg: any) => {
       if (msg.type === 'REQUEST_FULL_STATE') {
+        clearConnectSyncFallback();
         syncAssetDeduplicator.resetPeerKnownHashes();
         const knownHashes = msg.payload?.knownAssetHashes;
         if (Array.isArray(knownHashes) && knownHashes.length > 0 && !msg.payload?.resetAssetCache) {
@@ -126,6 +144,7 @@ export function useMasterConnection(options: UseMasterConnectionOptions = {}) {
     }, 300);
 
     return () => {
+      clearConnectSyncFallback();
       clearInterval(pendingInterval);
       stopWatcher();
       unsubStatus();

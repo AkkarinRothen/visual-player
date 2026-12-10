@@ -1,5 +1,5 @@
 import type { DisplayState } from '../types';
-import { syncAssetDeduplicator } from './syncAssetDeduplicator';
+import { isAssetRef, syncAssetDeduplicator } from './syncAssetDeduplicator';
 import type {
   CommandResultPayload,
   DisplayViewportTelemetry,
@@ -182,20 +182,69 @@ export class DisplayCommandExecutor {
     }
 
     // 3. Hydrate deduplicated asset refs (FULL_STATE) & Pure Reducer evaluation
+    const currentState = callbacks.getCurrentState();
     let effectiveMsg = msg;
     if (msg.type === 'FULL_STATE' && msg.payload && typeof msg.payload === 'object') {
+      const rawPayload = msg.payload as DisplayState;
       const { state: hydratedPayload, missingRefs } = syncAssetDeduplicator.hydrateDisplayState(
-        msg.payload as DisplayState
+        rawPayload
       );
       if (missingRefs.length > 0) {
         callbacks.transportSend({
           type: 'REQUEST_FULL_STATE',
+          payload: { resetAssetCache: true },
         } as unknown as Parameters<typeof callbacks.transportSend>[0]);
+
+        // Never flash black or commit raw __VP_ASSET_REF__: tokens on cache miss; keep previous valid URLs until resync arrives
+        const safeBackgroundUrl =
+          isAssetRef(rawPayload.backgroundUrl) && (!hydratedPayload.backgroundUrl || isAssetRef(hydratedPayload.backgroundUrl))
+            ? isAssetRef(currentState.backgroundUrl)
+              ? ''
+              : currentState.backgroundUrl
+            : hydratedPayload.backgroundUrl;
+
+        const safeCharacters = Array.isArray(hydratedPayload.characters)
+          ? hydratedPayload.characters.map((ch, idx) => {
+              const rawChar = Array.isArray(rawPayload.characters) ? rawPayload.characters[idx] : undefined;
+              const wasMissingRef =
+                isAssetRef(rawChar?.avatarUrl) && (!ch.avatarUrl || isAssetRef(ch.avatarUrl));
+              if (!wasMissingRef) return ch;
+              const prev = currentState.characters?.find((c) => c.id === ch.id);
+              return {
+                ...ch,
+                avatarUrl: prev && !isAssetRef(prev.avatarUrl) ? prev.avatarUrl : '',
+              };
+            })
+          : hydratedPayload.characters;
+
+        const safeProps = Array.isArray(hydratedPayload.props)
+          ? hydratedPayload.props.map((p, idx) => {
+              const rawProp = Array.isArray(rawPayload.props) ? rawPayload.props[idx] : undefined;
+              const wasMissingRef =
+                isAssetRef(rawProp?.assetUrl) && (!p.assetUrl || isAssetRef(p.assetUrl));
+              if (!wasMissingRef) return p;
+              const prev = currentState.props?.find((old) => old.id === p.id);
+              return {
+                ...p,
+                assetUrl: prev && !isAssetRef(prev.assetUrl) ? prev.assetUrl : '',
+              };
+            })
+          : hydratedPayload.props;
+
+        effectiveMsg = {
+          ...msg,
+          payload: {
+            ...hydratedPayload,
+            backgroundUrl: safeBackgroundUrl,
+            characters: safeCharacters,
+            props: safeProps,
+          },
+        };
+      } else {
+        effectiveMsg = { ...msg, payload: hydratedPayload };
       }
-      effectiveMsg = { ...msg, payload: hydratedPayload };
     }
 
-    const currentState = callbacks.getCurrentState();
     const reduction = reduceDisplayCommand(currentState, effectiveMsg);
 
     if (!reduction.success) {

@@ -128,6 +128,11 @@ class PeerService {
     }
     if (this.networkDebounceTimer) {
       clearTimeout(this.networkDebounceTimer);
+      this.networkDebounceTimer = null;
+    }
+    this.activeConnectPromise = null;
+    if (this.networkDebounceTimer) {
+      clearTimeout(this.networkDebounceTimer);
     }
 
     connectionDiagnostics.logEvent('signaling', 'IMMEDIATE_RECOVERY_TRIGGERED', {
@@ -173,10 +178,12 @@ class PeerService {
     }
 
     this.networkDebounceTimer = window.setTimeout(() => {
+      this.networkDebounceTimer = null;
+      if (this.isIntentionalDestroy || !this.currentRoomId) return;
       if (this.isDisplayRole) {
-        this.initDisplay(this.currentRoomId);
+        void this.initDisplay(this.currentRoomId);
       } else {
-        this.connectAsMaster(this.currentRoomId);
+        void this.connectAsMaster(this.currentRoomId);
       }
     }, 500);
   }
@@ -294,17 +301,24 @@ class PeerService {
                 this.unavailableIdRetries++;
                 const retryDelayMs = this.unavailableIdRetries <= 3 ? 1500 : this.unavailableIdRetries <= 6 ? 2500 : 3500;
                 console.log(`[PeerDisplay] Room ID busy, waiting for release (Attempt ${this.unavailableIdRetries}/${this.maxUnavailableIdRetries})...`);
+                this.activeConnectPromise = null;
                 this.notifyStatus('connecting');
-                this.scheduleReconnect(() => this.initDisplay(roomCode), currentGen, retryDelayMs);
+                this.scheduleReconnect(() => {
+                  void this.initDisplay(roomCode);
+                }, currentGen, retryDelayMs);
               } else {
                 console.warn('[PeerDisplay] Room ID persistently busy on signaling server.');
+                this.activeConnectPromise = null;
                 this.notifyStatus('error');
                 connectivityStateMachine.dispatch({ type: 'NETWORK_LOST' });
                 reject(err);
               }
             } else {
+              this.activeConnectPromise = null;
               this.notifyStatus('error');
-              this.scheduleReconnect(() => this.initDisplay(roomCode), currentGen);
+              this.scheduleReconnect(() => {
+                void this.initDisplay(roomCode);
+              }, currentGen);
             }
           });
 
@@ -362,6 +376,8 @@ class PeerService {
 
     conn.on('close', () => {
       if (generation !== this.connectionGeneration || this.isIntentionalDestroy) return;
+      // Ignore stale close events from a previous connection that was already replaced by a newer one
+      if (this.connections.get(conn.peer) !== conn) return;
       console.log('[PeerDisplay] Master connection closed:', conn.peer);
       this.connections.delete(conn.peer);
       if (this.connections.size === 0) {
@@ -425,13 +441,19 @@ class PeerService {
             connectionDiagnostics.logEvent('error', 'MASTER_PEER_ERROR', { type: err.type, message: err.message });
             if (err.type === 'peer-unavailable') {
               console.log(`[PeerMaster] Tablet room ${formattedCode} not open yet, waiting cleanly...`);
+              this.activeConnectPromise = null;
               this.notifyStatus('connecting');
-              this.scheduleReconnect(() => this.connectAsMaster(formattedCode), currentGen, 2500);
+              this.scheduleReconnect(() => {
+                void this.connectAsMaster(formattedCode);
+              }, currentGen, 2500);
               return;
             }
             console.error('[PeerMaster] Peer error:', err);
+            this.activeConnectPromise = null;
             this.notifyStatus('error');
-            this.scheduleReconnect(() => this.connectAsMaster(formattedCode), currentGen);
+            this.scheduleReconnect(() => {
+              void this.connectAsMaster(formattedCode);
+            }, currentGen);
           });
 
           this.peer.on('disconnected', () => {
@@ -460,12 +482,20 @@ class PeerService {
     resolve?: (value: boolean) => void,
     reject?: (reason?: unknown) => void
   ) {
+    if (!this.peer || this.peer.destroyed || this.peer.disconnected) {
+      this.activeConnectPromise = null;
+      if (this.currentRoomId && !this.isIntentionalDestroy) {
+        void this.connectAsMaster(this.currentRoomId);
+      }
+      return;
+    }
+
     if (this.connection) {
       this.connection.close();
       this.connection = null;
     }
 
-    const conn = this.peer!.connect(targetPeerId, {
+    const conn = this.peer.connect(targetPeerId, {
       reliable: true,
     });
 
@@ -533,7 +563,13 @@ class PeerService {
     // Heartbeat PING / PONG handling
     if (msg.type === 'PING') {
       const pongMsg = createVersionedMessage('PONG', msg.payload);
-      conn.send(pongMsg);
+      if (conn.open) {
+        try {
+          conn.send(pongMsg);
+        } catch {
+          // Ignore send failure on closing channel
+        }
+      }
       return;
     }
     if (msg.type === 'PONG') {
@@ -560,7 +596,13 @@ class PeerService {
         ackMessageId: msg.messageId,
         receivedSequence: msg.sequenceNumber,
       });
-      conn.send(ackMsg);
+      if (conn.open) {
+        try {
+          conn.send(ackMsg);
+        } catch {
+          // Ignore send failure on closing channel
+        }
+      }
     }
 
     // Tier 1: Deduplication for Critical messages
@@ -588,6 +630,11 @@ class PeerService {
       clearTimeout(this.reconnectTimeout);
       this.reconnectTimeout = null;
     }
+    if (this.networkDebounceTimer) {
+      clearTimeout(this.networkDebounceTimer);
+      this.networkDebounceTimer = null;
+    }
+    this.activeConnectPromise = null;
 
     if (this.reconnectAttempts < this.maxReconnectAttempts && !this.isIntentionalDestroy) {
       this.reconnectAttempts++;
@@ -773,6 +820,11 @@ class PeerService {
       clearTimeout(this.reconnectTimeout);
       this.reconnectTimeout = null;
     }
+    if (this.networkDebounceTimer) {
+      clearTimeout(this.networkDebounceTimer);
+      this.networkDebounceTimer = null;
+    }
+    this.activeConnectPromise = null;
     if (this.connection) {
       this.connection.close();
       this.connection = null;

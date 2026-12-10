@@ -190,8 +190,9 @@ export class SessionCommandBus {
       const confirmedSnapshot = this.stateSnapshotsByCommandId.get(result.commandId);
       this.stateSnapshotsByCommandId.delete(result.commandId);
 
-      // Update confirmed telemetry from Mesa
+      // Update confirmed telemetry from Mesa while preserving battery, scene name, and audit snapshot
       this.lastMesaTelemetry = {
+        ...(this.lastMesaTelemetry || {}),
         viewport: result.viewport || this.lastMesaTelemetry?.viewport,
         assetsStatus: result.assetsStatus || this.lastMesaTelemetry?.assetsStatus,
         audioStatus: result.audioStatus || this.lastMesaTelemetry?.audioStatus || 'unknown',
@@ -200,7 +201,7 @@ export class SessionCommandBus {
         lastConfirmedAt: result.appliedAt || Date.now(),
         lastConfirmedStateSnapshot: confirmedSnapshot || this.lastMesaTelemetry?.lastConfirmedStateSnapshot,
         sessionId: result.sessionId || this.sessionId,
-        targetDeviceId: result.targetDeviceId,
+        targetDeviceId: result.targetDeviceId || this.lastMesaTelemetry?.targetDeviceId,
         hasReceivedInitialMesaAck: true,
       };
       this.emitTelemetry();

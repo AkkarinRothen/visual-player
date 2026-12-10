@@ -2,6 +2,20 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-10 — MAN-195: Auditoría de Conexión, Corrección de 6 Bugs/Condiciones de Carrera WebRTC y Suite de Regresión (`connectionReliability.test.ts`)
+
+- **Walkthrough y entorno:** auditoría línea por línea de `peerService.ts`, `useMasterConnection.ts`, `displayCommandExecutor.ts`, `reliableQueue.ts` y `sessionCommandBus.ts`; creación de la suite `src/services/connectionReliability.test.ts` (7 casos) y ejecución de las 9 suites de conexión y protocolo (**45/45 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`), push a GitHub y actualización del APK en Google Drive. Prueba de campo con celular y tablet físicos pendiente de confirmación del usuario tras instalar el APK actualizado.
+- **Bugs y conflictos de conexión resueltos:**
+  1. `src/services/peerService.ts`: corrección de **deadlock de `activeConnectPromise`** cuando fallaba `peer-unavailable` (Master) o `unavailable-id` (Display), que dejaba la promesa colgada e impedía que `scheduleReconnect` reintentara conectar; limpieza de `activeConnectPromise` y `networkDebounceTimer` en `destroy()` más guarda `isIntentionalDestroy` en el temporizador de transición de red.
+  2. `src/services/peerService.ts`: corrección de **race condition en `handleIncomingConnection`** — el evento `close` tardío de una conexión vieja ya reemplazada del mismo celular ya no borra la conexión nueva ni cambia la Tablet a `'disconnected'`.
+  3. `src/services/peerService.ts`: protección de `establishConnectionToDisplay` cuando `this.peer` fue destruido o desconectado (escalando limpiamente a `connectAsMaster`) y guardado `conn.open` + `try/catch` en envíos de `PONG` y `ACK_MESSAGE`.
+  4. `src/hooks/useMasterConnection.ts`: ventana de gracia de `350 ms` al pasar a `'connected'` para esperar el `REQUEST_FULL_STATE` con `knownAssetHashes` de la Tablet, evitando el **doble envío de `FULL_STATE`** y aprovechando la caché deduplicada desde el primer paquete.
+  5. `src/services/displayCommandExecutor.ts`: ante *cache miss* (`missingRefs > 0`), solicita `REQUEST_FULL_STATE` con `{ resetAssetCache: true }` y preserva las URLs previas válidas en vez de renderizar pantalla negra o referencias `__VP_ASSET_REF__:` rotas mientras llega la resincronización.
+  6. `src/services/sessionCommandBus.ts`: preservación de `batteryLevel`, `batteryCharging`, `appliedSceneName` y `lastAuditReport` al recibir `COMMAND_RESULT`.
+- **Manual:** sin cambios obligatorios de instrucciones de uso; manual revisado.
+- **Evidencia:** 45/45 tests aprobados en 9 suites de conexión/protocolo, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
 ## 2026-12-09 — MAN-194: Mejoras Táctiles Fase 5 (Invocar Personajes sin Teclado Intrusivo, Pantalla Completa Adaptable, Controles de Visor Móvil y Cierres de Modales)
 
 - **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_touch_v5.md`, pruebas unitarias focalizadas (`mapsCharactersMovement.test.tsx`, `LiveModularControlPanel.test.tsx`, `mapControlsAndProps.test.tsx`, `tabletopNextWave.test.tsx`: **56/56 aprobados**, incluyendo el nuevo caso de `SummonCharacterModal`), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`) y actualización del APK en Google Drive. Prueba táctil en celular y tablet físicos pendiente de confirmación del usuario tras instalar el APK actualizado.
