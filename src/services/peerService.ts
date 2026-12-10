@@ -1,4 +1,6 @@
 import Peer, { type DataConnection } from 'peerjs';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
 import type { ConnectionStatus, SyncMessage } from '../types';
 import type {
   AckPayload,
@@ -40,6 +42,7 @@ class PeerService {
   private latencyMs: number = 0;
   private reconnectTimeout: number | null = null;
   private connectHandshakeTimeout: number | null = null;
+  private signalingVerifyTimeout: number | null = null;
   private reconnectAttempts: number = 0;
   private maxReconnectAttempts: number = 10;
   private readonly heartbeatTimeoutMs: number = 16000;
@@ -104,15 +107,38 @@ class PeerService {
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
-          if (this.status === 'connected' && !this.isDisplayRole) {
-            // Immediately probe link liveness on wake
-            this.lastPingSentAt = Date.now();
-            this.sendRaw(createVersionedMessage('PING', { timestamp: this.lastPingSentAt }));
-          } else {
-            this.triggerImmediateRecovery('visibility_resume');
-          }
+          this.handleAppForegroundResume('visibility_resume');
         }
       });
+    }
+
+    if (Capacitor.isNativePlatform()) {
+      try {
+        void CapApp.addListener('appStateChange', ({ isActive }) => {
+          if (isActive) {
+            this.handleAppForegroundResume('native_app_resume');
+          } else {
+            connectivityStateMachine.dispatch({ type: 'APP_BACKGROUND' });
+          }
+        });
+      } catch {
+        // Ignore if native App plugin is unavailable
+      }
+    }
+  }
+
+  private handleAppForegroundResume(reason: string) {
+    connectivityStateMachine.dispatch({ type: 'APP_FOREGROUND' });
+    if (!this.currentRoomId || this.isIntentionalDestroy) return;
+    if (this.status === 'connected' && !this.isDisplayRole) {
+      // Immediately probe link liveness on wake
+      this.lastPingSentAt = Date.now();
+      this.sendRaw(createVersionedMessage('PING', { timestamp: this.lastPingSentAt }));
+    } else if (this.isDisplayRole && this.isDisplayReady()) {
+      // Display peer is already open and waiting cleanly; no need to tear it down
+      return;
+    } else {
+      this.triggerImmediateRecovery(reason);
     }
   }
 
@@ -131,6 +157,10 @@ class PeerService {
     if (this.connectHandshakeTimeout) {
       clearTimeout(this.connectHandshakeTimeout);
       this.connectHandshakeTimeout = null;
+    }
+    if (this.signalingVerifyTimeout) {
+      clearTimeout(this.signalingVerifyTimeout);
+      this.signalingVerifyTimeout = null;
     }
     if (this.networkDebounceTimer) {
       clearTimeout(this.networkDebounceTimer);
@@ -343,7 +373,21 @@ class PeerService {
             if (currentGen !== this.connectionGeneration || this.isIntentionalDestroy) return;
             console.warn('[PeerDisplay] Disconnected from signaling server, reconnecting...');
             connectionDiagnostics.logEvent('signaling', 'DISCONNECTED_SIGNALING', {});
-            this.peer?.reconnect();
+            try {
+              this.peer?.reconnect();
+            } catch {
+              // Fall through to verification timer
+            }
+            if (this.signalingVerifyTimeout) clearTimeout(this.signalingVerifyTimeout);
+            this.signalingVerifyTimeout = window.setTimeout(() => {
+              this.signalingVerifyTimeout = null;
+              if (currentGen !== this.connectionGeneration || this.isIntentionalDestroy) return;
+              if (!this.peer || this.peer.destroyed || this.peer.disconnected) {
+                console.warn('[PeerDisplay] Signaling reconnect stalled after 4s; re-initializing room...');
+                this.activeConnectPromise = null;
+                void this.initDisplay(roomCode);
+              }
+            }, 4000);
           });
         } catch (err) {
           this.notifyStatus('error');
@@ -377,6 +421,25 @@ class PeerService {
       if ((conn as unknown as { peerConnection?: RTCPeerConnection }).peerConnection) {
         const pc = (conn as unknown as { peerConnection: RTCPeerConnection }).peerConnection;
         iceTelemetry.attach(pc);
+        if (typeof pc.addEventListener === 'function') {
+          pc.addEventListener('iceconnectionstatechange', () => {
+            if (generation !== this.connectionGeneration || this.isIntentionalDestroy) return;
+            if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+              if (this.connections.get(conn.peer) !== conn) return;
+              console.warn(`[PeerDisplay] ICE state "${pc.iceConnectionState}" for Master ${conn.peer}; cleaning up dead link.`);
+              this.connections.delete(conn.peer);
+              try {
+                conn.close();
+              } catch {
+                // Ignore close error
+              }
+              if (this.connections.size === 0) {
+                this.notifyStatus('disconnected');
+                connectivityStateMachine.dispatch({ type: 'DATA_CHANNEL_CLOSED' });
+              }
+            }
+          });
+        }
       }
       this.send({
         type: 'REQUEST_FULL_STATE' as SyncMessageType,
@@ -476,7 +539,21 @@ class PeerService {
           this.peer.on('disconnected', () => {
             if (currentGen !== this.connectionGeneration || this.isIntentionalDestroy) return;
             console.warn('[PeerMaster] Disconnected from signaling server, reconnecting...');
-            this.peer?.reconnect();
+            try {
+              this.peer?.reconnect();
+            } catch {
+              // Fall through to verification timer
+            }
+            if (this.signalingVerifyTimeout) clearTimeout(this.signalingVerifyTimeout);
+            this.signalingVerifyTimeout = window.setTimeout(() => {
+              this.signalingVerifyTimeout = null;
+              if (currentGen !== this.connectionGeneration || this.isIntentionalDestroy) return;
+              if (!this.peer || this.peer.destroyed || this.peer.disconnected) {
+                console.warn('[PeerMaster] Signaling reconnect stalled after 4s; re-establishing Master peer...');
+                this.activeConnectPromise = null;
+                void this.connectAsMaster(formattedCode);
+              }
+            }, 4000);
           });
         } catch (err) {
           this.notifyStatus('error');
@@ -564,6 +641,24 @@ class PeerService {
       if ((conn as unknown as { peerConnection?: RTCPeerConnection }).peerConnection) {
         const pc = (conn as unknown as { peerConnection: RTCPeerConnection }).peerConnection;
         iceTelemetry.attach(pc);
+        if (typeof pc.addEventListener === 'function') {
+          pc.addEventListener('iceconnectionstatechange', () => {
+            if (generation !== this.connectionGeneration || this.isIntentionalDestroy) return;
+            if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+              if (this.connection !== conn) return;
+              console.warn(`[PeerMaster] ICE state "${pc.iceConnectionState}"; triggering immediate recovery.`);
+              this.stopHeartbeat();
+              try {
+                conn.close();
+              } catch {
+                // Ignore close error
+              }
+              this.notifyStatus('disconnected');
+              connectivityStateMachine.dispatch({ type: 'DATA_CHANNEL_CLOSED' });
+              this.triggerImmediateRecovery(`ice_${pc.iceConnectionState}`);
+            }
+          });
+        }
       }
       this.startHeartbeat();
       if (resolve) resolve(true);
@@ -694,6 +789,10 @@ class PeerService {
       clearTimeout(this.connectHandshakeTimeout);
       this.connectHandshakeTimeout = null;
     }
+    if (this.signalingVerifyTimeout) {
+      clearTimeout(this.signalingVerifyTimeout);
+      this.signalingVerifyTimeout = null;
+    }
     if (this.networkDebounceTimer) {
       clearTimeout(this.networkDebounceTimer);
       this.networkDebounceTimer = null;
@@ -710,6 +809,11 @@ class PeerService {
           action();
         }
       }, delay);
+    } else if (!this.isIntentionalDestroy) {
+      console.warn(`[PeerService] Auto-reconnect exhausted after ${this.maxReconnectAttempts} attempts.`);
+      this.activeConnectPromise = null;
+      this.notifyStatus('disconnected');
+      connectivityStateMachine.dispatch({ type: 'RETRY_EXHAUSTED' });
     }
   }
 
@@ -887,6 +991,10 @@ class PeerService {
     if (this.connectHandshakeTimeout) {
       clearTimeout(this.connectHandshakeTimeout);
       this.connectHandshakeTimeout = null;
+    }
+    if (this.signalingVerifyTimeout) {
+      clearTimeout(this.signalingVerifyTimeout);
+      this.signalingVerifyTimeout = null;
     }
     if (this.networkDebounceTimer) {
       clearTimeout(this.networkDebounceTimer);

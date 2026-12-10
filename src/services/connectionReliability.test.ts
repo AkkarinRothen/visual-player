@@ -14,6 +14,7 @@ const { MockDataConnection, MockPeer, createdPeers } = vi.hoisted(() => {
     public peer: string;
     public open = false;
     public sent: any[] = [];
+    public peerConnection?: any;
     private listeners = new Map<string, Listener[]>();
 
     constructor(peer: string) {
@@ -426,5 +427,104 @@ describe('Connection Reliability & Race Condition Regression Suite', () => {
     createdPeers[1].emit('open', 'mock-master-hang-2');
     createdPeers[1].outgoingConnections[0].emit('open');
     expect(peerService.getStatus()).toBe('connected');
+  });
+
+  it('10. Display detects silent ICE failed immediately and stays ready for Master rejoin', async () => {
+    const { peerService } = await import('./peerService');
+
+    const initPromise = peerService.initDisplay('VP-ICE-D');
+    await vi.advanceTimersByTimeAsync(10);
+    const displayPeer = createdPeers[0];
+    displayPeer.emit('open', 'visual-player-VP-ICE-D');
+    await initPromise;
+
+    const iceListeners: Array<() => void> = [];
+    const mockPc = {
+      iceConnectionState: 'connected',
+      addEventListener: (ev: string, fn: () => void) => {
+        if (ev === 'iceconnectionstatechange') iceListeners.push(fn);
+      },
+      getStats: vi.fn().mockResolvedValue(new Map()),
+    };
+
+    const masterConn = new MockDataConnection('phone-ice-1');
+    masterConn.peerConnection = mockPc;
+    displayPeer.emit('connection', masterConn);
+    masterConn.emit('open');
+    expect(peerService.getStatus()).toBe('connected');
+
+    // Phone goes into Airplane mode: ICE transitions to 'failed' without sending close
+    mockPc.iceConnectionState = 'failed';
+    iceListeners.forEach((fn) => fn());
+
+    expect(peerService.getStatus()).toBe('disconnected');
+    expect(peerService.isDisplayReady()).toBe(true);
+    expect(displayPeer.destroyed).toBe(false);
+  });
+
+  it('11. Master triggers immediate recovery when ICE transitions to failed', async () => {
+    const { peerService } = await import('./peerService');
+
+    void peerService.connectAsMaster('VP-ICE-M');
+    await vi.advanceTimersByTimeAsync(10);
+    const peer1 = createdPeers[0];
+    peer1.emit('open', 'mock-master-ice-1');
+    const conn1 = peer1.outgoingConnections[0];
+
+    const iceListeners: Array<() => void> = [];
+    const mockPc = {
+      iceConnectionState: 'connected',
+      addEventListener: (ev: string, fn: () => void) => {
+        if (ev === 'iceconnectionstatechange') iceListeners.push(fn);
+      },
+      getStats: vi.fn().mockResolvedValue(new Map()),
+    };
+    conn1.peerConnection = mockPc;
+    conn1.emit('open');
+    expect(peerService.getStatus()).toBe('connected');
+
+    // ICE fails silently -> Master must immediately recover with a fresh Peer after 350ms debounce
+    mockPc.iceConnectionState = 'failed';
+    iceListeners.forEach((fn) => fn());
+    expect(peerService.getStatus()).toBe('disconnected');
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(createdPeers).toHaveLength(2);
+  });
+
+  it('12. Display re-initializes room if signaling peer.reconnect() remains disconnected after 4s', async () => {
+    const { peerService } = await import('./peerService');
+
+    const initPromise = peerService.initDisplay('VP-DOZE');
+    await vi.advanceTimersByTimeAsync(10);
+    const peer1 = createdPeers[0];
+    peer1.emit('open', 'visual-player-VP-DOZE');
+    await initPromise;
+
+    // Simulate PeerJS signaling disconnect where peer.reconnect() fails silently (stays disconnected=true)
+    peer1.disconnected = true;
+    peer1.reconnect = () => {
+      // Stays disconnected
+    };
+    peer1.emit('disconnected');
+
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(createdPeers).toHaveLength(2);
+  });
+
+  it('13. Master transitions cleanly to disconnected (not stuck in connecting) when max reconnect attempts exhaust', async () => {
+    const { peerService } = await import('./peerService');
+
+    void peerService.connectAsMaster('VP-DEAD');
+    await vi.advanceTimersByTimeAsync(10);
+
+    // Exhaust all 10 peer-unavailable retries
+    for (let i = 0; i < 11; i++) {
+      const latestPeer = createdPeers[createdPeers.length - 1];
+      latestPeer.emit('error', { type: 'peer-unavailable', message: 'Not open' });
+      await vi.advanceTimersByTimeAsync(2600);
+    }
+
+    expect(peerService.getStatus()).toBe('disconnected');
   });
 });

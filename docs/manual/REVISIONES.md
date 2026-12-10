@@ -2,6 +2,18 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-10 — MAN-197: Endurecimiento WebRTC y Ciclo de Vida Android (Detección ICE `failed`, Respaldo tras Suspensión/Doze, Hook Nativo `appStateChange` y Salida Limpia de Reintentos)
+
+- **Walkthrough y entorno:** segunda auditoría de conexión enfocada en cortes silenciosos y suspensión en Android; ampliación de `src/services/connectionReliability.test.ts` (13/13 casos) y ejecución de las 10 suites de conexión/protocolo/cabecera (**54/54 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`), push a GitHub y actualización del APK en Google Drive. Prueba de campo en celular y tablet físicos pendiente de confirmación del usuario tras instalar este APK en ambos dispositivos.
+- **Mejoras técnicas implementadas en `src/services/peerService.ts`:**
+  1. Monitoreo de `iceconnectionstatechange` (`failed` / `closed`) tanto en Display (Tablet) como en Master (Celular) para detectar cortes silenciosos (modo avión, cierre del proceso por Android) al instante en vez de esperar 30–60 s.
+  2. Temporizador de verificación de `4000 ms` tras `peer.reconnect()` en `peer.on('disconnected')`: si la señalización de PeerJS expiró tras suspensión/Doze y `peer.disconnected` sigue en `true`, reinicializa automáticamente la sala/conexión.
+  3. Listener nativo `CapApp.addListener('appStateChange')` en Capacitor Android para disparar verificación `PING` o recuperación inmediata al volver desde segundo plano o pantalla bloqueada (sin alterar una Tablet que ya está lista esperando al Master).
+  4. Transición limpia a `notifyStatus('disconnected')` y `RETRY_EXHAUSTED` cuando se agotan los `10` reintentos automáticos, evitando que el indicador quede girando indefinidamente en `Conectando…`.
+- **Manual:** sin cambios obligatorios de instrucciones de uso; manual revisado.
+- **Evidencia:** 54/54 tests aprobados en 10 suites, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android` y `gradlew assembleProdDebug` exitosos.
+- **Resultado:** actualizado.
+
 ## 2026-12-10 — MAN-196: Corrección Crítica de Reconexión al Salir y Volver a Entrar (Bucle Autodestructivo en Tablet, Teardown al Salir, Timeout de Handshake 10 s y Etiqueta «Conectando…»)
 
 - **Walkthrough y entorno:** diagnóstico y corrección del escenario reportado por el usuario (iniciar sesión, salir del celular y volver a entrar a la misma sala sin reconectar, quedando atascado en *«Cambiando de red»*); ampliación de `src/services/connectionReliability.test.ts` (9/9 casos, incluyendo reingreso a la misma sala y recuperación de handshake colgado a los 10 s), ejecución de las 10 suites de conexión/protocolo/cabecera (**50/50 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`), push a GitHub y actualización del APK en Google Drive. Prueba de campo en celular y tablet físicos pendiente de confirmación del usuario tras instalar este APK en **ambos** dispositivos.
