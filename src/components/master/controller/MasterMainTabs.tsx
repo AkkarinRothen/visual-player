@@ -1,3 +1,4 @@
+import { SceneThumbnail } from '../../ui/SceneThumbnail';
 import React, { useState } from 'react';
 import { confirmDialog } from '../../ui/confirmDialogStore';
 import { toast } from 'sonner';
@@ -373,8 +374,8 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
                     >
                       <div
                         className="scene-thumb"
-                        style={{ backgroundImage: `url(${sc.backgroundUrl})` }}
                       >
+                        <SceneThumbnail src={sc.backgroundUrl} className="scene-thumbnail-fill" />
                         {isSelected && (
                           <div className="active-badge">
                             {operationMode === 'live' ? 'EN PANTALLA' : 'BORRADOR'}
@@ -896,7 +897,7 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
             <div className="library-list">
               {campaign?.scenes.map((sc) => (
                 <div key={sc.id} className="library-item">
-                  <img src={sc.backgroundUrl} alt={sc.name} className="item-thumb" />
+                  <SceneThumbnail src={sc.backgroundUrl} alt={sc.name} className="item-thumb" />
                   <div className="item-info">
                     <span className="item-title">{sc.name}</span>
                     <span className="item-subtitle">{sc.subtitle || 'Sin subtítulo'}</span>

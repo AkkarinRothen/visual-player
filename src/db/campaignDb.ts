@@ -1,5 +1,6 @@
-import type { Campaign, SavedEncounter } from '../types';
+import type { Campaign, SavedEncounter, Scene } from '../types';
 import { db } from './index';
+import { getPatchId } from './rowPatches';
 
 // ─── Campaign CRUD ────────────────────────────────────────────────────────────
 
@@ -25,6 +26,23 @@ export async function createCampaign(camp: Campaign): Promise<void> {
 export async function updateCampaign(camp: Campaign): Promise<void> {
   camp.updatedAt = Date.now();
   await db.campaigns.put(camp);
+}
+
+/** Saves one scene of a campaign without rewriting the images of all the others. */
+export async function saveCampaignScene(camp: Campaign, scene: Scene): Promise<void> {
+  const updatedAt = Date.now();
+  camp.updatedAt = updatedAt;
+  await db.transaction('rw', [db.campaigns, db.rowPatches], async () => {
+    if ((await db.campaigns.where('id').equals(camp.id).count()) === 0) {
+      await db.campaigns.put(camp);
+      return;
+    }
+    await db.rowPatches.put({
+      id: getPatchId('campaigns', camp.id, `scene:${scene.id}`),
+      scene,
+      updatedAt,
+    });
+  });
 }
 
 export async function duplicateCampaign(id: string): Promise<Campaign | null> {

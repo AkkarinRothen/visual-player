@@ -2,6 +2,24 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-208: Velocidad en campañas grandes y copia junto a la original
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) con la compilación final, 40 escenas (23 MB), Mesa conectada, tamaño `411×890` y procesador cuatro veces más lento para imitar un celular. Dos corridas por versión. **No se midió en un celular físico.**
+- **Cambios de uso:**
+  1. La copia de una escena queda junto a la original, con aviso y **Deshacer**. Antes iba al final, sin aviso.
+  2. Las listas de escenas usan miniaturas livianas, que pueden tardar un momento la primera vez.
+- **Medición, antes → después:**
+  - abrir el Taller: 3,1–3,6 s → 1,1–1,2 s;
+  - cambiar de escena desde el Control: 0,8–1,1 s → 0,4–0,9 s;
+  - tiempo total con la pantalla ocupada en cinco cambios: 4,8 s → 2,0 s;
+  - duplicar (0,6 s) y abrir el selector (0,8–1,0 s): sin mejora apreciable.
+- **Detalle técnico:** al cambiar de escena se guarda solo la que cambió (`rowPatches`, versión 12 de la base) y no la campaña y la sesión enteras: 1,2 MB en lugar de 47 MB. Las lecturas, exportaciones y respaldos reciben la campaña completa. El lienzo de clima deja de redibujar cuando no hay nada que se mueva.
+- **Comprobado con pruebas automáticas:** abrir una base de la versión anterior, guardados que fallan o se cancelan, eliminar y volver a crear, y reinicio después de guardar.
+- **Compatibilidad:** al volver a una versión anterior de la app, pueden no verse los últimos cambios hechos con esta.
+- **Manual:** agregado *Duplicar una escena y trabajar con campañas grandes*.
+- **Pendiente:** medir en el celular y la tablet reales.
+- **Resultado:** actualizado.
+
 ## 2026-12-12 — MAN-207: Taller, Estudio y lienzo cómodos en el celular
 
 - **Walkthrough y entorno:** navegador (Chromium sin ventana) en `1366×768`, `411×890`, `360×740` y `914×387`. **No se probó en un celular ni en una tablet físicos.**

@@ -43,7 +43,7 @@ import {
   getCampaignCheckpoints,
   getCampaignEncounters,
   saveCheckpoint,
-  updateCampaign,
+  saveCampaignScene,
   db,
 } from '../../db';
 import { gameSessionService } from '../../services/gameSessionService';
@@ -599,7 +599,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     const updated: Campaign = { ...current, scenes: current.scenes.map((sc) => (sc.id === scene.id ? scene : sc)) };
     campaignRef.current = updated;
     setCampaign(updated);
-    await updateCampaign(updated);
+    await saveCampaignScene(updated, scene);
   }, []);
 
   /** Saves on purpose over a prepared scene, always offering the way back. */
@@ -683,7 +683,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
         const updatedCamp: Campaign = { ...campaign, scenes: updatedScenes };
         campaignRef.current = updatedCamp;
         setCampaign(updatedCamp);
-        void updateCampaign(updatedCamp).catch(() => {});
+        void saveCampaignScene(updatedCamp, snapshottedOutgoing).catch(() => {});
         resolvedTargetScene = updatedScenes.find((sc) => sc.id === scene.id) || scene;
       }
     }

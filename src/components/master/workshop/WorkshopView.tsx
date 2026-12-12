@@ -15,6 +15,7 @@ import {
   getActiveCampaignId,
   setActiveCampaignId,
   createCampaign,
+  saveCampaignScene,
   updateCampaign,
 } from '../../../db/campaignDb';
 import { SceneCanvasComposer } from '../composer/SceneCanvasComposer';
@@ -123,6 +124,32 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
     }
   };
 
+  /** Shows the campaign at once and looks for better images afterwards. */
+  const openCampaign = (campaign: Campaign) => {
+    activeCampaignRef.current = campaign;
+    setActiveCampaign(campaign);
+    const improveImages = async (shown: Campaign): Promise<void> => {
+      const resolved = await resolveCampaignSceneImages(shown);
+      const current = activeCampaignRef.current;
+      if (current !== shown) {
+        // Edited meanwhile: start again from the edited one, never put the older back
+        return current?.id === shown.id ? improveImages(current) : undefined;
+      }
+      if (resolved === shown) return;
+      activeCampaignRef.current = resolved;
+      setActiveCampaign(resolved);
+    };
+    void improveImages(campaign);
+  };
+
+  /** Saves and shows a change without reading every campaign again. */
+  const saveCampaign = async (updated: Campaign, changedScene?: Scene) => {
+    await (changedScene ? saveCampaignScene(updated, changedScene) : updateCampaign(updated));
+    activeCampaignRef.current = updated;
+    setActiveCampaign(updated);
+    setCampaigns((previous) => previous.map((item) => (item.id === updated.id ? updated : item)));
+  };
+
   const loadCampaigns = async () => {
     try {
       let all = await getAllCampaigns();
@@ -134,7 +161,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
       setCampaigns(all);
       const activeId = await getActiveCampaignId();
       const current = all.find((c) => c.id === activeId) || all[0];
-      setActiveCampaign(await resolveCampaignSceneImages(current));
+      openCampaign(current);
     } catch (err) {
       console.warn('Error cargando campañas en taller:', err);
     }
@@ -157,7 +184,8 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
       setLowResolutionImageIssues({});
     }
     setIsCheckingSceneImageQuality(true);
-    void getLowResolutionSceneImageIssues(activeCampaign)
+    // It reads the whole image library, so it waits until the edits settle
+    const timer = window.setTimeout(() => void getLowResolutionSceneImageIssues(activeCampaign)
       .then((issues) => {
         if (cancelled) return;
         setLowResolutionImageIssues(issues);
@@ -166,8 +194,11 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
       .catch((error) => {
         console.warn('No se pudo revisar la resolución de las imágenes de escena:', error);
         if (!cancelled) setIsCheckingSceneImageQuality(false);
-      });
-    return () => { cancelled = true; };
+      }), 700);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [activeCampaign]);
 
   useEffect(() => {
@@ -232,7 +263,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
   const handleSelectCampaign = async (campaignId: string) => {
     await setActiveCampaignId(campaignId);
     const target = campaigns.find((c) => c.id === campaignId);
-    if (target) setActiveCampaign(await resolveCampaignSceneImages(target));
+    if (target) openCampaign(target);
   };
 
   // Crear nueva campaña
@@ -271,9 +302,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
       updatedAt: Date.now(),
     };
 
-    await updateCampaign(updatedCampaign);
-    setActiveCampaign(updatedCampaign);
-    await loadCampaigns();
+    await saveCampaign(updatedCampaign, exists ? updatedScenes.find((s) => s.id === savedScene.id) : undefined);
   };
 
   const handleSaveSceneFromStudio = async (sceneData: Partial<Scene>) => {
@@ -292,12 +321,10 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
       ? activeCampaign.scenes.map((scene) => (scene.id === sceneId ? savedScene : scene))
       : [...activeCampaign.scenes, savedScene];
     const updatedCampaign = { ...activeCampaign, scenes: updatedScenes, updatedAt: Date.now() };
-    await updateCampaign(updatedCampaign);
-    setActiveCampaign(updatedCampaign);
+    await saveCampaign(updatedCampaign, exists ? savedScene : undefined);
     setIsPreparingScene(false);
     setSceneToEdit(null);
     setSceneToSaveAsTemplate(null);
-    await loadCampaigns();
   };
 
   const handlePreviewScene = async (scene: Scene) => {
@@ -310,20 +337,22 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
   };
 
   const handleDuplicateScene = async (scene: Scene) => {
-    if (!activeCampaign) return;
     const duplicate: Scene = {
       ...structuredClone(scene),
       id: `scene-${Date.now()}`,
       name: `${scene.name} (Copia)`,
     };
-    const updatedCampaign = {
-      ...activeCampaign,
-      scenes: [...activeCampaign.scenes, duplicate],
-      updatedAt: Date.now(),
-    };
-    await updateCampaign(updatedCampaign);
-    setActiveCampaign(updatedCampaign);
-    await loadCampaigns();
+    const saved = await updateScenes((scenes) => {
+      const originalIndex = scenes.findIndex((item) => item.id === scene.id);
+      return reinsertScene(scenes, duplicate, originalIndex < 0 ? scenes.length : originalIndex + 1);
+    });
+    if (!saved) return;
+    toast.success(`"${duplicate.name}" quedó junto a la original`, {
+      action: {
+        label: 'Deshacer',
+        onClick: () => void updateScenes((scenes) => scenes.filter((item) => item.id !== duplicate.id)),
+      },
+    });
   };
 
   // Guardar personaje
@@ -353,11 +382,9 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
       updatedAt: Date.now(),
     };
 
-    await updateCampaign(updatedCamp);
-    setActiveCampaign(updatedCamp);
+    await saveCampaign(updatedCamp);
     setShowCharModal(false);
     setCharToEdit(null);
-    await loadCampaigns();
   };
 
   // Eliminar escena
@@ -378,9 +405,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
       const deletedScene = activeCampaign.scenes[deletedIndex];
       const updatedScenes = activeCampaign.scenes.filter((s) => s.id !== sceneId);
       const updatedCamp = { ...activeCampaign, scenes: updatedScenes, updatedAt: Date.now() };
-      await updateCampaign(updatedCamp);
-      setActiveCampaign(updatedCamp);
-      await loadCampaigns();
+      await saveCampaign(updatedCamp);
       toast(`Escena "${sceneName}" eliminada`, {
         action: {
           label: 'Deshacer',
@@ -447,9 +472,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
     ) {
       const updatedChars = activeCampaign.characters.filter((c) => c.id !== charId);
       const updatedCamp = { ...activeCampaign, characters: updatedChars, updatedAt: Date.now() };
-      await updateCampaign(updatedCamp);
-      setActiveCampaign(updatedCamp);
-      await loadCampaigns();
+      await saveCampaign(updatedCamp);
     }
   };
 

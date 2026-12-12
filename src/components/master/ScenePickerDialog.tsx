@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FilePenLine, Plus, Search, Settings2, Star, X } from 'lucide-react';
 import type { Character, PropAsset, Scene } from '../../types';
 import { matchesSceneSearch } from '../../domain/display/sceneSearch';
 import { usePinnedScenes } from '../../hooks/usePinnedScenes';
 import { backButtonStack } from '../../services/backButtonStack';
 import { triggerHaptic } from '../../utils/haptics';
+import { SceneThumbnail } from '../ui/SceneThumbnail';
 import { VisualDialog } from '../ui/VisualDialog';
 
 export interface ScenePickerDialogProps {
@@ -23,6 +24,8 @@ export interface ScenePickerDialogProps {
   onManageScenes?: () => void;
 }
 
+const FIRST_SCREEN = 12;
+
 const describeScene = (scene: Scene): string => {
   const characterCount = scene.activeCharacters?.length ?? scene.suggestedNpcIds?.length ?? 0;
   const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -34,7 +37,11 @@ const describeScene = (scene: Scene): string => {
 };
 
 /** Searchable list of every scene in the campaign, to send one to the Mesa. */
-export const ScenePickerDialog: React.FC<ScenePickerDialogProps> = ({
+export const ScenePickerDialog: React.FC<ScenePickerDialogProps> = (props) =>
+  // While closed it must cost nothing: the control panel renders all the time
+  props.open ? <OpenScenePicker {...props} /> : null;
+
+const OpenScenePicker: React.FC<ScenePickerDialogProps> = ({
   open,
   onOpenChange,
   scenes,
@@ -52,9 +59,6 @@ export const ScenePickerDialog: React.FC<ScenePickerDialogProps> = ({
   const { pinnedSceneIds, togglePinScene } = usePinnedScenes();
 
   useEffect(() => {
-    if (!open) return;
-    setQuery('');
-    setOnlyPinned(false);
     return backButtonStack.register({
       id: 'scene-picker',
       priority: 'modal',
@@ -64,7 +68,7 @@ export const ScenePickerDialog: React.FC<ScenePickerDialogProps> = ({
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, []);
 
   const pinnedCount = scenes.filter((scene) => pinnedSceneIds.includes(scene.id)).length;
   const visibleScenes = useMemo(() => {
@@ -74,6 +78,9 @@ export const ScenePickerDialog: React.FC<ScenePickerDialogProps> = ({
     const isPinned = (scene: Scene) => Number(pinnedSceneIds.includes(scene.id));
     return matching.sort((a, b) => isPinned(b) - isPinned(a));
   }, [scenes, query, onlyPinned, pinnedSceneIds, campaignCharacters, campaignPropAssets]);
+
+  // Opens at once with the first screen of scenes; the rest follows
+  const shownScenes = useDeferredValue(visibleScenes, visibleScenes.slice(0, FIRST_SCREEN));
 
   const launchLabel = isStaging ? 'Al borrador' : 'Lanzar';
   const choose = (action: (scene: Scene) => void, scene: Scene) => {
@@ -119,14 +126,14 @@ export const ScenePickerDialog: React.FC<ScenePickerDialogProps> = ({
         <p className="scene-picker-empty">No hay escenas que coincidan. Probá con otra palabra.</p>
       ) : (
         <ul className="scene-picker-grid">
-          {visibleScenes.map((scene) => {
+          {shownScenes.map((scene) => {
             const isActive = scene.id === activeSceneId;
             const isPinned = pinnedSceneIds.includes(scene.id);
             const details = describeScene(scene);
             return (
               <li key={scene.id} className={`scene-picker-item ${isActive ? 'is-active' : ''}`}>
                 <div className="scene-picker-thumb">
-                  <img src={scene.backgroundUrl} alt="" loading="lazy" decoding="async" />
+                  <SceneThumbnail src={scene.backgroundUrl} />
                   {isActive && <span className="scene-picker-badge">{isStaging ? 'EN BORRADOR' : 'EN MESA'}</span>}
                 </div>
                 <div className="scene-picker-info">

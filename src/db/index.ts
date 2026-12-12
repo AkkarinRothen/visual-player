@@ -12,6 +12,7 @@ import type {
 } from '../types';
 import type { FullRecoverySnapshot } from '../services/sessionRecovery';
 import type { StoredAsset } from './assetDb';
+import { rowPatchesMiddleware, type RowPatch } from './rowPatches';
 
 export type { StoredAsset } from './assetDb';
 
@@ -42,6 +43,7 @@ export class VisualPlayerDB extends Dexie {
   scenePresets!: Table<SceneCompositionPreset, string>;
   resourcePacks!: Table<InstalledResourcePack, string>;
   sceneEditorDrafts!: Table<SceneEditorDraft, string>;
+  rowPatches!: Table<RowPatch, string>;
 
   constructor() {
     super('VisualPlayerDB');
@@ -130,6 +132,11 @@ export class VisualPlayerDB extends Dexie {
     this.version(11).stores({
       sceneEditorDrafts: 'id, campaignId, sceneId, updatedAt',
     });
+    // v12 — cambios sueltos de campañas y sesiones, para no reescribir todas sus imágenes
+    this.version(12).stores({
+      rowPatches: 'id',
+    });
+    this.use(rowPatchesMiddleware);
   }
 }
 

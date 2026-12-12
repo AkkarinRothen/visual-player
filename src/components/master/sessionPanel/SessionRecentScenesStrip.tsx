@@ -1,3 +1,4 @@
+import { SceneThumbnail } from '../../ui/SceneThumbnail';
 import React from 'react';
 import type { Scene } from '../../../types';
 
@@ -40,7 +41,7 @@ export const SessionRecentScenesStrip: React.FC<SessionRecentScenesStripProps> =
             onClick={() => onSelectScene(scene)}
             title={`Cambiar a ${scene.name}`}
           >
-            <img src={scene.backgroundUrl} alt="" aria-hidden="true" />
+            <SceneThumbnail src={scene.backgroundUrl} aria-hidden="true" />
             <span>{scene.name}</span>
           </button>
         ))}

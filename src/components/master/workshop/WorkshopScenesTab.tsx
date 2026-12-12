@@ -1,3 +1,4 @@
+import { SceneThumbnail } from '../../ui/SceneThumbnail';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus,
@@ -286,7 +287,7 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
         }}
         aria-label={`Preparar escena ${scene.name}`}
       >
-        <img src={scene.backgroundUrl} alt={scene.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px 11px 0 0' }} />
+        <SceneThumbnail src={scene.backgroundUrl} alt={scene.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px 11px 0 0' }} />
         <div className="workshop-scene-overlay" style={{ position: 'absolute', top: '8px', left: '8px', background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', borderRadius: '6px', padding: '3px 8px', fontSize: '0.75rem', color: '#fbbf24', fontWeight: 700 }}>
           {scene.locationBanner || scene.name}
         </div>

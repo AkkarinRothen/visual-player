@@ -305,6 +305,13 @@ En una pantalla chica, el Taller se acomoda para usarlo con el pulgar:
 
 En una computadora, el botón de guardar del Estudio y **Ocultar panel** funcionan igual.
 
+### Duplicar una escena y trabajar con campañas grandes
+
+- **Duplicar escena:** tocá **⋯** (*Más acciones*) y **Duplicar escena**. La copia aparece al lado de la original, con *(Copia)* en el nombre, y un aviso con **Deshacer** la quita. La copia conserva el cartel de lugar: si no cambiás el **Banner Principal**, en la Mesa se lee el nombre de la original.
+- **Miniaturas:** las listas usan versiones livianas de tus fondos. La primera vez que ves una escena, su miniatura puede tardar un momento en aparecer; después queda guardada en el dispositivo. En la Mesa siempre se usa la imagen completa.
+
+*Ejemplo:* para la versión nocturna de un puerto, duplicá *Puerto*, tocá **Preparar** en la copia, cambiá el nombre, el banner y la iluminación, y guardá.
+
 ## Crear una campaña, escenas y personajes
 
 ### Crear o cambiar de campaña

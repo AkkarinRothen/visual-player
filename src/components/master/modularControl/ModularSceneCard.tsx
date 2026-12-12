@@ -1,3 +1,4 @@
+import { SceneThumbnail } from '../../ui/SceneThumbnail';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Image as ImageIcon,
@@ -238,15 +239,11 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
 
       {/* Active scene summary */}
       <div className="modular-scene-row">
-        <img
-          src={backgroundUrl || FALLBACK_THUMB}
+        <SceneThumbnail
+          src={backgroundUrl}
+          fallbackSrc={FALLBACK_THUMB}
           alt={sceneName || 'Escena'}
           className="modular-scene-thumb"
-          onError={(e) => {
-            if (e.currentTarget.src !== FALLBACK_THUMB) {
-              e.currentTarget.src = FALLBACK_THUMB;
-            }
-          }}
         />
         <div className="modular-scene-details">
           <span className="modular-scene-name" title={sceneName || 'Sin escena'}>
@@ -718,14 +715,10 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
                     }}
                   >
                     <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', borderRadius: '6px', overflow: 'hidden', background: '#0f172a' }}>
-                      <img
-                        src={sc.backgroundUrl || FALLBACK_THUMB}
+                      <SceneThumbnail
+                        src={sc.backgroundUrl}
+                        fallbackSrc={FALLBACK_THUMB}
                         alt={sc.name}
-                        onError={(e) => {
-                          if (e.currentTarget.src !== FALLBACK_THUMB) {
-                            e.currentTarget.src = FALLBACK_THUMB;
-                          }
-                        }}
                         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                       />
                       {isActive && (

@@ -1,3 +1,4 @@
+import { SceneThumbnail } from '../../../ui/SceneThumbnail';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   X,
@@ -306,13 +307,9 @@ export const MobileResourcesEdgeDrawer: React.FC<MobileResourcesEdgeDrawerProps>
                     >
                       <div
                         className="mobile-scene-thumb"
-                        style={{
-                          backgroundImage: scene.backgroundUrl
-                            ? `url(${scene.backgroundUrl})`
-                            : undefined,
-                        }}
                       >
-                        {isActive && <Check size={14} className="active-check" />}
+                        <SceneThumbnail src={scene.backgroundUrl} className="scene-thumbnail-fill" />
+                        {isActive && <Check size={14} className="active-check" style={{ position: 'relative' }} />}
                       </div>
                       <div className="mobile-scene-info">
                         <span className="mobile-scene-name">{scene.name}</span>

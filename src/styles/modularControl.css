@@ -1910,6 +1910,7 @@ button.confirm-tap-btn.confirm-tap-btn {
 }
 
 .mobile-scene-thumb {
+  position: relative;
   width: 44px;
   height: 26px;
   border-radius: 4px;

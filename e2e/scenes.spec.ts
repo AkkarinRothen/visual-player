@@ -169,4 +169,23 @@ test.describe('Escenas preparadas', () => {
       await expect(page.getByRole('button', { name: 'Capas', exact: true })).toBeVisible();
     });
   }
+
+  test('la copia queda junto a la original y un cambio suelto sobrevive al reinicio', async ({ browser }) => {
+    const page = await openPage(browser);
+    await openWorkshop(page);
+    await sceneAction(page, 'Bosque de los Susurros', 'Duplicar escena');
+    await expect(page.getByText(/quedó junto a la original/)).toBeVisible();
+    const names = page.locator('.workshop-scene-info strong');
+    await expect(names.nth(2)).toHaveText('Bosque de los Susurros (Copia)');
+
+    await page.getByRole('button', { name: 'Preparar Ruinas de la Torre Quebrada' }).click();
+    await page.locator('.scene-studio form input[required]').fill('Ruinas cambiadas');
+    await page.getByRole('button', { name: 'Guardar Cambios' }).click();
+    await expect(names.nth(3)).toHaveText('Ruinas cambiadas');
+
+    await openWorkshop(page);
+    await expect(names).toHaveText([
+      'Taberna del Dragón Durmiente', 'Bosque de los Susurros', 'Bosque de los Susurros (Copia)', 'Ruinas cambiadas', /Guarida/,
+    ]);
+  });
 });
