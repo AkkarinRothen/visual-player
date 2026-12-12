@@ -2,6 +2,20 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — Prueba en Celular Real del Área de Control y Corrección de Fallas
+
+- **Walkthrough y entorno:** prueba táctil en un Motorola One Fusion (Android 11, pantalla de `411×890` en vertical y `914×387` en horizontal) con la variante `staging`, conectada a una Mesa abierta en un navegador de escritorio. **No se probó con una tablet física.** Suite completa **722/722 pruebas aprobadas**, `tsc -b` código 0 y `oxlint --quiet` 0 errores; después de esa ejecución solo se cambió una regla CSS (alto del visor en horizontal), comprobada en el celular.
+- **Comprobado en el celular:** scroll único, barra rápida deslizable, **Plegar** / **Mostrar visor**, **Cartel**, cambio de mapa con reflejo en la Mesa, aviso de desconexión con **Copiar PIN** y **Reconectar**, y reconexión automática al recargar la Mesa.
+- **Fallas encontradas y corregidas:**
+  1. El panel **Efectos** quedaba detrás de la barra de emergencia y no se llegaba a **Relámpago**, **Sacudir** ni **Guardar en mapa**. Ahora ocupa el lugar de las tarjetas y se desliza hasta el final.
+  2. En horizontal, la cabecera quedaba en parte debajo de la barra de estado de Android.
+  3. En **Modo Completo**, las pestañas **FX** y **Mesa** tapaban tarjetas y, con el teclado abierto, parte de la barra rápida. En vertical pasaron a la fila de la barra de emergencia y se ocultan al escribir. En esa fila, el estado de la Mesa se muestra solo como ícono.
+  4. En horizontal, el contenido usaba 640 px de ancho; ahora usa el ancho disponible y el mapa entra completo en altura.
+  5. Los mapas de la campaña de demostración se veían como un color liso en el visor y en la Mesa (`StageViewport.tsx`, dirección de imagen sin comillas).
+- **Pendiente:** prueba con una tablet física como Mesa. En horizontal, la barra de emergencia sigue flotando sobre la esquina inferior de las tarjetas.
+- **Manual:** actualizado `docs/manual/README.md` (punto *Adaptación a celulares y tablets*).
+- **Resultado:** actualizado.
+
 ## 2026-12-12 — Área de Control en Celular: Visor Siempre Visible, Un Solo Scroll, Barra Rápida en 2 Filas y Modo Horizontal
 
 - **Walkthrough y entorno:** comprobación visual en navegador (Chromium) con vista de celular `360×740`, `360×640`, `412×915` y horizontal `800×360`, en Modo Simple y Completo, sin mesa conectada. Comparación de capturas en tablet `768×1024` y escritorio `1280×800`: sin cambios de distribución. Suite completa **720/720 pruebas aprobadas**, `tsc -b` código 0 y `oxlint --quiet` 0 errores. Prueba táctil en celular físico y con mesa conectada pendiente de confirmación del usuario.

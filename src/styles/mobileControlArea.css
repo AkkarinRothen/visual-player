@@ -235,7 +235,8 @@
    -------------------------------------------------------------------------- */
 @media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
   .master-header {
-    padding-top: 2px !important;
+    /* keep the header below the status bar on edge-to-edge Android */
+    padding-top: calc(2px + env(safe-area-inset-top, 0px)) !important;
     padding-bottom: 2px !important;
   }
 
@@ -253,7 +254,9 @@
     grid-template-rows: minmax(0, 1fr);
     gap: 8px;
     height: auto !important;
-    padding: 0 4px;
+    max-width: none;
+    /* left gutter for "Modo mesa", so it never sits on the quick bar */
+    padding: 0 4px 0 calc(48px + env(safe-area-inset-left, 0px));
   }
 
   .master-content.is-modular-split .modular-stage-column {
@@ -269,7 +272,7 @@
   }
 
   .master-content.is-modular-split .modular-stage-wrapper {
-    max-height: none;
+    max-height: 100%; /* the whole map stays visible */
     flex-shrink: 0;
   }
 
@@ -416,10 +419,23 @@
 }
 
 @media (max-width: 767px) {
-  /* FX / Recursos side tabs: keep them off the quick bar buttons */
+  /* FX / Recursos side tabs: they share the emergency dock row, so they never
+     cover the cards or the quick bar */
   .master-content.is-modular-split .mobile-edge-pull-tab {
     top: auto;
-    bottom: calc(var(--vp-bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + var(--vp-emergency-dock-height, 58px) + 4px);
+    bottom: calc(var(--vp-bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + 8px);
+    height: 46px;
+    transform: none;
+  }
+
+  /* Make room in that row: "Modo mesa" next to the right tab, and the Mesa
+     status as a colored icon only */
+  .master-controller-root:has(.mobile-edge-pull-tab) .party-mode-control {
+    right: calc(42px + env(safe-area-inset-right, 0px));
+  }
+
+  .master-controller-root:has(.mobile-edge-pull-tab) .emergency-net-chip .net-text {
+    display: none;
   }
 
   .master-content.is-modular-split .session-identity-header .session-view-tabs-root,
@@ -433,5 +449,47 @@
   .stage-active-effects-strip > .stage-active-effects-label {
     min-height: 0;
     align-self: center;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Effects panel open: the quick bar takes the space of the card list and is the
+   only thing that scrolls, so the last effects are never behind the dock
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .modular-control-container:has([data-testid='stage-quick-fx-panel']) .modular-stage-column {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .modular-control-container:has([data-testid='stage-quick-fx-panel']) .stage-quick-controls-bar {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .modular-control-container:has([data-testid='stage-quick-fx-panel']) .modular-control-scroll-area {
+    display: none;
+  }
+}
+
+@media (max-width: 767px), (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .master-content.is-modular-split [data-testid='stage-quick-fx-panel'] {
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+
+  /* While typing, the floating buttons would land on top of the title field */
+  .visual-keyboard-open .mobile-edge-pull-tab,
+  .visual-keyboard-open .party-mode-control {
+    display: none;
+  }
+}
+
+@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  /* Right gutter for the Mesa side tab; FX uses the left one, above "Modo mesa" */
+  .master-content.is-modular-split .modular-control-container:has(.mobile-edge-pull-tab) {
+    padding-right: calc(42px + env(safe-area-inset-right, 0px));
   }
 }
