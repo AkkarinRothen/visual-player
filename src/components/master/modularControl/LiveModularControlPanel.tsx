@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type {
   Campaign,
   Character,
@@ -457,17 +457,8 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
           onOpenCommandPalette={() => {
             window.dispatchEvent(new CustomEvent('vp:open-command-palette'));
           }}
+          onCollapseStage={() => setIsMobileStageCollapsed(true)}
         />
-            <button
-              type="button"
-              className="modular-mobile-collapse-stage-pill"
-              data-testid="mobile-stage-collapse-btn"
-              onClick={() => setIsMobileStageCollapsed(true)}
-              title="Plegar visor para ver más espacio en la lista"
-            >
-              <ChevronUp size={13} />
-              <span>Plegar visor</span>
-            </button>
           </>
         )}
       </div>
