@@ -32,6 +32,7 @@ import { SessionIdentityHeader } from './sessionPanel/SessionIdentityHeader';
 import { SessionClassicConsoleView } from './sessionPanel/SessionClassicConsoleView';
 import { OverwriteStagingModal } from './sessionPanel/OverwriteStagingModal';
 import { calculateRemainingTimerSeconds } from '../../domain/combat/combatTimerCoordinator';
+import { ScenePickerDialog } from './ScenePickerDialog';
 import { LiveModularControlPanel } from './modularControl/LiveModularControlPanel';
 import { ComposerDialogueQuickModal } from './composer/ComposerDialogueQuickModal';
 import { LiveQuickSessionView } from './LiveQuickSessionView';
@@ -439,6 +440,7 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
     if (initialViewMode) return initialViewMode;
     return 'modular';
   });
+  const [showScenePicker, setShowScenePicker] = useState(false);
   const [quickDialogueChar, setQuickDialogueChar] = useState<CharacterOnScreen | null>(null);
 
   useEffect(() => {
@@ -577,7 +579,7 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
             lastSceneRevealLabel={lastSceneRevealLabel}
             presentationStep={presentationStep}
             onResetSceneVisibility={onResetSceneVisibility}
-            onOpenScenePicker={() => onSwitchToTab('library')}
+            onOpenScenePicker={() => setShowScenePicker(true)}
             onCreateNewScene={onCreateNewScene}
             onEditScene={onEditScene}
             onSavePropsToScene={onSavePropsToScene}
@@ -716,6 +718,20 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
           onOpenManageFavorites={onOpenManageFavorites}
         />
       )}
+
+      <ScenePickerDialog
+        open={showScenePicker}
+        onOpenChange={setShowScenePicker}
+        scenes={allScenes}
+        campaignCharacters={campaign?.characters}
+        campaignPropAssets={campaign?.propAssets}
+        activeSceneId={(operationMode === 'staging' ? stagedState : liveState).currentSceneId}
+        isStaging={operationMode === 'staging'}
+        onLaunchScene={onSelectScene}
+        onPrepareScene={handlePrepareNext}
+        onCreateScene={onCreateNewScene}
+        onManageScenes={() => onSwitchToTab('library')}
+      />
 
       {/* Confirmation Dialog: Overwrite Staging */}
       <OverwriteStagingModal

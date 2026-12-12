@@ -316,6 +316,7 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
         ) : (
           <>
             <LiveStageSection
+          onOpenScenePicker={onOpenScenePicker}
           liveState={liveState}
           isConnected={isConnected}
           isSimpleMode={isSimpleMode}

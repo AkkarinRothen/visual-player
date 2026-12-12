@@ -25,6 +25,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { Scene, SceneProp, SceneVariant } from '../../../types';
+import { usePinnedScenes } from '../../../hooks/usePinnedScenes';
 import { triggerHaptic } from '../../../utils/haptics';
 import { ConfirmTapButton } from '../../common/ConfirmTapButton';
 
@@ -108,30 +109,9 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
   onChangeTransitionStyle,
 }) => {
   const [mapQuery, setMapQuery] = useState('');
-  const [pinnedSceneIds, setPinnedSceneIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem('vp_pinned_scene_ids');
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  const { pinnedSceneIds, togglePinScene } = usePinnedScenes();
   const quickGalleryInputRef = useRef<HTMLInputElement>(null);
   const activeMapBtnRef = useRef<HTMLButtonElement | null>(null);
-
-  const togglePinScene = (sceneId: string) => {
-    triggerHaptic('light');
-    setPinnedSceneIds((prev) => {
-      const next = prev.includes(sceneId) ? prev.filter((id) => id !== sceneId) : [sceneId, ...prev];
-      try {
-        localStorage.setItem('vp_pinned_scene_ids', JSON.stringify(next));
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
-  };
 
   useEffect(() => {
     const el = activeMapBtnRef.current;
@@ -236,8 +216,8 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
               type="button"
               className="modular-card-arrow"
               onClick={onOpenScenePicker}
-              aria-label="Abrir biblioteca de escenas"
-              title="Ver catálogo completo de escenas"
+              aria-label="Elegir escena"
+              title="Ver todas las escenas, con buscador"
             >
               <ChevronRight size={18} />
             </button>
@@ -420,7 +400,7 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
           type="button"
           className="modular-btn-action"
           onClick={onOpenScenePicker}
-          title="Cambiar la escena en vivo"
+          title="Buscar una escena y lanzarla"
         >
           <Shuffle size={14} />
           <span>Escenas</span>
@@ -811,6 +791,7 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
                     title={isPinned ? 'Quitar de favoritos' : 'Fijar al principio'}
                     onClick={(e) => {
                       e.stopPropagation();
+                      triggerHaptic('light');
                       togglePinScene(sc.id);
                     }}
                     style={{

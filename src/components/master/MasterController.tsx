@@ -1109,6 +1109,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       (prev) => applySceneConditionsToDisplay(prev, scene, campaign?.characters || []),
       `Preparada en Borrador: "${scene.name}"`
     );
+    toast.success(`"${scene.name}" quedó en el borrador`, { description: 'La Mesa no cambia hasta que publiques.' });
   };
 
   const handleSetCameraTransform = async (camera: any, durationMs: number = 800) => {

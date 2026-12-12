@@ -22,6 +22,7 @@ import { useSortable } from '@dnd-kit/react/sortable';
 import { move } from '@dnd-kit/helpers';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import type { Character, PropAsset, Scene } from '../../../types';
+import { matchesSceneSearch } from '../../../domain/display/sceneSearch';
 import { getSceneCharacterIds } from './sceneCharacterUsage';
 
 type SceneFilter = 'all' | 'variants' | 'images' | 'characters' | 'reveals' | 'needs_review' | 'low_resolution';
@@ -96,45 +97,6 @@ const getSceneImageCount = (scene: Scene) => (scene.props?.length || 0)
   + (scene.variants || []).reduce((total, variant) => total + (variant.props?.length || 0), 0);
 
 const getSceneCharacterCount = (scene: Scene) => getSceneCharacterIds(scene).size;
-
-const matchesSceneSearch = (
-  scene: Scene,
-  searchQuery: string,
-  campaignCharacters: Character[],
-  campaignPropAssets: PropAsset[]
-) => {
-  const query = searchQuery.trim().toLocaleLowerCase();
-  if (!query) return true;
-  const suggestedNames = (scene.activeCharacters === undefined ? scene.suggestedNpcIds || [] : [])
-    .map((id) => campaignCharacters.find((character) => character.id === id)?.name || '')
-    .filter(Boolean);
-  const getCharacterTerms = (character: NonNullable<Scene['activeCharacters']>[number]) => {
-    const source = character.characterId
-      ? campaignCharacters.find((candidate) => candidate.id === character.characterId)
-      : undefined;
-    const visualStateName = source?.visualStates?.find((state) => state.id === character.visualStateId)?.name;
-    return [character.name, character.activeExpression, visualStateName];
-  };
-  const getPropTerms = (prop: NonNullable<Scene['props']>[number]) => {
-    const source = campaignPropAssets.find((candidate) => candidate.id === prop.assetId);
-    const visualStateName = source?.visualStates?.find((state) => state.id === prop.visualStateId)?.name;
-    return [prop.name, source?.name, visualStateName];
-  };
-  const searchableText = [
-    scene.name,
-    scene.subtitle,
-    scene.locationBanner,
-    ...(scene.variants || []).map((variant) => variant.name),
-    ...(scene.props || []).flatMap(getPropTerms),
-    ...(scene.activeCharacters || []).flatMap(getCharacterTerms),
-    ...(scene.variants || []).flatMap((variant) => [
-      ...(variant.props || []).flatMap(getPropTerms),
-      ...(variant.activeCharacters || []).flatMap(getCharacterTerms),
-    ]),
-    ...suggestedNames,
-  ].join(' ').toLocaleLowerCase();
-  return searchableText.includes(query);
-};
 
 const getSceneHiddenElementCount = (scene: Scene) => {
   let hiddenElementCount = 0;
@@ -744,136 +706,6 @@ export const WorkshopScenesTab: React.FC<WorkshopScenesTabProps> = ({
             />
           ))}
           </DragDropProvider>
-          {/*
-              Miniatura 16:9
-              <div
-                style={{
-                  position: 'relative',
-                  aspectRatio: '16/9',
-                  width: '100%',
-                  background: '#020408',
-                  overflow: 'hidden',
-                  cursor: 'pointer',
-                }}
-                onClick={() => onComposeScene(sc)}
-              >
-                <img
-                  src={sc.backgroundUrl}
-                  alt={sc.name}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '8px',
-                    left: '8px',
-                    background: 'rgba(0,0,0,0.7)',
-                    backdropFilter: 'blur(6px)',
-                    borderRadius: '6px',
-                    padding: '3px 8px',
-                    fontSize: '0.75rem',
-                    color: '#fbbf24',
-                    fontWeight: 700,
-                  }}
-                >
-                  {sc.locationBanner || sc.name}
-                </div>
-
-                {sc.activeCharacters && sc.activeCharacters.length > 0 && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: '8px',
-                      right: '8px',
-                      background: 'rgba(0,0,0,0.75)',
-                      borderRadius: '6px',
-                      padding: '3px 8px',
-                      fontSize: '0.72rem',
-                      color: '#fff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                    }}
-                  >
-                    <Users size={12} />
-                    <span>{sc.activeCharacters.length} en escena</span>
-                  </div>
-                )}
-              </div>
-
-              Metadata y Acciones
-              <div style={{ padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div>
-                  <strong style={{ fontSize: '0.95rem', color: '#fff', display: 'block' }}>
-                    {sc.name}
-                  </strong>
-                  <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
-                    {sc.subtitle || 'Sin subtítulo'}
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <button
-                    type="button"
-                    onClick={() => onComposeScene(sc)}
-                    style={{
-                      background: 'rgba(245, 158, 11, 0.15)',
-                      border: '1px solid rgba(245, 158, 11, 0.3)',
-                      borderRadius: '6px',
-                      color: '#fbbf24',
-                      padding: '8px 12px',
-                      fontSize: '0.82rem',
-                      fontWeight: 600,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Edit size={14} />
-                    <span>Componer</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onTransferScene(sc)}
-                    style={{
-                      background: 'rgba(59, 130, 246, 0.15)',
-                      border: '1px solid rgba(59, 130, 246, 0.3)',
-                      borderRadius: '6px',
-                      color: '#60a5fa',
-                      padding: '8px 10px',
-                      fontSize: '0.82rem',
-                      fontWeight: 600,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      cursor: 'pointer',
-                    }}
-                    title="Llevar a sesión preparada"
-                  >
-                    <Send size={14} />
-                    <span>Llevar</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onDeleteScene(sc.id, sc.name)}
-                    style={{
-                      background: 'rgba(239, 68, 68, 0.1)',
-                      border: '1px solid rgba(239, 68, 68, 0.2)',
-                      borderRadius: '6px',
-                      color: '#f87171',
-                      padding: '8px',
-                      cursor: 'pointer',
-                    }}
-                    title="Eliminar escena"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
-            </div> */}
         </div>
       )}
     </div>

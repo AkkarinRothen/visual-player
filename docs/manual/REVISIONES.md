@@ -2,6 +2,20 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-206: Selector de escenas con buscador
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) en `1366×768`, `411×890`, `360×740` y `914×387`, con 40 escenas de prueba y una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos.**
+- **Cambios de uso:**
+  1. **Escenas**, la flecha de **Mapa y escena** y el nombre del mapa sobre el visor abren **Elegir escena**. Antes llevaban a la lista de **Campañas**, que solo permitía editar o eliminar.
+  2. Buscador por escena, personaje, imagen o variante, sin distinguir acentos; favoritas compartidas con el carrusel; **Lanzar** o dejar en el borrador.
+  3. La búsqueda del Taller tampoco distingue acentos y acepta varias palabras en cualquier orden.
+  4. Preparar una escena en el borrador muestra un aviso.
+- **Comprobado con Mesa:** buscar entre 40 escenas y lanzar una en los cuatro tamaños; dejar otra en el borrador sin que la Mesa cambie. Los botones del selector miden al menos 42 px de alto.
+- **Solo con pruebas automáticas:** favoritas, texto en **Preparación** y botón **Atrás** de Android.
+- **Manual:** agregado *Elegir escena con el buscador*.
+- **Pendiente:** celular y tablet físicos, con el teclado real abierto.
+- **Resultado:** actualizado.
+
 ## 2026-12-12 — MAN-205: Escenas: volver a lo preparado y deshacer
 
 - **Walkthrough y entorno:** navegador (Chromium sin ventana) en `1366×768`, `411×890` y `914×387`, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos.**

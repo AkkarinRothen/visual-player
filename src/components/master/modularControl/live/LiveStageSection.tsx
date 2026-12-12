@@ -58,6 +58,7 @@ interface LiveStageSectionProps {
   onDropImageFile?: (file: File, normalizedX: number, normalizedY: number) => void;
   scenes?: Scene[];
   onSelectScene?: (scene: Scene) => void;
+  onOpenScenePicker?: () => void;
   onMoveCharacter: (id: string, normalizedX: number, normalizedY: number) => void;
   onStreamMoveCharacter?: (id: string, normalizedX: number, normalizedY: number) => void;
   onScaleCharacter?: (id: string, scale: number) => void;
@@ -98,6 +99,7 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
   onDropImageFile,
   scenes = [],
   onSelectScene,
+  onOpenScenePicker,
   onMoveCharacter,
   onStreamMoveCharacter,
   onScaleCharacter,
@@ -591,8 +593,19 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
             >
               <ChevronLeft size={16} />
             </button>
-            <span
+            <button
+              type="button"
+              className="stage-fx-pill"
+              onClick={onOpenScenePicker}
+              disabled={!onOpenScenePicker}
+              aria-label={`Elegir escena. Ahora: ${liveState.sceneName || 'sin escena'}`}
               style={{
+                display: 'block',
+                border: 0,
+                background: 'transparent',
+                color: 'inherit',
+                font: 'inherit',
+                cursor: onOpenScenePicker ? 'pointer' : 'default',
                 maxWidth: '125px',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
@@ -603,7 +616,7 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
             >
               {liveState.sceneName || 'Mapa'}
               {activeSceneIndex >= 0 ? ` (${activeSceneIndex + 1}/${scenes.length})` : ''}
-            </span>
+            </button>
             <button
               type="button"
               className="stage-hud-btn"

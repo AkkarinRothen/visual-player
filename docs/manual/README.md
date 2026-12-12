@@ -790,6 +790,20 @@ Para no depender de cables, computadoras ni comandos de terminal, Visual Player 
 
 En **Campañas → Exportar** podés descargar una campaña puntual en formato `.json`. Guardala con un nombre y fecha reconocibles. **Importar** permite cargarla individualmente. Recordá que los archivos `.json` individuales no siempre incluyen los archivos pesados de imágenes locales, mientras que el paquete `.vpbackup` empaqueta la biblioteca multimedia completa.
 
+### Elegir escena con el buscador
+
+Con muchas escenas, es más rápido buscar que deslizar el carrusel:
+
+1. En la tarjeta **Mapa y escena** tocá **Escenas** o la flecha **›**. También podés tocar el nombre del mapa, arriba del visor.
+2. Se abre **Elegir escena**, con la miniatura de cada una. Escribí parte del nombre, o el de un personaje, una imagen o una variante. No hace falta poner acentos, y podés combinar palabras: *«bosque cofre»*.
+3. Tocá **Lanzar**. La escena aparece en la Mesa y el selector se cierra.
+
+- **Favoritas:** tocá la estrella para que esa escena aparezca primero. Es la misma estrella del carrusel. **Favoritas** muestra solo esas.
+- **Sin cambiar la Mesa:** en una pantalla ancha, el botón con hoja y lápiz, al lado de **Lanzar**, la deja en el borrador. En el celular, pasá primero a **Preparación**: el botón cambia a **Al borrador**.
+- **Nueva escena** y **Editar o eliminar** están abajo. Con el celular en horizontal no se muestran, para dejar lugar a la lista.
+
+*Ejemplo:* los jugadores vuelven a una cripta de hace tres sesiones. Tocá el nombre del mapa, escribí *«cripta»* y tocá **Lanzar**.
+
 ### Volver a lo preparado
 
 Si durante la partida cambiás el clima, la luz, el encuadre, las figuras o las imágenes de una escena, la app la recuerda **como la jugaste**: al volver, la encontrás igual que la dejaste. Lo que habías preparado antes no se pierde.

@@ -131,4 +131,19 @@ test.describe('Escenas preparadas', () => {
     await page.getByRole('button', { name: /Abrir Taller/ }).click();
     await expect(page.getByRole('button', { name: /^Preparar escena/ }).nth(1)).toHaveAccessibleName(/Bosque/);
   });
+
+  test('el selector encuentra una escena sin acentos y la lanza a la Mesa', async ({ browser }) => {
+    const master = await openPage(browser);
+    const mesa = await connect(browser, master);
+    await master.getByRole('button', { name: 'Escenas', exact: true }).click();
+    await master.getByLabel('Buscar escena').fill('torre quebrada');
+    await master.getByRole('button', { name: /^Lanzar: Ruinas/ }).click();
+    await expect(mesa.getByText(/Ruinas de la Torre/i).first()).toBeVisible();
+
+    await master.getByRole('button', { name: /^Elegir escena\. Ahora/ }).click();
+    await master.getByLabel('Buscar escena').fill('dragon');
+    await master.getByRole('button', { name: /^Preparar en borrador: Taberna/ }).click();
+    await expect(master.getByText(/quedó en el borrador/)).toBeVisible();
+    await expect(mesa.getByText(/Ruinas de la Torre/i).first()).toBeVisible();
+  });
 });
