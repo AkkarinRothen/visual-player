@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "preview": "vite preview",
     "android:build": "npm run build && npx cap sync android && node scripts/normalize-android-gradle.mjs && node scripts/verify-capacitor-sync.mjs",
     "android:verify": "node scripts/verify-capacitor-sync.mjs",
@@ -73,6 +74,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.1",
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/react": "^16.3.3",
     "@types/howler": "^2.2.13",
@@ -83,6 +85,7 @@
     "fake-indexeddb": "^6.2.5",
     "jsdom": "^29.1.1",
     "oxlint": "^1.79.0",
+    "peer": "^1.0.2",
     "sharp": "^0.35.4",
     "typescript": "~6.0.2",
     "vite": "^8.2.2",
