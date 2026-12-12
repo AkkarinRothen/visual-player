@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Activity,
+  ChevronUp,
   FolderHeart,
   MonitorPlay,
   Save,
@@ -76,6 +77,8 @@ export interface StageQuickControlsBarProps {
   onToggleResourcesDrawer?: () => void;
   isResourcesDrawerOpen?: boolean;
   onOpenCommandPalette?: () => void;
+  /** Phones only: folds the live stage to free vertical space for the cards. */
+  onCollapseStage?: () => void;
 }
 
 export const StageQuickControlsBar: React.FC<StageQuickControlsBarProps> = ({
@@ -107,6 +110,7 @@ export const StageQuickControlsBar: React.FC<StageQuickControlsBarProps> = ({
   onToggleResourcesDrawer,
   isResourcesDrawerOpen = false,
   onOpenCommandPalette,
+  onCollapseStage,
 }) => {
   const [draftBanner, setDraftBanner] = useState(bannerText);
   const [isQuickFxOpen, setIsQuickFxOpen] = useState(false);
@@ -225,177 +229,186 @@ export const StageQuickControlsBar: React.FC<StageQuickControlsBarProps> = ({
         </div>
       </div>
 
-      {/* Instant FX, Audio & Command Palette */}
-      <div className="stage-quick-actions-group">
-        {hasQuickEffectsSupport && (
-          <button
-            type="button"
-            data-testid="stage-quick-fx-toggle"
-            className={`stage-quick-chip ${isQuickFxOpen || activeEffectChips.length > 0 ? 'is-active' : ''}`}
-            onClick={() => {
-              triggerHaptic('light');
-              setIsQuickFxOpen((v) => !v);
-            }}
-            aria-expanded={isQuickFxOpen}
-            title="Cambiar o quitar efectos (clima, luz, relámpago) en este mapa"
-          >
-            <Sparkles size={14} className="text-amber-300" />
-            <span>
-              Efectos{activeEffectChips.length > 0 ? ` (${activeEffectChips.length})` : ''}
-            </span>
-          </button>
-        )}
-
-        {!isSimpleMode && (
-          <>
+      {/* On phones this wrapper becomes one swipeable row; elsewhere it is layout-neutral */}
+      <div className="stage-quick-secondary-row">
+        {/* Instant FX, Audio & Command Palette */}
+        <div className="stage-quick-actions-group">
+          {hasQuickEffectsSupport && (
             <button
               type="button"
-              className="stage-quick-chip"
-              onClick={onTriggerLightning}
-              title="Disparar relámpago en vivo"
-              aria-label="Relámpago rápido"
-            >
-              <Zap size={14} className="text-amber-400" />
-              <span>Relámpago</span>
-            </button>
-
-            <button
-              type="button"
-              className="stage-quick-chip"
-              onClick={onTriggerShake}
-              title="Sacudir pantalla en vivo"
-              aria-label="Sacudir pantalla rápido"
-            >
-              <Activity size={14} className="text-rose-400" />
-              <span>Sacudir</span>
-            </button>
-
-            {onToggleAmbientAudio && (
-              <button
-                type="button"
-                className={`stage-quick-chip ${ambientPlaying ? 'is-active-audio' : ''}`}
-                onClick={onToggleAmbientAudio}
-                disabled={!hasAmbientAudio && !ambientPlaying}
-                title={ambientPlaying ? 'Pausar música ambiental' : 'Reproducir música ambiental'}
-                aria-label={ambientPlaying ? 'Pausar música ambiental' : 'Reproducir música ambiental'}
-              >
-                {ambientPlaying ? <Volume2 size={14} /> : <VolumeX size={14} />}
-                <span>{ambientPlaying ? 'Música' : 'Pausa'}</span>
-              </button>
-            )}
-
-            {onToggleFxDrawer && (
-              <button
-                type="button"
-                className={`stage-quick-chip stage-quick-desktop-only ${isFxDrawerOpen ? 'is-active' : ''}`}
-                onClick={onToggleFxDrawer}
-                title="Abrir cajón de FX, SFX y Dados"
-                aria-label="Abrir cajón de FX y Dados"
-                aria-pressed={isFxDrawerOpen}
-              >
-                <Sparkles size={14} className="text-amber-300" />
-                <span>FX / Dados</span>
-              </button>
-            )}
-
-            {onToggleResourcesDrawer && (
-              <button
-                type="button"
-                className={`stage-quick-chip stage-quick-desktop-only ${isResourcesDrawerOpen ? 'is-active' : ''}`}
-                onClick={onToggleResourcesDrawer}
-                title="Abrir cajón de Recursos, Favoritos y Packs"
-                aria-label="Abrir cajón de Recursos"
-                aria-pressed={isResourcesDrawerOpen}
-              >
-                <FolderHeart size={14} className="text-sky-300" />
-                <span>Recursos</span>
-              </button>
-            )}
-          </>
-        )}
-
-        {onOpenCommandPalette && (
-          <button
-            type="button"
-            className="stage-quick-chip is-palette"
-            onClick={onOpenCommandPalette}
-            title="Buscar mapa o herramienta (Ctrl+K)"
-            aria-label="Abrir paleta rápida de mapas y herramientas"
-          >
-            <Search size={14} />
-            <kbd className="stage-quick-kbd-label">Ctrl+K</kbd>
-          </button>
-        )}
-      </div>
-
-      {/* Active Map Effects Removable Chips (1-tap remove individual or all) */}
-      {activeEffectChips.length > 0 && (
-        <div
-          data-testid="stage-active-effects-strip"
-          style={{
-            flexBasis: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px',
-            flexWrap: 'wrap',
-            paddingTop: '4px',
-            borderTop: '1px solid rgba(148, 163, 184, 0.14)',
-          }}
-        >
-          <span style={{ fontSize: '0.66rem', color: '#94a3b8', fontWeight: 700 }}>Activos:</span>
-          {activeEffectChips.map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              className="stage-fx-pill"
-              data-testid={`stage-clear-effect-${chip.id}`}
+              data-testid="stage-quick-fx-toggle"
+              className={`stage-quick-chip ${isQuickFxOpen || activeEffectChips.length > 0 ? 'is-active' : ''}`}
               onClick={() => {
                 triggerHaptic('light');
-                chip.onClear();
+                setIsQuickFxOpen((v) => !v);
               }}
-              title={`Quitar ${chip.label} del mapa`}
-              style={{
-                gap: '4px',
-                borderRadius: '999px',
-                border: '1px solid rgba(251, 191, 36, 0.45)',
-                background: 'rgba(245, 158, 11, 0.14)',
-                color: '#fde68a',
-                fontSize: '0.7rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
+              aria-expanded={isQuickFxOpen}
+              title="Cambiar o quitar efectos (clima, luz, relámpago) en este mapa"
             >
-              <span>{chip.label}</span>
-              <X size={12} />
+              <Sparkles size={14} className="text-amber-300" />
+              <span>
+                Efectos{activeEffectChips.length > 0 ? ` (${activeEffectChips.length})` : ''}
+              </span>
             </button>
-          ))}
-          {onClearAllMapEffects && (
+          )}
+
+          {!isSimpleMode && (
+            <>
+              <button
+                type="button"
+                className="stage-quick-chip"
+                onClick={onTriggerLightning}
+                title="Disparar relámpago en vivo"
+                aria-label="Relámpago rápido"
+              >
+                <Zap size={14} className="text-amber-400" />
+                <span>Relámpago</span>
+              </button>
+
+              <button
+                type="button"
+                className="stage-quick-chip"
+                onClick={onTriggerShake}
+                title="Sacudir pantalla en vivo"
+                aria-label="Sacudir pantalla rápido"
+              >
+                <Activity size={14} className="text-rose-400" />
+                <span>Sacudir</span>
+              </button>
+
+              {onToggleAmbientAudio && (
+                <button
+                  type="button"
+                  className={`stage-quick-chip ${ambientPlaying ? 'is-active-audio' : ''}`}
+                  onClick={onToggleAmbientAudio}
+                  disabled={!hasAmbientAudio && !ambientPlaying}
+                  title={ambientPlaying ? 'Pausar música ambiental' : 'Reproducir música ambiental'}
+                  aria-label={ambientPlaying ? 'Pausar música ambiental' : 'Reproducir música ambiental'}
+                >
+                  {ambientPlaying ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                  <span>{ambientPlaying ? 'Música' : 'Pausa'}</span>
+                </button>
+              )}
+
+              {onToggleFxDrawer && (
+                <button
+                  type="button"
+                  className={`stage-quick-chip stage-quick-desktop-only ${isFxDrawerOpen ? 'is-active' : ''}`}
+                  onClick={onToggleFxDrawer}
+                  title="Abrir cajón de FX, SFX y Dados"
+                  aria-label="Abrir cajón de FX y Dados"
+                  aria-pressed={isFxDrawerOpen}
+                >
+                  <Sparkles size={14} className="text-amber-300" />
+                  <span>FX / Dados</span>
+                </button>
+              )}
+
+              {onToggleResourcesDrawer && (
+                <button
+                  type="button"
+                  className={`stage-quick-chip stage-quick-desktop-only ${isResourcesDrawerOpen ? 'is-active' : ''}`}
+                  onClick={onToggleResourcesDrawer}
+                  title="Abrir cajón de Recursos, Favoritos y Packs"
+                  aria-label="Abrir cajón de Recursos"
+                  aria-pressed={isResourcesDrawerOpen}
+                >
+                  <FolderHeart size={14} className="text-sky-300" />
+                  <span>Recursos</span>
+                </button>
+              )}
+            </>
+          )}
+
+          {onOpenCommandPalette && (
             <button
               type="button"
-              className="stage-fx-pill"
-              data-testid="stage-clear-all-effects-btn"
-              onClick={() => {
-                triggerHaptic('medium');
-                onClearAllMapEffects();
-              }}
-              title="Quitar todos los efectos visuales de este mapa en 1 toque"
-              style={{
-                gap: '3px',
-                borderRadius: '999px',
-                border: '1px solid rgba(248, 113, 113, 0.45)',
-                background: 'rgba(239, 68, 68, 0.16)',
-                color: '#fecaca',
-                fontSize: '0.7rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                marginLeft: 'auto',
-              }}
+              className="stage-quick-chip is-palette"
+              onClick={onOpenCommandPalette}
+              title="Buscar mapa o herramienta (Ctrl+K)"
+              aria-label="Abrir paleta rápida de mapas y herramientas"
             >
-              <span>Sin efectos</span>
+              <Search size={14} />
+              <kbd className="stage-quick-kbd-label">Ctrl+K</kbd>
+            </button>
+          )}
+
+          {onCollapseStage && (
+            <button
+              type="button"
+              className="stage-quick-chip modular-mobile-collapse-stage-pill"
+              data-testid="mobile-stage-collapse-btn"
+              onClick={() => {
+                triggerHaptic('light');
+                onCollapseStage();
+              }}
+              title="Plegar visor para ver más espacio en la lista"
+              aria-label="Plegar visor"
+            >
+              <ChevronUp size={14} />
+              <span className="stage-quick-collapse-label">Plegar</span>
             </button>
           )}
         </div>
-      )}
+
+        {/* Active Map Effects Removable Chips (1-tap remove individual or all) */}
+        {activeEffectChips.length > 0 && (
+          <div data-testid="stage-active-effects-strip" className="stage-active-effects-strip">
+            <span className="stage-active-effects-label">Activos:</span>
+            {activeEffectChips.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                className="stage-fx-pill"
+                data-testid={`stage-clear-effect-${chip.id}`}
+                onClick={() => {
+                  triggerHaptic('light');
+                  chip.onClear();
+                }}
+                title={`Quitar ${chip.label} del mapa`}
+                style={{
+                  gap: '4px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(251, 191, 36, 0.45)',
+                  background: 'rgba(245, 158, 11, 0.14)',
+                  color: '#fde68a',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>{chip.label}</span>
+                <X size={12} />
+              </button>
+            ))}
+            {onClearAllMapEffects && (
+              <button
+                type="button"
+                className="stage-fx-pill"
+                data-testid="stage-clear-all-effects-btn"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  onClearAllMapEffects();
+                }}
+                title="Quitar todos los efectos visuales de este mapa en 1 toque"
+                style={{
+                  gap: '3px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(248, 113, 113, 0.45)',
+                  background: 'rgba(239, 68, 68, 0.16)',
+                  color: '#fecaca',
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  marginLeft: 'auto',
+                }}
+              >
+                <span>Sin efectos</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Collapsible 1-Tap Quick Effects Panel (works in both Simple & Full Mode) */}
       {isQuickFxOpen && hasQuickEffectsSupport && (

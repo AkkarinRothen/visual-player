@@ -2,6 +2,19 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — Área de Control en Celular: Visor Siempre Visible, Un Solo Scroll, Barra Rápida en 2 Filas y Modo Horizontal
+
+- **Walkthrough y entorno:** comprobación visual en navegador (Chromium) con vista de celular `360×740`, `360×640`, `412×915` y horizontal `800×360`, en Modo Simple y Completo, sin mesa conectada. Comparación de capturas en tablet `768×1024` y escritorio `1280×800`: sin cambios de distribución. Suite completa **720/720 pruebas aprobadas**, `tsc -b` código 0 y `oxlint --quiet` 0 errores. Prueba táctil en celular físico y con mesa conectada pendiente de confirmación del usuario.
+- **Cambios en el área de control (solo celulares, nuevo `src/styles/mobileControlArea.css`):**
+  1. Un solo scroll: cabecera, visor y barra rápida quedan fijos y solo se desplaza la lista de tarjetas (antes había dos zonas con scroll anidadas y el visor quedaba cortado arriba).
+  2. Barra rápida en 2 filas: **Cartel** + título arriba; abajo una tira deslizable con **Efectos**, herramientas extra de Modo Completo, búsqueda, **Plegar** y las píldoras de efectos activos. El botón **Plegar visor** pasó a esta tira como **Plegar**.
+  3. Cabecera más baja: título en una línea, aviso de conexión resumido (**Sin Mesa** / **Reconectando…** con **Copiar PIN** y **Reconectar**) y fila de botones deslizable para que ninguno quede fuera de pantalla. En pantallas de hasta 420 px el indicador de conexión muestra solo el ícono.
+  4. Botones del visor en 2 columnas cuando el visor es bajo, para que no queden ocultos debajo del mapa.
+  5. Modo horizontal: visor a la izquierda y tarjetas a la derecha con toda la altura; barra de emergencia y **Modo mesa** compactos en las esquinas.
+  6. **Modo mesa** se ubica en la fila de la barra de emergencia y las pestañas laterales **FX / Mesa** bajan para no tapar la barra rápida.
+- **Manual:** actualizado `docs/manual/README.md` (punto *Adaptación a celulares y tablets*).
+- **Resultado:** actualizado.
+
 ## 2026-12-10 — MAN-197: Endurecimiento WebRTC y Ciclo de Vida Android (Detección ICE `failed`, Respaldo tras Suspensión/Doze, Hook Nativo `appStateChange` y Salida Limpia de Reintentos)
 
 - **Walkthrough y entorno:** segunda auditoría de conexión enfocada en cortes silenciosos y suspensión en Android; ampliación de `src/services/connectionReliability.test.ts` (13/13 casos) y ejecución de las 10 suites de conexión/protocolo/cabecera (**54/54 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`), push a GitHub y actualización del APK en Google Drive. Prueba de campo en celular y tablet físicos pendiente de confirmación del usuario tras instalar este APK en ambos dispositivos.

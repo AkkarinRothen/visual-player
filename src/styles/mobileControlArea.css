@@ -1,0 +1,437 @@
+/* ==========================================================================
+   PHONE CONTROL AREA LAYOUT (loaded last on purpose)
+   One fixed stack on phones: header → live stage → quick bar → card list.
+   Only the card list scrolls, so the stage never gets clipped or scrolled
+   out of view, and nested scroll containers don't fight each other.
+   ========================================================================== */
+
+.stage-active-effects-strip {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.stage-active-effects-label {
+  font-size: 0.66rem;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.master-reconnect-toast-short {
+  display: none;
+}
+
+/* Layout-neutral wrapper outside phones */
+.stage-quick-secondary-row {
+  display: contents;
+}
+
+/* The collapse chip lives in the quick bar but is only useful on phones */
+.stage-quick-chip.modular-mobile-collapse-stage-pill {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Shared shell for portrait phones and rotated phones
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px), (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .master-content.is-modular-split {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    padding: 4px 6px 0;
+    gap: 0;
+  }
+
+  .master-content.is-modular-split .session-panel-root:has(.modular-control-container) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+    gap: 6px;
+  }
+
+  .master-content.is-modular-split .session-panel-root:has(.modular-control-container) > :not(.modular-control-container) {
+    flex: 0 0 auto;
+  }
+
+  .master-content.is-modular-split .modular-control-container {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .master-content.is-modular-split .modular-control-scroll-area {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Single-line header title */
+  .master-header .app-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+
+  /* Reconnect toast: one short line + its two buttons */
+  .master-reconnect-toast {
+    gap: 8px;
+    padding: 4px 10px !important;
+  }
+
+  .master-reconnect-toast-message {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .master-reconnect-toast-long {
+    display: none;
+  }
+
+  .master-reconnect-toast-short {
+    display: inline;
+    font-weight: 700;
+  }
+
+  .master-reconnect-toast button {
+    min-height: 32px;
+  }
+
+  /* Quick bar on phones: row 1 = Cartel + title; row 2 = one swipeable strip
+     with Efectos, the extra tools, search, fold and the active effect chips */
+  .stage-quick-controls-bar {
+    gap: 6px;
+    padding: 6px 8px;
+    margin: 0;
+  }
+
+  .stage-quick-banner-group {
+    flex: 1 1 100%;
+  }
+
+  .stage-quick-secondary-row {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .stage-quick-secondary-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stage-quick-actions-group {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  .stage-quick-chip,
+  .stage-quick-banner-input {
+    height: 40px;
+    flex-shrink: 0;
+  }
+
+  .stage-quick-banner-input {
+    font-size: 16px; /* avoids the auto-zoom on focus in mobile browsers */
+  }
+
+  .stage-quick-chip.is-palette .stage-quick-kbd-label {
+    display: none;
+  }
+
+  .stage-quick-chip.is-palette {
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  /* Active effects continue the same row, separated by a thin divider */
+  .stage-active-effects-strip {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    padding: 0 0 0 8px;
+    border-top: none;
+    border-left: 1px solid rgba(148, 163, 184, 0.2);
+  }
+
+  .stage-active-effects-strip > * {
+    flex-shrink: 0;
+    min-height: 40px;
+  }
+
+  .stage-active-effects-strip [data-testid='stage-clear-all-effects-btn'] {
+    margin-left: 0 !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Portrait phones
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .master-header .app-title {
+    font-size: 1rem;
+  }
+
+  .master-content.is-modular-split .modular-stage-column {
+    position: relative;
+    flex: 0 0 auto;
+    gap: 6px;
+    padding-bottom: 0;
+    box-shadow: none;
+  }
+
+  /* Keep the map readable but leave room for at least one row of cards */
+  .master-content.is-modular-split .modular-stage-wrapper {
+    max-height: 34dvh;
+  }
+
+  .master-content.is-modular-split .modular-control-scroll-area {
+    flex: 1 1 0;
+    height: auto;
+    max-height: none;
+    padding: 6px 2px 16px;
+  }
+
+  .stage-quick-chip.modular-mobile-collapse-stage-pill {
+    display: inline-flex;
+    margin: 0;
+    width: auto;
+    padding: 0 10px;
+    border-radius: 8px;
+  }
+
+  .modular-mobile-collapsed-stage-bar {
+    min-height: 48px;
+  }
+
+  .modular-collapsed-stage-btn {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 760px) {
+  .master-content.is-modular-split .modular-stage-wrapper {
+    max-height: 26dvh;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Rotated phones: map on the left at full height, cards on the right
+   -------------------------------------------------------------------------- */
+@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .master-header {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .master-header .header-top {
+    margin-bottom: 0 !important;
+  }
+
+  .master-header .tab-navigation {
+    display: none !important;
+  }
+
+  .master-content.is-modular-split .modular-control-container {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.35fr) minmax(250px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
+    height: auto !important;
+    padding: 0 4px;
+  }
+
+  .master-content.is-modular-split .modular-stage-column {
+    position: static;
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    justify-content: flex-start;
+    gap: 6px;
+    padding-bottom: 8px;
+    box-shadow: none;
+    scrollbar-width: none;
+  }
+
+  .master-content.is-modular-split .modular-stage-wrapper {
+    max-height: none;
+    flex-shrink: 0;
+  }
+
+  .master-content.is-modular-split .modular-control-scroll-area {
+    height: 100%;
+    padding: 0 2px calc(var(--vp-emergency-dock-height, 58px) + 16px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Header controls row, floating dock & "Modo mesa" on phones
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px), (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  /* Never cut a header button off-screen: let the row slide sideways */
+  .master-header .connection-group {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .master-header .connection-group::-webkit-scrollbar {
+    display: none;
+  }
+
+  .master-header .connection-group > * {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .master-header .transport-status-label {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Sit "Modo mesa" on the emergency dock row instead of over the map cards */
+  .party-mode-control {
+    bottom: calc(var(--vp-bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + 13px);
+  }
+}
+
+@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .master-reconnect-toast button {
+    min-height: 28px;
+  }
+
+  .emergency-dock-container {
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+  }
+
+  .emergency-dock-inner {
+    padding: 3px 6px;
+    gap: 5px;
+  }
+
+  .emergency-btn {
+    min-height: 40px;
+    min-width: 40px;
+    padding: 6px 9px;
+  }
+
+  .emergency-label,
+  .emergency-net-chip {
+    display: none;
+  }
+
+  .party-mode-control {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    right: auto;
+    left: calc(8px + env(safe-area-inset-left, 0px));
+  }
+
+  .party-mode-trigger span {
+    display: none;
+  }
+
+  .party-mode-trigger {
+    width: 40px;
+    height: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Stage tool buttons: wrap into two columns on short phone stages so the
+   last buttons are not hidden below the map
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px), (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .master-content.is-modular-split .modular-stage-floating-actions {
+    display: grid;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    gap: 5px;
+    direction: rtl;
+    max-height: calc(100% - 12px);
+  }
+
+  .master-content.is-modular-split .modular-stage-floating-actions > * {
+    direction: ltr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   "Completo" on phones: session name, view tabs and session buttons share one
+   swipeable row so the map list keeps its space
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .master-content.is-modular-split .session-identity-header {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .master-content.is-modular-split .session-identity-header::-webkit-scrollbar {
+    display: none;
+  }
+
+  .master-content.is-modular-split .session-identity-left,
+  .master-content.is-modular-split .session-identity-right {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    width: auto;
+    overflow: visible;
+  }
+
+  .master-content.is-modular-split .session-identity-view-switcher {
+    width: auto;
+    overflow: visible;
+  }
+
+  .master-content.is-modular-split .session-identity-header .session-view-tab,
+  .master-content.is-modular-split .session-identity-header .btn-session-library {
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* FX / Recursos side tabs: keep them off the quick bar buttons */
+  .master-content.is-modular-split .mobile-edge-pull-tab {
+    top: auto;
+    bottom: calc(var(--vp-bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + var(--vp-emergency-dock-height, 58px) + 4px);
+  }
+
+  .master-content.is-modular-split .session-identity-header .session-view-tabs-root,
+  .master-content.is-modular-split .session-identity-header .session-view-mode-selector {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+@media (max-width: 767px), (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .stage-active-effects-strip > .stage-active-effects-label {
+    min-height: 0;
+    align-self: center;
+  }
+}
