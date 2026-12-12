@@ -274,6 +274,7 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
                   triggerHaptic('confirm');
                   onSaveFullSceneState();
                 }}
+                className="modular-scene-inline-btn"
                 data-testid="modular-save-full-scene-btn"
                 title={`Guardar fondo, imágenes, personajes, clima y luz dentro de "${currentScene.name}"`}
                 style={{
@@ -301,6 +302,7 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
                   triggerHaptic('light');
                   onEditScene(currentScene);
                 }}
+                className="modular-scene-inline-btn"
                 data-testid="modular-edit-scene-btn"
                 title={`Editar condiciones, imágenes y variantes de "${currentScene.name}"`}
                 style={{

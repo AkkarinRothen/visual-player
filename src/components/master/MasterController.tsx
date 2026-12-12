@@ -438,7 +438,16 @@ export const MasterController: React.FC<MasterControllerProps> = ({
           ? current.map((item) => item.id === camp.id ? camp : item)
           : [...current, camp];
       });
-      setCampaign(camp);
+      // Show the campaign only once its saved session is loaded: with the maps already on screen,
+      // a map picked meanwhile was overwritten by the restored state.
+      try {
+        await restoreSession(camp, workshopSession);
+      } finally {
+        setCampaign(camp);
+      }
+    };
+
+    const restoreSession = async (camp: Campaign, workshopSession: GameSession | null) => {
       const checkpoints = await getCampaignCheckpoints(camp.id);
       setCheckpointsList(checkpoints);
       const encs = await getCampaignEncounters(camp.id);

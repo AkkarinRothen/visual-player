@@ -493,3 +493,208 @@
     padding-right: calc(42px + env(safe-area-inset-right, 0px));
   }
 }
+
+/* --------------------------------------------------------------------------
+   Touch ergonomics: frequent actions are at least 44px tall on phones. The
+   height comes from empty space in the header and session rows, not the cards
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px), (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .emergency-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .emergency-dock-inner {
+    gap: 8px;
+  }
+
+  .party-mode-trigger {
+    width: 44px;
+    height: 44px;
+  }
+
+  .stage-quick-chip,
+  .stage-quick-banner-input,
+  .stage-active-effects-strip > .stage-fx-pill {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .stage-quick-chip.is-palette {
+    width: 44px;
+  }
+
+  .modular-mobile-simple-tab,
+  .modular-control-container .modular-btn-action,
+  .modular-scene-inline-btn,
+  .modular-filter-pill {
+    min-height: 44px;
+  }
+
+  .modular-filter-pill {
+    padding-inline: 12px;
+  }
+
+  .modular-control-scroll-area .modular-card-arrow,
+  .modular-control-scroll-area .stage-hud-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .modular-control-scroll-area .stage-fx-pill {
+    min-height: 44px;
+  }
+
+  .quick-map-pin-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Sideways strips keep their own swipe and never drag the page with them */
+  .stage-quick-secondary-row,
+  .master-header .connection-group,
+  .session-identity-header,
+  .modular-thin-hscroll,
+  .modular-char-carousel {
+    overscroll-behavior-x: contain;
+  }
+
+  /* Session name, view tabs and session buttons in one swipeable row */
+  .master-content.is-modular-split .session-identity-header {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-height: 0;
+    padding: 2px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .master-content.is-modular-split .session-identity-left,
+  .master-content.is-modular-split .session-identity-right {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    width: auto;
+    overflow: visible;
+  }
+
+  .master-content.is-modular-split .session-identity-view-switcher {
+    width: auto;
+    overflow: visible;
+  }
+
+  .master-content.is-modular-split .session-identity-header .session-view-tabs-root,
+  .master-content.is-modular-split .session-identity-header .session-view-mode-selector {
+    margin-block: 0;
+    padding-block: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .master-header {
+    padding-bottom: 4px !important;
+  }
+
+  .master-header .header-top {
+    margin-bottom: 0 !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Rotated phones, control area: the emergency buttons become a column in the
+   left gutter, so nothing floats over the cards. FX sits above that column;
+   "Modo mesa" goes below it (Simple) or below the Mesa tab (Completo)
+   -------------------------------------------------------------------------- */
+@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .master-content.is-modular-split .modular-control-container {
+    padding-left: calc(56px + env(safe-area-inset-left, 0px));
+  }
+
+  .master-content.is-modular-split .modular-control-container:has(.mobile-edge-pull-tab) {
+    padding-right: calc(54px + env(safe-area-inset-right, 0px));
+  }
+
+  .master-content.is-modular-split .modular-control-scroll-area {
+    padding-bottom: 12px;
+  }
+
+  /* Keep the session row clear of the FX and Mesa tabs */
+  .master-content.is-modular-split .session-identity-header {
+    width: auto;
+    margin-inline: 48px;
+  }
+
+  .master-controller-root:has(.modular-control-container) .emergency-dock-container {
+    position: fixed;
+    right: auto;
+    left: calc(4px + env(safe-area-inset-left, 0px));
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    padding: 0;
+  }
+
+  .master-controller-root:has(.modular-control-container) .emergency-dock-inner {
+    flex-direction: column;
+    padding: 3px;
+    border-radius: 26px;
+  }
+
+  .master-controller-root:has(.modular-control-container) .emergency-btn {
+    padding: 0;
+  }
+
+  .master-controller-root:has(.mobile-edge-pull-tab) .emergency-dock-container {
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .master-controller-root:has(.mobile-edge-pull-tab) .party-mode-control {
+    left: auto;
+    right: calc(6px + env(safe-area-inset-right, 0px));
+  }
+
+  /* The menu is taller than a rotated phone: fit it to the screen and scroll it.
+     !important overrides the inline position set by floating-ui */
+  .party-mode-menu {
+    position: fixed !important;
+    top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    left: calc(64px + env(safe-area-inset-left, 0px)) !important;
+    transform: none !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .master-content.is-modular-split .mobile-edge-pull-tab {
+    top: calc(62px + env(safe-area-inset-top, 0px));
+    width: 44px;
+    height: 48px;
+    transform: none;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  /* Completo: center the dock between the FX tab and "Modo mesa" */
+  .master-controller-root:has(.mobile-edge-pull-tab) > .emergency-dock-container {
+    padding-inline: calc(38px + env(safe-area-inset-left, 0px)) calc(88px + env(safe-area-inset-right, 0px));
+  }
+
+  /* A running Momento adds a button: it takes the place of the status icon */
+  .emergency-dock-inner:has(.cancel-macro-btn) .emergency-net-chip {
+    display: none;
+  }
+}
+
+@media (max-width: 767px), (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  /* The second tap confirms the blackout: the target must not move under the thumb */
+  .emergency-btn.blackout-armed {
+    animation: none;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45);
+  }
+
+  .modular-control-container .modular-btn-action {
+    padding-inline: 6px;
+  }
+
+  .modular-control-container .modular-btn-action svg {
+    flex-shrink: 0;
+  }
+}

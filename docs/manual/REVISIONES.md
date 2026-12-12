@@ -2,6 +2,22 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-202: Control desde el celular: barra de emergencia en horizontal, aviso «Sin Mesa» y botones más grandes
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) con vista de celular `360×740`, `411×890`, `914×387`, `740×360` y `640×360`, en Modo Simple y Completo, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos:** no había ninguno conectado.
+- **Cambios de uso:**
+  1. En horizontal, la barra de emergencia es una columna en el borde izquierdo del Panel Modular y ya no tapa las tarjetas. Las pestañas **FX** y **Mesa** quedan arriba, a los costados de la fila de sesión.
+  2. El menú de **Modo mesa** entra completo en horizontal (antes se cortaba arriba) y ya no queda debajo de los botones del visor.
+  3. La barra rápida, la barra de emergencia, los filtros de sección y los botones de las tarjetas miden al menos 44 px. El alto sale de espacio vacío de la cabecera y de la fila de sesión.
+  4. El botón de **Blackout** ya no rebota mientras espera la confirmación.
+  5. **Restablecer** y la flecha de **Mapa y escena** se veían como botones blancos sin estilo; ahora siguen el diseño del panel.
+- **Aviso «Sin Mesa»:** al entrar, el control informaba «desconectado» mientras pedía el permiso de sala, antes de intentar conectarse (cerca de 1 s en un equipo lento). Ahora informa «Conectando…», y el aviso de la cabecera espera 1,5 s antes de aparecer. No se pudo reproducir el parpadeo al pasar a Modo Completo: 0 avisos en 14 cambios de modo, incluidos 8 con procesador limitado.
+- **Fallo encontrado y corregido:** un mapa elegido en los primeros instantes después de entrar se perdía, porque la sesión guardada se cargaba después y lo pisaba. Ahora los mapas aparecen cuando la sesión ya está cargada.
+- **Manual:** actualizados *Barra de emergencia en el celular*, *Conexión inteligente* y *Modo Partida*.
+- **Prueba automática Master + Mesa:** 19 de 20 en cuatro vueltas. El caso restante fue «la Mesa se reinicia y el Master se reconecta solo»; repetido 14 veces pasó siempre, igual que con el código anterior. Queda como intermitente sin causa identificada.
+- **Pendiente:** probar en celular y tablet físicos. A `640×360` los botones del visor se superponen entre sí.
+- **Resultado:** actualizado.
+
 ## 2026-12-12 — MAN-199: Prueba automática con dos pantallas reales (Master + Mesa) en CI y aviso de Master caído en la tablet
 
 - **Walkthrough y entorno:** nueva prueba de extremo a extremo con Playwright (`e2e/master-mesa.spec.ts`) que abre la Mesa (`/?role=display&room=…`) y el Master (`/?join=…`) en dos perfiles de Chromium separados, conectados por WebRTC real a través de un servidor de señalización PeerJS local (`e2e/signaling-server.mjs`). La app acepta `VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH` y `VITE_PEER_SECURE` para usar ese servidor; sin esas variables sigue usando la nube pública de PeerJS. Se ejecuta con `npm run test:e2e` y en el nuevo trabajo `e2e` de GitHub Actions.
