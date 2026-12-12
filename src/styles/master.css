@@ -71,21 +71,24 @@
   }
 
   .workshop-navigation-panel {
-    min-height: 116px;
+    min-height: 56px;
   }
 
   .workshop-tab-navigation {
-    height: 116px;
+    height: 56px;
     flex-direction: row;
     align-items: stretch;
     overflow-x: auto;
     border-right: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 0 12px;
+    padding: 4px 8px;
   }
 
   .workshop-tab-navigation>button {
-    min-width: 132px;
+    flex: 1 1 auto !important;
+    min-width: 0;
+    padding: 0 8px !important;
+    white-space: nowrap;
     justify-content: center !important;
     text-align: center;
   }

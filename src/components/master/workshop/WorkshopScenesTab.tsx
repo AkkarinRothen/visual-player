@@ -250,6 +250,7 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
   return (
     <div
       ref={ref}
+      className="workshop-scene-card"
       style={{
         position: 'relative',
         background: 'rgba(15, 23, 42, 0.7)',
@@ -264,6 +265,7 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
       }}
     >
       <div
+        className="workshop-scene-thumb"
         style={{
           position: 'relative',
           aspectRatio: '16/9',
@@ -285,26 +287,26 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
         aria-label={`Preparar escena ${scene.name}`}
       >
         <img src={scene.backgroundUrl} alt={scene.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px 11px 0 0' }} />
-        <div style={{ position: 'absolute', top: '8px', left: '8px', background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', borderRadius: '6px', padding: '3px 8px', fontSize: '0.75rem', color: '#fbbf24', fontWeight: 700 }}>
+        <div className="workshop-scene-overlay" style={{ position: 'absolute', top: '8px', left: '8px', background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', borderRadius: '6px', padding: '3px 8px', fontSize: '0.75rem', color: '#fbbf24', fontWeight: 700 }}>
           {scene.locationBanner || scene.name}
         </div>
         {scene.activeCharacters && scene.activeCharacters.length > 0 && (
-          <div style={{ position: 'absolute', bottom: '8px', right: '8px', background: 'rgba(0,0,0,0.75)', borderRadius: '6px', padding: '3px 8px', fontSize: '0.72rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div className="workshop-scene-overlay" style={{ position: 'absolute', bottom: '8px', right: '8px', background: 'rgba(0,0,0,0.75)', borderRadius: '6px', padding: '3px 8px', fontSize: '0.72rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <Users size={12} />
             <span>{scene.activeCharacters.length} en escena</span>
           </div>
         )}
       </div>
 
-      <div style={{ padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', borderRadius: '0 0 11px 11px' }}>
-        <div style={{ minWidth: 0, flex: 1 }}>
+      <div className="workshop-scene-body" style={{ padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', borderRadius: '0 0 11px 11px' }}>
+        <div className="workshop-scene-info" style={{ minWidth: 0, flex: 1 }}>
           <strong style={{ fontSize: '0.95rem', color: '#fff', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {scene.name}
           </strong>
-          <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>{scene.subtitle || 'Sin subtítulo'}</span>
+          <span className="workshop-scene-subtitle" style={{ fontSize: '0.78rem', color: '#94a3b8' }}>{scene.subtitle || 'Sin subtítulo'}</span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
-            <span style={sceneMetaStyle}>{scene.variants?.length || 0} variantes</span>
-            <span title="Imágenes de la escena base y sus variantes" style={sceneMetaStyle}>{getSceneImageCount(scene)} imágenes</span>
+            <span className={scene.variants?.length ? undefined : 'workshop-scene-empty-meta'} style={sceneMetaStyle}>{scene.variants?.length || 0} variantes</span>
+            <span className={getSceneImageCount(scene) ? undefined : 'workshop-scene-empty-meta'} title="Imágenes de la escena base y sus variantes" style={sceneMetaStyle}>{getSceneImageCount(scene)} imágenes</span>
             <span title="Personajes únicos de la escena base y sus variantes" style={sceneMetaStyle}>{getSceneCharacterCount(scene)} personajes</span>
             {scene.preparedState && (
               <span title="La partida cambió esta escena. «Volver a lo preparado», en Más acciones, la deja como estaba." style={{ ...sceneMetaStyle, color: '#7dd3fc' }}>Cambió en la partida</span>
@@ -316,6 +318,7 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
           </div>
           <button
             type="button"
+            className={`workshop-scene-status ${preparationIssues.length > 0 ? '' : 'is-ready'}`}
             onClick={() => onPrepareScene(scene)}
             title={[...preparationIssues, lowResolutionDetails].filter(Boolean).join(' · ') || 'Nombre y fondos listos para revisar'}
             aria-label={preparationIssues.length > 0 ? `Revisar ${scene.name}: ${preparationIssues.join(', ')}${lowResolutionDetails ? `. ${lowResolutionDetails}` : ''}` : `${scene.name}: preparación esencial lista`}
@@ -353,7 +356,7 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
           ) : null}
         </div>
 
-        <div ref={moreActionsRef} style={{ display: 'flex', justifyContent: 'flex-end', gap: '5px', alignItems: 'center', flexShrink: 0, position: 'relative' }}>
+        <div ref={moreActionsRef} className="workshop-scene-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '5px', alignItems: 'center', flexShrink: 0, position: 'relative' }}>
           {canReorder && <button
             ref={handleRef}
             type="button"
@@ -365,6 +368,7 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
           </button>}
           <button type="button" onClick={() => onPrepareScene(scene)} aria-label={`Preparar ${scene.name}`} title="Preparar condiciones, variantes e imágenes" style={{ background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '6px', color: '#fbbf24', padding: '8px', cursor: 'pointer' }}>
             <Edit size={14} />
+            <span className="workshop-mobile-label">Preparar</span>
           </button>
           <button type="button" onClick={() => onPreviewScene(scene)} aria-label={`Vista previa de ${scene.name}`} title="Vista previa" style={iconButtonStyle}>
             <Eye size={14} />
@@ -382,7 +386,7 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
             <MoreHorizontal size={15} />
           </button>
           {showMoreActions && (
-            <div id={`scene-actions-${scene.id}`} aria-label={`Acciones de ${scene.name}`} onKeyDown={(event) => { if (event.key === 'Escape') setShowMoreActions(false); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShowMoreActions(false); }} style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 30, width: '210px', padding: '5px', border: '1px solid rgba(148,163,184,0.3)', borderRadius: '9px', background: '#0f172a', boxShadow: '0 12px 28px rgba(0,0,0,0.55)', display: 'grid', gap: '3px' }}>
+            <div id={`scene-actions-${scene.id}`} className="workshop-scene-menu" aria-label={`Acciones de ${scene.name}`} onKeyDown={(event) => { if (event.key === 'Escape') setShowMoreActions(false); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShowMoreActions(false); }} style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 30, width: '210px', padding: '5px', border: '1px solid rgba(148,163,184,0.3)', borderRadius: '9px', background: '#0f172a', boxShadow: '0 12px 28px rgba(0,0,0,0.55)', display: 'grid', gap: '3px' }}>
               <button type="button" onClick={() => runMenuAction(() => onComposeScene(scene))} style={menuActionStyle}>
                 <SlidersHorizontal size={14} /> Abrir lienzo táctil
               </button>
@@ -493,8 +497,8 @@ export const WorkshopScenesTab: React.FC<WorkshopScenesTabProps> = ({
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-        <div>
+      <div className="workshop-scenes-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+        <div className="workshop-desktop-only">
           <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600 }}>Escenas Preparadas</h2>
           <span style={{ fontSize: '0.8rem', color: '#9ca3af' }}>
             Prepará detalles, revisá la vista previa o abrí el lienzo táctil.
@@ -504,6 +508,7 @@ export const WorkshopScenesTab: React.FC<WorkshopScenesTabProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <button
             type="button"
+            className="workshop-desktop-only"
             onClick={onOpenBackupModal}
             style={{
               background: 'rgba(255,255,255,0.06)',
@@ -526,6 +531,7 @@ export const WorkshopScenesTab: React.FC<WorkshopScenesTabProps> = ({
 
           <button
             type="button"
+            className="workshop-new-scene"
             onClick={() => onPrepareScene(null)}
             style={{
               background: 'linear-gradient(135deg, #d97706, #b45309)',
@@ -552,6 +558,7 @@ export const WorkshopScenesTab: React.FC<WorkshopScenesTabProps> = ({
         <>
         <div
           role="search"
+          className="workshop-scene-search"
           aria-label="Buscar escenas preparadas"
           style={{
             display: 'flex',
@@ -671,6 +678,7 @@ export const WorkshopScenesTab: React.FC<WorkshopScenesTabProps> = ({
         </div>
       ) : (
         <div
+          className="workshop-scene-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',

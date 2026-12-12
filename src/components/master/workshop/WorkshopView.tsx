@@ -467,6 +467,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
     >
       {/* 1. Cabecera del Taller */}
       <header
+        className="workshop-header"
         style={{
           background: 'rgba(15, 23, 42, 0.95)',
           backdropFilter: 'blur(12px)',
@@ -509,7 +510,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
                 Taller de Preparación
               </h1>
             </div>
-            <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+            <span className="workshop-desktop-only" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
               Modo sin Mesa • Creación y biblioteca local
             </span>
           </div>
@@ -518,6 +519,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
         {/* Selector de Campaña */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <select
+            aria-label="Campaña abierta en el Taller"
             value={activeCampaign?.id || ''}
             onChange={(e) => handleSelectCampaign(e.target.value)}
             style={{
@@ -589,9 +591,9 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
         <Panel
           id="workshop-navigation"
           className="workshop-navigation-panel"
-          defaultSize={isCompactLayout ? '116px' : '24%'}
-          minSize={isCompactLayout ? '116px' : '18%'}
-          maxSize={isCompactLayout ? '116px' : '36%'}
+          defaultSize={isCompactLayout ? '56px' : '24%'}
+          minSize={isCompactLayout ? '56px' : '18%'}
+          maxSize={isCompactLayout ? '56px' : '36%'}
         >
           {/* 2. Pestañas Principales del Taller */}
           <div className="workshop-tab-navigation">
@@ -661,7 +663,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
           }}
         >
           <FolderOpen size={16} />
-          <span>Banco de Imágenes</span>
+          <span>Banco<span className="workshop-desktop-only"> de Imágenes</span></span>
         </button>
           </div>
         </Panel>

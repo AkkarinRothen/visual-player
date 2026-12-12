@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type {
   Campaign,
   Scene,
@@ -115,6 +116,7 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
 
   // Menú secundario (...)
   const [showSecondaryMenu, setShowSecondaryMenu] = useState(false);
+  const [isTrayCollapsed, setIsTrayCollapsed] = useState(false);
 
   // Creación contextual rápida de personajes
   const [showQuickCharModal, setShowQuickCharModal] = useState(false);
@@ -650,7 +652,7 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
 
       {/* 4. BANDEJA INFERIOR FIJA TÁCTIL */}
       <div
-        className="composer-tray"
+        className={`composer-tray ${isTrayCollapsed ? 'is-collapsed' : ''}`}
         style={{
           background: '#090d16',
           display: 'flex',
@@ -659,7 +661,16 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
           flexShrink: 0,
         }}
       >
-        {selectedChar && touchMode === 'characters' ? (
+        <button
+          type="button"
+          className="composer-tray-toggle"
+          aria-expanded={!isTrayCollapsed}
+          onClick={() => setIsTrayCollapsed((collapsed) => !collapsed)}
+        >
+          <ChevronDown size={16} aria-hidden="true" />
+          <span>{isTrayCollapsed ? 'Mostrar panel' : 'Ocultar panel'}</span>
+        </button>
+        {isTrayCollapsed ? null : selectedChar && touchMode === 'characters' ? (
           <ComposerSelectedCharPanel
             selectedChar={selectedChar}
             dpadPreset={dpadPreset}

@@ -2308,9 +2308,9 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
   return (
     <div className="modal-overlay" onClick={requestClose}>
       <div
-        className="modal-content"
+        className="modal-content scene-studio"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: '660px', width: '95vw', maxHeight: '90vh', overflowY: 'auto' }}
+        style={{ maxWidth: '660px', overflowY: 'auto' }}
       >
         <div className="modal-header">
           <h2>{sceneToEdit ? 'Estudio de Escena' : 'Nueva Escena Preparada'}</h2>
@@ -2464,6 +2464,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
 
         <section
           aria-label="Progreso de preparación"
+          className="scene-studio-progress"
           style={{
             marginBottom: '12px',
             padding: '10px 12px',
@@ -2472,7 +2473,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
             background: 'rgba(15,23,42,0.62)',
           }}
         >
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+          <div className="scene-studio-summary" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
               {essentialPreparationCount === 2
                 ? <CircleCheck size={16} color="#6ee7b7" />
@@ -2524,13 +2525,13 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
               </button>
             </div>
           )}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
+          <div className="scene-studio-issues" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
             {missingSceneName ? (
               <button type="button" onClick={() => setActiveTab('conditions')} style={preparationIssueStyle}>
                 Falta el nombre · Ir a Condiciones
               </button>
             ) : (
-              <span style={preparationReadyStyle}>Nombre listo</span>
+              <span className="scene-studio-extra" style={preparationReadyStyle}>Nombre listo</span>
             )}
             {duplicateSceneNameCount > 0 && (
               <button type="button" onClick={() => setActiveTab('conditions')} style={preparationIssueStyle}>
@@ -2542,7 +2543,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
                 Falta el fondo · Ir a Condiciones
               </button>
             ) : (
-              <span style={preparationReadyStyle}>Fondo listo</span>
+              <span className="scene-studio-extra" style={preparationReadyStyle}>Fondo listo</span>
             )}
             {incompleteVariants.map((variant) => (
               <button key={variant.id} type="button" onClick={() => setActiveTab('variants')} style={preparationIssueStyle}>
@@ -2560,11 +2561,11 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
               </button>
             )}
           </div>
-          <div style={{ marginTop: '7px', color: '#94a3b8', fontSize: '0.72rem' }}>
+          <div className="scene-studio-extra" style={{ marginTop: '7px', color: '#94a3b8', fontSize: '0.72rem' }}>
             {form.props.length} imágenes · {preparedCharacterCount} personajes · {form.variants.length} variantes
             <span style={{ color: '#64748b' }}> · Imágenes, personajes y variantes son opcionales.</span>
           </div>
-          <div aria-label="Resumen de elementos ocultos al entrar" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', marginTop: '7px', color: '#cbd5e1', fontSize: '0.72rem' }}>
+          <div aria-label="Resumen de elementos ocultos al entrar" className={hiddenBasePropCount + hiddenBaseCharacterCount + hiddenVariantPropCount + hiddenVariantCharacterCount === 0 ? 'scene-studio-extra' : undefined} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', marginTop: '7px', color: '#cbd5e1', fontSize: '0.72rem' }}>
             {hiddenBasePropCount + hiddenBaseCharacterCount + hiddenVariantPropCount + hiddenVariantCharacterCount === 0 ? (
               <span style={{ color: '#94a3b8' }}>Sin elementos ocultos al entrar.</span>
             ) : (
@@ -2591,6 +2592,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
         <div
           role="tablist"
           aria-label="Secciones de escena"
+          className="scene-studio-tabs"
           style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px' }}
         >
           <button
@@ -4536,24 +4538,6 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
             </div>
           )}
 
-          {!form.backgroundUrl && (
-            <p style={{ fontSize: '0.76rem', color: '#fbbf24', margin: '0 0 8px 0' }}>
-              Elegí una imagen de fondo (desde Galería o Biblioteca) para guardar la escena.
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="btn-primary full"
-            disabled={!isSceneDraftReady || !form.name.trim() || !form.backgroundUrl || isOptimizingGallery || isSavingScene || isSavingSceneDraft || isPreparingTemplate}
-            style={
-              !isSceneDraftReady || !form.name.trim() || !form.backgroundUrl || isOptimizingGallery || isSavingScene || isSavingSceneDraft || isPreparingTemplate
-                ? { opacity: 0.55, cursor: 'not-allowed' }
-                : undefined
-            }
-          >
-            {isSavingScene ? 'Guardando…' : sceneToEdit ? 'Guardar Cambios' : 'Crear Escena'}
-          </button>
           <div style={{ marginTop: '8px' }}>
             {!showSaveTemplateForm ? (
               <button
@@ -4584,6 +4568,26 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
                 </div>
               </div>
             )}
+          </div>
+          <div className="scene-studio-save">
+            {!form.backgroundUrl && (
+              <p style={{ fontSize: '0.76rem', color: '#fbbf24', margin: '0 0 8px 0' }}>
+                Elegí una imagen de fondo (desde Galería o Biblioteca) para guardar la escena.
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="btn-primary full"
+              disabled={!isSceneDraftReady || !form.name.trim() || !form.backgroundUrl || isOptimizingGallery || isSavingScene || isSavingSceneDraft || isPreparingTemplate}
+              style={
+                !isSceneDraftReady || !form.name.trim() || !form.backgroundUrl || isOptimizingGallery || isSavingScene || isSavingSceneDraft || isPreparingTemplate
+                  ? { opacity: 0.55, cursor: 'not-allowed' }
+                  : undefined
+              }
+            >
+              {isSavingScene ? 'Guardando…' : sceneToEdit ? 'Guardar Cambios' : 'Crear Escena'}
+            </button>
           </div>
           </fieldset>
         </form>

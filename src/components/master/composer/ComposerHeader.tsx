@@ -28,6 +28,7 @@ export const ComposerHeader: React.FC<ComposerHeaderProps> = ({
 }) => {
   return (
     <header
+      className="composer-header"
       style={{
         height: '56px',
         background: 'rgba(15, 23, 42, 0.95)',
@@ -60,6 +61,7 @@ export const ComposerHeader: React.FC<ComposerHeaderProps> = ({
             justifyContent: 'center',
           }}
           title="Volver"
+          aria-label="Volver"
         >
           <ArrowLeft size={18} />
         </button>
@@ -69,6 +71,7 @@ export const ComposerHeader: React.FC<ComposerHeaderProps> = ({
           value={sceneName}
           onChange={(e) => setSceneName(e.target.value)}
           placeholder="Nombre de la Escena"
+          aria-label="Nombre de la escena"
           style={{
             background: 'transparent',
             border: 'none',
@@ -85,6 +88,8 @@ export const ComposerHeader: React.FC<ComposerHeaderProps> = ({
         />
 
         <div
+          className="composer-draft-status"
+          title={draftStatus === 'saving' ? 'Guardando el borrador' : 'Borrador guardado en este dispositivo'}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -145,6 +150,7 @@ export const ComposerHeader: React.FC<ComposerHeaderProps> = ({
               justifyContent: 'center',
             }}
             title="Más acciones de la escena"
+            aria-label="Más acciones de la escena"
             aria-expanded={showSecondaryMenu}
           >
             <MoreVertical size={16} />

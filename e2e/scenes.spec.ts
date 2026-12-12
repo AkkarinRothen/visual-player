@@ -146,4 +146,27 @@ test.describe('Escenas preparadas', () => {
     await expect(master.getByText(/quedó en el borrador/)).toBeVisible();
     await expect(mesa.getByText(/Ruinas de la Torre/i).first()).toBeVisible();
   });
+
+  for (const viewport of [{ width: 411, height: 890 }, { width: 914, height: 387 }]) {
+    test(`en el celular (${viewport.width}×${viewport.height}) se prepara y se guarda sin buscar botones`, async ({ browser }) => {
+      const page = await openPage(browser);
+      await page.setViewportSize(viewport);
+      await openWorkshop(page);
+      const more = page.getByRole('button', { name: 'Más acciones para Bosque de los Susurros' });
+      expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+      await page.getByRole('button', { name: 'Preparar Bosque de los Susurros' }).click();
+      const save = page.getByRole('button', { name: 'Guardar Cambios' });
+      await expect(save).toBeInViewport({ ratio: 1 });
+      await save.click();
+      await expect(save).toBeHidden();
+
+      await sceneAction(page, 'Bosque de los Susurros', 'Abrir lienzo táctil');
+      await expect(page.getByTestId('composer-stage')).toBeInViewport({ ratio: 1 });
+      await page.getByRole('button', { name: 'Ocultar panel' }).click();
+      await expect(page.getByRole('button', { name: 'Capas', exact: true })).toBeHidden();
+      await page.getByRole('button', { name: 'Mostrar panel' }).click();
+      await expect(page.getByRole('button', { name: 'Capas', exact: true })).toBeVisible();
+    });
+  }
 });

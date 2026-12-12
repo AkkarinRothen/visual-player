@@ -295,6 +295,16 @@ Esta lista reúne los controles encontrados en la versión local revisada. Compr
 
 <a id="campanas"></a>
 
+### Preparar escenas desde el celular
+
+En una pantalla chica, el Taller se acomoda para usarlo con el pulgar:
+
+- **Lista de escenas:** cada escena ocupa una fila, con su miniatura, **Preparar**, vista previa (ojo) y más acciones (**⋯**). **Nueva Escena** queda siempre abajo a la derecha. Los datos en cero no se muestran, ni tampoco el aviso de que el nombre y los fondos están listos: si ves un aviso, hay algo para revisar.
+- **Estudio de Escena:** ocupa toda la pantalla y el botón de guardar queda siempre abajo, sin recorrer el formulario. **Guardar como plantilla** está justo antes, al final de cada sección.
+- **Lienzo táctil:** **Ocultar panel** pliega las herramientas para tener más lugar al acercar o desplazar la vista. **Mostrar panel** las devuelve. La tilde verde junto al nombre indica que el borrador está guardado en este dispositivo; para guardar la escena tocá **Guardar**.
+
+En una computadora, el botón de guardar del Estudio y **Ocultar panel** funcionan igual.
+
 ## Crear una campaña, escenas y personajes
 
 ### Crear o cambiar de campaña

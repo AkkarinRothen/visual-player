@@ -53,7 +53,7 @@ export const ComposerBottomTabs: React.FC<ComposerBottomTabsProps> = ({
   return (
     <>
       {/* Contenido contextual de la pestaña activa */}
-      <div style={{ flex: 1, padding: '10px 14px', overflowY: 'auto' }}>
+      <div className="composer-tab-content" style={{ flex: 1, padding: '10px 14px', overflowY: 'auto' }}>
         {/* TAB 1: FONDO */}
         {activeBottomTab === 'background' && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
@@ -301,6 +301,7 @@ export const ComposerBottomTabs: React.FC<ComposerBottomTabsProps> = ({
 
       {/* Barra de pestañas táctil estable */}
       <div
+        className="composer-bottom-tabs"
         style={{
           display: 'flex',
           borderTop: '1px solid rgba(255, 255, 255, 0.08)',

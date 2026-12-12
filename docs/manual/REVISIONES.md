@@ -2,6 +2,20 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-207: Taller, Estudio y lienzo cómodos en el celular
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) en `1366×768`, `411×890`, `360×740` y `914×387`. **No se probó en un celular ni en una tablet físicos.**
+- **Cambios de uso (celular, vertical y horizontal):**
+  1. La lista del Taller muestra una escena por fila. En `411×890` entran 4 escenas completas (antes, 1) y sus botones pasaron de 33 a 44 px.
+  2. El Estudio ocupa toda la pantalla, resume el progreso y el nombre aparece más arriba. El botón de guardar queda siempre a la vista; antes había que bajar hasta `1244` px. También queda fijo en escritorio.
+  3. En el lienzo, los botones son más grandes y los ajustes de una figura ya no se salen de la pantalla.
+  4. **Ocultar panel** y **Mostrar panel** en el lienzo. En escritorio, al ocultarlo, el escenario se agranda; en el celular el escenario ya ocupa el máximo, y sirve para acercar y desplazar la vista.
+  5. **Guardar como plantilla** pasó arriba del botón de guardar.
+- **Comprobado en pantalla:** las cinco secciones del Estudio sin desborde horizontal; guardar un nombre nuevo; mover, plegar y desplegar en el lienzo.
+- **Manual:** agregado *Preparar escenas desde el celular*.
+- **Pendiente:** celular y tablet físicos; teclado real abierto sobre el Estudio. En el lienzo, los nombres de figuras muy juntas todavía se pisan.
+- **Resultado:** actualizado.
+
 ## 2026-12-12 — MAN-206: Selector de escenas con buscador
 
 - **Walkthrough y entorno:** navegador (Chromium sin ventana) en `1366×768`, `411×890`, `360×740` y `914×387`, con 40 escenas de prueba y una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos.**

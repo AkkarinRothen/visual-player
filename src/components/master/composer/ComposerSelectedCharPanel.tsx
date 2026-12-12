@@ -44,9 +44,10 @@ export const ComposerSelectedCharPanel: React.FC<ComposerSelectedCharPanelProps>
   const deltas = getDpadDeltas(dpadPreset);
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <div className="composer-figure-panel" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       {/* Cabecera compacta de la figura */}
       <div
+        className="composer-figure-header"
         style={{
           height: '42px',
           display: 'flex',
@@ -69,7 +70,7 @@ export const ComposerSelectedCharPanel: React.FC<ComposerSelectedCharPanelProps>
           </strong>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div className="composer-figure-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           {onOpenQuickDialogue && (
             <button
               type="button"
@@ -178,6 +179,7 @@ export const ComposerSelectedCharPanel: React.FC<ComposerSelectedCharPanelProps>
 
           <button
             type="button"
+            className="composer-figure-done"
             onClick={onCloseSelection}
             style={{
               background: 'rgba(255, 255, 255, 0.1)',
@@ -202,6 +204,7 @@ export const ComposerSelectedCharPanel: React.FC<ComposerSelectedCharPanelProps>
 
       {/* Ajustes de Escala y Cruceta D-Pad */}
       <div
+        className="composer-figure-controls"
         style={{
           flex: 1,
           display: 'flex',
@@ -217,6 +220,7 @@ export const ComposerSelectedCharPanel: React.FC<ComposerSelectedCharPanelProps>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <button
               type="button"
+              aria-label="Achicar figura"
               onClick={() => onScaleChange(selectedChar.id, -0.05)}
               style={{
                 background: 'rgba(255,255,255,0.08)',
@@ -236,6 +240,7 @@ export const ComposerSelectedCharPanel: React.FC<ComposerSelectedCharPanelProps>
 
             <button
               type="button"
+              aria-label="Agrandar figura"
               onClick={() => onScaleChange(selectedChar.id, 0.05)}
               style={{
                 background: 'rgba(255,255,255,0.08)',
@@ -290,7 +295,7 @@ export const ComposerSelectedCharPanel: React.FC<ComposerSelectedCharPanelProps>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'center' }}>
             <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Paso D-Pad:</span>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div className="composer-dpad-steps" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <button
                 type="button"
                 onClick={() => setDpadPreset('fine')}
@@ -347,6 +352,7 @@ export const ComposerSelectedCharPanel: React.FC<ComposerSelectedCharPanelProps>
 
           {/* Botones de la Cruceta */}
           <div
+            className="composer-dpad"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(3, 34px)',
