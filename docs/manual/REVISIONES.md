@@ -2,6 +2,16 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — Publicación del APK 1.2.2 (build 2026.12.12.2) en Google Drive
+
+- **Alcance:** compilación Android con los cambios MAN-202 a MAN-208. `versionName 1.2.2`, `versionCode 6`.
+- **Evidencia:** `npm run android:build` y `gradlew assembleProdDebug` finalizaron correctamente. El APK tiene la misma firma que el 1.2.1.
+- **Distribución:** agregado `VisualPlayer-v1.2.2-2026-12-12.apk` (10.754.646 bytes) en la carpeta `0.Visual player`. Es un archivo nuevo, con enlace propio; los APK anteriores se conservaron.
+- **Límites:** no se instaló en un celular ni en una tablet. El aviso de actualización dentro de la app lee `public/version.json` de la rama principal en GitHub, que todavía no se actualizó.
+- **Antes de instalar:** hacer un respaldo desde **Respaldos** (ver *Compatibilidad* en MAN-208).
+- **Manual:** sin cambios de instrucciones de uso.
+- **Resultado:** APK publicado en Drive; prueba en dispositivos pendiente.
+
 ## 2026-12-12 — MAN-208: Velocidad en campañas grandes y copia junto a la original
 
 - **Walkthrough y entorno:** navegador (Chromium sin ventana) con la compilación final, 40 escenas (23 MB), Mesa conectada, tamaño `411×890` y procesador cuatro veces más lento para imitar un celular. Dos corridas por versión. **No se midió en un celular físico.**
