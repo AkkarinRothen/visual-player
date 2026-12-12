@@ -2,6 +2,20 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-199: Prueba automática con dos pantallas reales (Master + Mesa) en CI y aviso de Master caído en la tablet
+
+- **Walkthrough y entorno:** nueva prueba de extremo a extremo con Playwright (`e2e/master-mesa.spec.ts`) que abre la Mesa (`/?role=display&room=…`) y el Master (`/?join=…`) en dos perfiles de Chromium separados, conectados por WebRTC real a través de un servidor de señalización PeerJS local (`e2e/signaling-server.mjs`). La app acepta `VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH` y `VITE_PEER_SECURE` para usar ese servidor; sin esas variables sigue usando la nube pública de PeerJS. Se ejecuta con `npm run test:e2e` y en el nuevo trabajo `e2e` de GitHub Actions.
+- **Recorridos cubiertos (5/5 aprobados en local):**
+  1. Conexión y cambio de escena: la Mesa muestra Taberna, Bosque y Ruinas a medida que el Master las elige en **Cambio rápido de mapa**.
+  2. El Master toca **Salir al Lobby** y vuelve a entrar con el mismo código: la Mesa sigue en su sala y acepta la reconexión (MAN-196).
+  3. La Mesa se recarga: el Master se reconecta solo y la Mesa recupera la escena que estaba activa.
+  4. El Master pierde Internet un momento: aparece **Sin Internet**, la Mesa sigue enlazada y responde al volver la red (MAN-197).
+  5. La app del Master se cierra de golpe (sin **Salir**): la Mesa deja de mostrar **Master Conectado** y un Master nuevo vuelve a entrar.
+- **Fallo encontrado por la prueba y corregido:** en Chromium (y por lo tanto en Android WebView), cuando el celular se cierra de golpe la conexión ICE de la tablet queda en `disconnected` y nunca pasa a `failed`, así que la detección de MAN-197 no se disparaba y la tablet mostraba **Master Conectado** indefinidamente (más de 70 s observados). Ahora la tablet da un margen de 12 s en `disconnected` y luego descarta el enlace muerto; el aviso cambia en unos 20 s. La reconexión de un Master nuevo ya funcionaba antes; el fallo era el indicador y el enlace muerto que quedaba abierto.
+- **Manual:** actualizado el apartado de reconexión automática en «Prepará los dispositivos».
+- **Evidencia:** prueba automática en navegador de escritorio (Chromium headless, misma máquina); 720/720 + 3 pruebas unitarias nuevas, `oxlint` sin errores y `npm run build` correcto. Pendiente comprobar el nuevo aviso en celular y tablet físicos: la prueba no valida Wi-Fi real, Android ni suspensión/Doze.
+- **Resultado:** actualizado.
+
 ## 2026-12-10 — MAN-197: Endurecimiento WebRTC y Ciclo de Vida Android (Detección ICE `failed`, Respaldo tras Suspensión/Doze, Hook Nativo `appStateChange` y Salida Limpia de Reintentos)
 
 - **Walkthrough y entorno:** segunda auditoría de conexión enfocada en cortes silenciosos y suspensión en Android; ampliación de `src/services/connectionReliability.test.ts` (13/13 casos) y ejecución de las 10 suites de conexión/protocolo/cabecera (**54/54 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`), push a GitHub y actualización del APK en Google Drive. Prueba de campo en celular y tablet físicos pendiente de confirmación del usuario tras instalar este APK en ambos dispositivos.
