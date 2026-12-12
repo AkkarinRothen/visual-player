@@ -2,6 +2,33 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — Prueba en Celular Real del Área de Control y Corrección de Fallas
+
+- **Walkthrough y entorno:** prueba táctil en un Motorola One Fusion (Android 11, pantalla de `411×890` en vertical y `914×387` en horizontal) con la variante `staging`, conectada a una Mesa abierta en un navegador de escritorio. **No se probó con una tablet física.** Suite completa **722/722 pruebas aprobadas**, `tsc -b` código 0 y `oxlint --quiet` 0 errores; después de esa ejecución solo se cambió una regla CSS (alto del visor en horizontal), comprobada en el celular.
+- **Comprobado en el celular:** scroll único, barra rápida deslizable, **Plegar** / **Mostrar visor**, **Cartel**, cambio de mapa con reflejo en la Mesa, aviso de desconexión con **Copiar PIN** y **Reconectar**, y reconexión automática al recargar la Mesa.
+- **Fallas encontradas y corregidas:**
+  1. El panel **Efectos** quedaba detrás de la barra de emergencia y no se llegaba a **Relámpago**, **Sacudir** ni **Guardar en mapa**. Ahora ocupa el lugar de las tarjetas y se desliza hasta el final.
+  2. En horizontal, la cabecera quedaba en parte debajo de la barra de estado de Android.
+  3. En **Modo Completo**, las pestañas **FX** y **Mesa** tapaban tarjetas y, con el teclado abierto, parte de la barra rápida. En vertical pasaron a la fila de la barra de emergencia y se ocultan al escribir. En esa fila, el estado de la Mesa se muestra solo como ícono.
+  4. En horizontal, el contenido usaba 640 px de ancho; ahora usa el ancho disponible y el mapa entra completo en altura.
+  5. Los mapas de la campaña de demostración se veían como un color liso en el visor y en la Mesa (`StageViewport.tsx`, dirección de imagen sin comillas).
+- **Pendiente:** prueba con una tablet física como Mesa. En horizontal, la barra de emergencia sigue flotando sobre la esquina inferior de las tarjetas.
+- **Manual:** actualizado `docs/manual/README.md` (punto *Adaptación a celulares y tablets*).
+- **Resultado:** actualizado.
+
+## 2026-12-12 — Área de Control en Celular: Visor Siempre Visible, Un Solo Scroll, Barra Rápida en 2 Filas y Modo Horizontal
+
+- **Walkthrough y entorno:** comprobación visual en navegador (Chromium) con vista de celular `360×740`, `360×640`, `412×915` y horizontal `800×360`, en Modo Simple y Completo, sin mesa conectada. Comparación de capturas en tablet `768×1024` y escritorio `1280×800`: sin cambios de distribución. Suite completa **720/720 pruebas aprobadas**, `tsc -b` código 0 y `oxlint --quiet` 0 errores. Prueba táctil en celular físico y con mesa conectada pendiente de confirmación del usuario.
+- **Cambios en el área de control (solo celulares, nuevo `src/styles/mobileControlArea.css`):**
+  1. Un solo scroll: cabecera, visor y barra rápida quedan fijos y solo se desplaza la lista de tarjetas (antes había dos zonas con scroll anidadas y el visor quedaba cortado arriba).
+  2. Barra rápida en 2 filas: **Cartel** + título arriba; abajo una tira deslizable con **Efectos**, herramientas extra de Modo Completo, búsqueda, **Plegar** y las píldoras de efectos activos. El botón **Plegar visor** pasó a esta tira como **Plegar**.
+  3. Cabecera más baja: título en una línea, aviso de conexión resumido (**Sin Mesa** / **Reconectando…** con **Copiar PIN** y **Reconectar**) y fila de botones deslizable para que ninguno quede fuera de pantalla. En pantallas de hasta 420 px el indicador de conexión muestra solo el ícono.
+  4. Botones del visor en 2 columnas cuando el visor es bajo, para que no queden ocultos debajo del mapa.
+  5. Modo horizontal: visor a la izquierda y tarjetas a la derecha con toda la altura; barra de emergencia y **Modo mesa** compactos en las esquinas.
+  6. **Modo mesa** se ubica en la fila de la barra de emergencia y las pestañas laterales **FX / Mesa** bajan para no tapar la barra rápida.
+- **Manual:** actualizado `docs/manual/README.md` (punto *Adaptación a celulares y tablets*).
+- **Resultado:** actualizado.
+
 ## 2026-12-10 — MAN-197: Endurecimiento WebRTC y Ciclo de Vida Android (Detección ICE `failed`, Respaldo tras Suspensión/Doze, Hook Nativo `appStateChange` y Salida Limpia de Reintentos)
 
 - **Walkthrough y entorno:** segunda auditoría de conexión enfocada en cortes silenciosos y suspensión en Android; ampliación de `src/services/connectionReliability.test.ts` (13/13 casos) y ejecución de las 10 suites de conexión/protocolo/cabecera (**54/54 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`), push a GitHub y actualización del APK en Google Drive. Prueba de campo en celular y tablet físicos pendiente de confirmación del usuario tras instalar este APK en ambos dispositivos.
