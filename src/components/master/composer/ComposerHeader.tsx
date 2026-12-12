@@ -38,6 +38,10 @@ export const ComposerHeader: React.FC<ComposerHeaderProps> = ({
         justifyContent: 'space-between',
         padding: '0 12px',
         gap: '8px',
+        flexShrink: 0,
+        // Above the mode bar (80) and the canvas hints (95), which otherwise cover the ⋮ menu.
+        position: 'relative',
+        zIndex: 100,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
@@ -141,6 +145,7 @@ export const ComposerHeader: React.FC<ComposerHeaderProps> = ({
               justifyContent: 'center',
             }}
             title="Más acciones de la escena"
+            aria-expanded={showSecondaryMenu}
           >
             <MoreVertical size={16} />
           </button>

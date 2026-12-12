@@ -182,6 +182,10 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
         setSceneToEdit(null);
         return true;
       }
+      if (sceneToTransfer) {
+        setSceneToTransfer(null);
+        return true;
+      }
       if (sceneToPreview) {
         setSceneToPreview(null);
         return true;
@@ -218,7 +222,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
     });
 
     return unsubscribe;
-  }, [isComposingScene, isPreparingScene, sceneToPreview, showCharModal, showAssetPicker, showStorageAuditModal, showResourcePacksModal, showNewCampaignModal, onExitToLobby]);
+  }, [isComposingScene, isPreparingScene, sceneToPreview, sceneToTransfer, showCharModal, showAssetPicker, showStorageAuditModal, showResourcePacksModal, showNewCampaignModal, onExitToLobby]);
 
   // Cambiar campaña activa
   const handleSelectCampaign = async (campaignId: string) => {
@@ -265,8 +269,6 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
 
     await updateCampaign(updatedCampaign);
     setActiveCampaign(updatedCampaign);
-    setIsComposingScene(false);
-    setSceneToEdit(null);
     await loadCampaigns();
   };
 
@@ -701,6 +703,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
           campaign={activeCampaign}
           initialScene={sceneToEdit}
           onSaveScene={handleSaveSceneFromComposer}
+          onOpenSession={onOpenPreparation}
           onClose={() => {
             setIsComposingScene(false);
             setSceneToEdit(null);
@@ -779,12 +782,9 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
       {sceneToTransfer && (
         <TransferSceneModal
           scene={sceneToTransfer}
-          currentCampaignId={activeCampaign?.id}
+          campaign={activeCampaign}
           onClose={() => setSceneToTransfer(null)}
           onOpenSession={(sessionId) => onOpenPreparation?.(sessionId, sceneToTransfer.id)}
-          onTransferred={() => {
-            setSceneToTransfer(null);
-          }}
         />
       )}
 

@@ -185,6 +185,7 @@ export function mergeSelectiveState(
     merged.currentSceneId = stagedState.currentSceneId;
     merged.sceneName = stagedState.sceneName;
     merged.backgroundUrl = stagedState.backgroundUrl;
+    merged.backgroundOffset = stagedState.backgroundOffset;
   }
   if (selectedKeys.includes('characters')) {
     merged.characters = stagedState.characters;

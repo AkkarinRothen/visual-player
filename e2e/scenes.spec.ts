@@ -1,0 +1,95 @@
+import { test, expect, type Browser, type Page } from '@playwright/test';
+
+/** Scenes prepared in the Taller must reach the Mesa exactly as they were left (MAN-204). */
+
+async function openPage(browser: Browser): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.route(/cdn\.pixabay\.com/, (route) => route.abort());
+  return page;
+}
+
+async function connect(browser: Browser, master: Page): Promise<Page> {
+  const room = `ESC${Date.now().toString(36).slice(-5).toUpperCase()}`;
+  const mesa = await openPage(browser);
+  await mesa.goto(`/?role=display&room=${room}`);
+  await expect(mesa.getByText(/Sala de jugadores lista/i)).toBeVisible();
+  await master.goto(`/?join=${room}&secret=e2e`);
+  await expect(mesa.getByText('Master Conectado')).toBeVisible();
+  return mesa;
+}
+
+const figures = (mesa: Page) => mesa.getByTestId('player-display-root').locator('[data-character-id]');
+
+async function openWorkshop(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Abrir Taller/ }).click();
+}
+
+async function sceneAction(page: Page, scene: string, action: string) {
+  await page.getByRole('button', { name: `Más acciones para ${scene}` }).click();
+  await page.getByText(action, { exact: true }).click();
+}
+
+test.describe('Escenas preparadas', () => {
+  test('la primera escena entra con sus personajes y los conserva al volver', async ({ browser }) => {
+    const master = await openPage(browser);
+    const mesa = await connect(browser, master);
+    await expect(figures(mesa)).toHaveCount(2);
+
+    await master.getByRole('button', { name: 'Mapa siguiente' }).first().click();
+    await expect(mesa.getByText(/Bosque de los Susurros/i).first()).toBeVisible();
+    await master.getByRole('button', { name: 'Mapa anterior' }).first().click();
+    await expect(mesa.getByText(/Taberna del Drag/i).first()).toBeVisible();
+    await expect(figures(mesa)).toHaveCount(2);
+  });
+
+  test('lo colocado en el lienzo táctil aparece en el mismo lugar de la Mesa', async ({ browser }) => {
+    const master = await openPage(browser);
+    await openWorkshop(master);
+    await sceneAction(master, 'Bosque de los Susurros', 'Abrir lienzo táctil');
+
+    const stage = master.getByTestId('composer-stage');
+    const figure = stage.locator('[data-character-id]').first();
+    await expect(stage.locator('[data-character-id]')).toHaveCount(2);
+    const box = (await figure.boundingBox())!;
+    const grab = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await master.mouse.move(grab.x, grab.y);
+    await master.mouse.down();
+    await master.mouse.move(grab.x - 150, grab.y - 60, { steps: 8 });
+    await master.mouse.up();
+    const placed = await figure.evaluate((el) => [parseFloat(el.style.left), parseFloat(el.style.bottom)]);
+    await master.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(stage).toBeHidden();
+
+    const mesa = await connect(browser, master);
+    await master.getByRole('button', { name: 'Mapa siguiente' }).first().click();
+    await expect(mesa.getByText(/Bosque de los Susurros/i).first()).toBeVisible();
+    await expect(figures(mesa)).toHaveCount(2);
+    await expect
+      .poll(() => figures(mesa).first().evaluate((el) => [parseFloat(el.style.left), parseFloat(el.style.bottom)]))
+      .toEqual(placed);
+    expect(placed[1]).toBeGreaterThan(5);
+  });
+
+  test('el traslado a una preparación confirma y permite abrirla, también desde el lienzo', async ({ browser }) => {
+    const page = await openPage(browser);
+    await openWorkshop(page);
+    await sceneAction(page, 'Bosque de los Susurros', 'Abrir lienzo táctil');
+    await page.getByTitle('Más acciones de la escena').click();
+    await page.getByText('Añadir a preparación').click();
+    await page.getByRole('button', { name: '+ Nueva preparación' }).click();
+    await page.getByPlaceholder('Nombre de la nueva sesión...').fill('Sesión de prueba');
+    await page.getByPlaceholder('Nombre de la nueva sesión...').press('Enter');
+    await page.getByText(/Abrir como escena en preparación/).click();
+    await page.getByText('Confirmar Traslado').click();
+    await expect(page.getByText('¡Escena incorporada con éxito!')).toBeVisible();
+    await page.getByRole('button', { name: 'Seguir en el Taller' }).click();
+    await page.getByTitle('Volver', { exact: true }).click();
+
+    await sceneAction(page, 'Bosque de los Susurros', 'Llevar a sesión preparada');
+    await page.getByText('Confirmar Traslado').click();
+    await expect(page.getByText('¡Escena incorporada con éxito!')).toBeVisible();
+    await page.getByRole('button', { name: 'Abrir Preparación' }).click();
+    await expect(page.getByText('Preparación abierta desde el Taller').first()).toBeVisible();
+  });
+});

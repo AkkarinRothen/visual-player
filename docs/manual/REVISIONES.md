@@ -2,6 +2,22 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-204: Escenas: el lienzo táctil coincide con la Mesa y las escenas llegan completas
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) en escritorio `1366×768` con una Mesa conectada en la misma máquina, y vistas de celular `411×890` y `914×387` para el lienzo y su menú, sin Mesa. **No se probó en un celular ni en una tablet físicos.**
+- **Fallos corregidos:**
+  1. El lienzo táctil guardaba las posiciones en otra escala y las figuras aparecían abajo a la izquierda en la Mesa. También borraba los personajes sugeridos y perdía **Ajustar Fondo**.
+  2. La primera escena de la sesión entraba sin sus personajes sugeridos y se guardaba vacía.
+  3. **Llevar a sesión preparada** no llevaba imágenes ni personajes sugeridos al borrador, y la confirmación se cerraba antes de verse.
+  4. El menú `⋮` del lienzo quedaba debajo de la barra de modos.
+  5. Los retratos de la campaña de ejemplo no se veían en la Mesa, solo sus nombres.
+- **Escenas ya guardadas:** las posiciones del lienzo anterior se reconocen y se convierten al abrir la escena, la sesión o el borrador; la base de datos se actualiza recién al volver a guardar. Las escenas que quedaron sin personajes no se pueden distinguir de una **Escena vacía**: se recuperan a mano con **Usar sugeridos**.
+- **Comprobado con Mesa:** una figura arrastrada en el lienzo aparece en la misma posición en la Mesa; el fondo ajustado llega igual; la primera escena entra con sus dos personajes y los conserva al volver. El traslado muestra la confirmación y abre la preparación, desde la tarjeta y desde el lienzo.
+- **Solo con pruebas automáticas:** conversión de posiciones antiguas, variantes con otro fondo y contenido completo del borrador trasladado.
+- **Manual:** actualizados *Componer cómodamente con el dedo* y el traslado en *Taller de Preparación*.
+- **Pendiente:** celular y tablet físicos.
+- **Resultado:** actualizado.
+
 ## 2026-12-12 — MAN-203: Control desde el celular: barra rápida abajo, herramientas del mapa agrupadas y confirmación en Restablecer
 
 - **Walkthrough y entorno:** navegador (Chromium sin ventana) con vista de celular `360×740`, `411×890`, `640×360` y `914×387`, en Modo Simple y Completo, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos:** el Motorola no estaba conectado.

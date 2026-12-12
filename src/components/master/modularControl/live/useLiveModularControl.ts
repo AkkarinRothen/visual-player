@@ -349,8 +349,8 @@ export function useLiveModularControl({
         position: 'center-right',
         scale: 1.0,
         zIndex: (liveState.characters.length + 1) * 2,
-        normalizedX: 0.5,
-        normalizedY: 0.5,
+        normalizedX: 50,
+        normalizedY: 0,
         isHidden: false,
         isSpeaking: false,
       };

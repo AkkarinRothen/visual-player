@@ -1,5 +1,6 @@
 import type { Campaign, Character, CharacterOnScreen, DisplayState, Scene, SceneCompositionPreset, SceneProp } from '../../types';
 import { db } from '../../db';
+import { normalizeCharacterStagePosition } from './stageCoordinates';
 
 type SceneImageReferences = Pick<Scene, 'backgroundUrl' | 'props' | 'activeCharacters' | 'variants' | 'videoPosterUrl' | 'videoConfig'>;
 
@@ -145,8 +146,14 @@ export const recoverSceneCompositionPresetImageSources = async <T extends SceneC
   } as T;
 };
 
-/** Resolve image URLs stored in restored live/staged display snapshots. */
-export const recoverDisplayStateImageSources = async <T extends Pick<DisplayState, 'backgroundUrl' | 'props' | 'characters' | 'videoConfig'>>(state: T): Promise<T> => {
+/**
+ * Resolve image URLs stored in restored live/staged display snapshots.
+ * Figures placed by the old touch canvas are also converted to the Mesa scale.
+ */
+export const recoverDisplayStateImageSources = async <T extends Pick<DisplayState, 'backgroundUrl' | 'props' | 'characters' | 'videoConfig'>>(restored: T): Promise<T> => {
+  const state: T = restored.characters?.some((character) => normalizeCharacterStagePosition(character) !== character)
+    ? { ...restored, characters: restored.characters.map(normalizeCharacterStagePosition) }
+    : restored;
   try {
     const [recovered] = await recoverSceneCollectionImageSources([{
       backgroundUrl: state.backgroundUrl,

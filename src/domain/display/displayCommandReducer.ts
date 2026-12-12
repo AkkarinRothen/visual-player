@@ -89,6 +89,7 @@ export function reduceDisplayCommand(
         currentSceneId: payload.id,
         sceneName: payload.name || state.sceneName,
         backgroundUrl: payload.backgroundUrl || state.backgroundUrl,
+        backgroundOffset: payload.backgroundOffset,
         backgroundType: payload.backgroundType || (payload.videoConfig ? 'video' : 'image'),
         videoConfig: payload.videoConfig || (payload.videoAssetId ? {
           videoAssetId: payload.videoAssetId,
@@ -154,6 +155,7 @@ export function reduceDisplayCommand(
       const nextState: DisplayState = {
         ...state,
         backgroundUrl: bgUrl,
+        backgroundOffset: bgUrl === state.backgroundUrl ? state.backgroundOffset : undefined,
         backgroundType: typeof payload === 'object' && payload?.backgroundType ? payload.backgroundType : (payload?.videoConfig ? 'video' : (state.backgroundType || 'image')),
         videoConfig: typeof payload === 'object' && payload?.videoConfig !== undefined ? payload.videoConfig : state.videoConfig,
       };
@@ -597,6 +599,7 @@ export function reduceDisplayCommand(
         nextState: {
           ...state,
           backgroundUrl: payload.backgroundUrl,
+          backgroundOffset: payload.backgroundUrl === state.backgroundUrl ? state.backgroundOffset : undefined,
           activeVariantId: payload.variantId,
           fitMode: payload.fitMode || state.fitMode,
           focalPoint: payload.focalPoint || state.focalPoint,
@@ -672,6 +675,7 @@ export function reduceDisplayCommand(
         nextState: {
           ...state,
           backgroundUrl: nextBg,
+          backgroundOffset: nextBg === state.backgroundUrl ? state.backgroundOffset : undefined,
           activeVariantId: preset.variantId !== undefined ? preset.variantId : state.activeVariantId,
           focalPoint: preset.focalPoint || state.focalPoint,
           fitMode: preset.fitMode || state.fitMode,

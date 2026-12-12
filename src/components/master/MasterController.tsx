@@ -505,25 +505,15 @@ export const MasterController: React.FC<MasterControllerProps> = ({
         } else {
           const initialScene = camp.scenes[0];
           const initialState: DisplayState = {
-            currentSceneId: initialScene.id,
-            sceneName: initialScene.name,
-            backgroundUrl: initialScene.backgroundUrl,
-            characters: [],
-            weather: initialScene.weather || 'none',
-            weatherIntensity: initialScene.weatherIntensity ?? 0.5,
-            lighting: initialScene.lighting || 'normal',
-            locationBanner: {
-              text: initialScene.locationBanner || initialScene.name,
-              subtitle: initialScene.subtitle || '',
-              visible: true,
-            },
-            isBlackout: false,
-            shakeTrigger: 0,
-            lightningTrigger: 0,
-            ambientAudioUrl: initialScene.ambientAudioUrl || '',
+            ...applySceneConditionsToDisplay(
+              createSceneHandoffSeed(initialScene),
+              initialScene,
+              camp.characters || []
+            ),
+            backgroundType: initialScene.backgroundType,
+            videoConfig: initialScene.videoConfig,
+            // Music waits for the Master: it never starts just from opening the control.
             ambientPlaying: false,
-            ambientVolume: 0.5,
-            lastSfx: null,
             combatState: {
               isActive: false,
               round: 1,

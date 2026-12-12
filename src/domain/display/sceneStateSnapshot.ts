@@ -16,6 +16,7 @@ import type {
   WeatherType,
 } from '../../types';
 import { DEFAULT_TACTICAL_GRID } from './sceneLayoutTemplates';
+import { normalizeCharacterStagePosition } from './stageCoordinates';
 
 export const DEFAULT_SCENE_CAMERA: CameraTransform = {
   focalPoint: { x: 50, y: 50 },
@@ -29,6 +30,16 @@ function resolveSceneBaseCamera(scene?: Scene | null): CameraTransform {
     },
     zoom: scene?.defaultCamera?.zoom ?? scene?.zoom ?? DEFAULT_SCENE_CAMERA.zoom,
   };
+}
+
+/** The adjustment made for the scene's background does not apply to a variant with another image. */
+function resolveBackgroundOffset(
+  scene?: Scene | null,
+  variant?: SceneVariant
+): Scene['backgroundOffset'] {
+  if (!scene?.backgroundOffset) return undefined;
+  if (variant?.backgroundUrl && variant.backgroundUrl !== scene.backgroundUrl) return undefined;
+  return { ...scene.backgroundOffset };
 }
 
 function sameCameraFocalPoint(a?: CameraTransform['focalPoint'], b?: CameraTransform['focalPoint']): boolean {
@@ -67,7 +78,7 @@ export function cloneSceneProps(props?: SceneProp[]): SceneProp[] {
 
 export function cloneCharactersOnScreen(characters?: CharacterOnScreen[]): CharacterOnScreen[] {
   return (characters || []).map((char) => ({
-    ...char,
+    ...normalizeCharacterStagePosition(char),
     revelation: char.revelation ? { ...char.revelation } : undefined,
   }));
 }
@@ -140,6 +151,8 @@ export function captureSceneConditionsFromDisplay(
   return {
     backgroundUrl: displayState.backgroundUrl || existingScene?.backgroundUrl || '',
     fitMode: displayState.fitMode ?? existingScene?.fitMode ?? 'cover',
+    backgroundOffset: displayState.backgroundOffset
+      ?? (displayState.backgroundUrl === existingScene?.backgroundUrl ? existingScene?.backgroundOffset : undefined),
     defaultCamera: activeCamera,
     focalPoint: activeCamera?.focalPoint ?? displayState.focalPoint ?? existingScene?.focalPoint,
     zoom: activeCamera?.zoom ?? displayState.zoom ?? existingScene?.zoom,
@@ -309,6 +322,7 @@ export function applySceneConditionsToDisplay(
     backgroundUrl: targetVariant?.backgroundUrl || scene.backgroundUrl,
     activeVariantId: targetVariant ? targetVariant.id : undefined,
     fitMode: targetVariant?.fitMode ?? scene.fitMode ?? 'cover',
+    backgroundOffset: resolveBackgroundOffset(scene, targetVariant),
     focalPoint: nextCamera.focalPoint,
     zoom: nextCamera.zoom,
     camera: nextCamera,
@@ -368,6 +382,7 @@ export function applySceneVariantToDisplay(
     backgroundUrl: variant.backgroundUrl || scene?.backgroundUrl || prev.backgroundUrl,
     activeVariantId: variant.id,
     fitMode: variant.fitMode ?? prev.fitMode ?? 'cover',
+    backgroundOffset: resolveBackgroundOffset(scene, variant),
     focalPoint: nextCamera.focalPoint,
     zoom: nextCamera.zoom,
     camera: nextCamera,

@@ -25,6 +25,7 @@ export const ComposerTouchModeBar: React.FC<ComposerTouchModeBarProps> = ({
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '8px',
+        flexShrink: 0,
         zIndex: 80,
       }}
     >

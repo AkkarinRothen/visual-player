@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { Campaign, Scene, GameSession, DisplayState, WeatherType } from '../../../../types';
+import type { Campaign, Scene, GameSession, DisplayState } from '../../../../types';
 import { getSessionsByCampaign, createGameSession } from '../../../../db/sessionDb';
 import { db } from '../../../../db';
 import { recoverSceneImageSources } from '../../../../domain/display/sceneImageSources';
+import { applySceneConditionsToDisplay } from '../../../../domain/display/sceneStateSnapshot';
 import type { TransferMode, TransferredSessionInfo } from './transferSceneTypes';
 
 interface UseTransferSceneProps {
@@ -111,25 +112,21 @@ export function useTransferScene({
       // 3. Si el modo es 'staging', configurar el borrador de preparación activo
       let updatedStagedState = targetSession.stagedState;
       if (transferMode === 'staging') {
-        const baseState: DisplayState = targetSession.stagedState || targetSession.liveState || {
+        const sessionState: DisplayState = targetSession.stagedState || targetSession.liveState || {
           currentSceneId: sceneCopy.id,
           sceneName: sceneCopy.name,
           backgroundUrl: sceneCopy.backgroundUrl,
-          characters: sceneCopy.activeCharacters || [],
-          locationBanner: {
-            text: sceneCopy.locationBanner || sceneCopy.name,
-            subtitle: sceneCopy.subtitle || '',
-            visible: !!sceneCopy.locationBanner,
-          },
-          weather: (sceneCopy.weather && sceneCopy.weather !== 'none' ? sceneCopy.weather : 'clear') as WeatherType,
-          weatherIntensity: 1,
-          lighting: sceneCopy.lighting || 'normal',
+          characters: [],
+          locationBanner: { text: '', visible: false },
+          weather: 'none',
+          weatherIntensity: 0.5,
+          lighting: 'normal',
           isBlackout: false,
           shakeTrigger: 0,
           lightningTrigger: 0,
-          ambientAudioUrl: sceneCopy.ambientAudioUrl || '',
-          ambientPlaying: !!sceneCopy.ambientAudioUrl,
-          ambientVolume: 0.8,
+          ambientAudioUrl: '',
+          ambientPlaying: false,
+          ambientVolume: 0.5,
           lastSfx: null,
           combatState: {
             isActive: false,
@@ -139,21 +136,16 @@ export function useTransferScene({
           },
         };
 
+        // Same entry rules as the control, starting clean so nothing leaks in from the previous draft.
         updatedStagedState = {
-          ...baseState,
-          currentSceneId: sceneCopy.id,
-          sceneName: sceneCopy.name,
-          backgroundUrl: sceneCopy.backgroundUrl,
-          characters: sceneCopy.activeCharacters || [],
-          locationBanner: {
-            text: sceneCopy.locationBanner || sceneCopy.name,
-            subtitle: sceneCopy.subtitle || '',
-            visible: true,
-          },
-          weather: (sceneCopy.weather && sceneCopy.weather !== 'none' ? sceneCopy.weather : baseState.weather) as WeatherType,
-          lighting: sceneCopy.lighting || baseState.lighting,
-          ambientAudioUrl: sceneCopy.ambientAudioUrl || baseState.ambientAudioUrl,
-          ambientPlaying: !!sceneCopy.ambientAudioUrl,
+          ...applySceneConditionsToDisplay(
+            { ...sessionState, characters: [], groundLineY: undefined, ambientAudioUrl: '', ambientPlaying: false },
+            sceneCopy,
+            resolvedCampaign?.characters || []
+          ),
+          backgroundType: sceneCopy.backgroundType,
+          videoConfig: sceneCopy.videoConfig,
+          interactions: sceneCopy.interactions,
         };
       }
 

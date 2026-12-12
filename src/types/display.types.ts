@@ -53,6 +53,7 @@ export interface DisplayState {
   backgroundUrl: string;
   activeVariantId?: string;
   fitMode?: 'cover' | 'contain';
+  backgroundOffset?: { x: number; y: number }; // Background shift in % of the stage (default 0,0)
   focalPoint?: { x: number; y: number };
   zoom?: number;
   characters: CharacterOnScreen[];

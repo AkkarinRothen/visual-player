@@ -256,6 +256,7 @@ type StudioTab = 'conditions' | 'props' | 'variants' | 'characters' | 'moments';
 interface SceneFormState {
   name: string;
   backgroundUrl: string;
+  backgroundOffset?: Scene['backgroundOffset'];
   fitMode: 'cover' | 'contain';
   locationBanner: string;
   subtitle: string;
@@ -493,6 +494,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
       id: fallbackId,
       name: form.name.trim(),
       backgroundUrl: form.backgroundUrl,
+      backgroundOffset: form.backgroundOffset,
       fitMode: form.fitMode,
       locationBanner: form.locationBanner || form.name.trim(),
       subtitle: form.subtitle,
@@ -580,6 +582,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
       setForm({
         name: `${sourceName} (Copia)`,
         backgroundUrl: preparedSnapshot.backgroundUrl,
+        backgroundOffset: preparedSnapshot.backgroundOffset,
         fitMode: preparedSnapshot.fitMode || 'cover',
         locationBanner: preparedSnapshot.locationBanner || sourceName,
         subtitle: preparedSnapshot.subtitle || '',
@@ -692,6 +695,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
       const loadedForm: SceneFormState = {
         name: sceneToEdit.name,
         backgroundUrl: sceneToEdit.backgroundUrl,
+        backgroundOffset: sceneToEdit.backgroundOffset,
         fitMode: sceneToEdit.fitMode || 'cover',
         locationBanner: sceneToEdit.locationBanner || sceneToEdit.name,
         subtitle: sceneToEdit.subtitle || '',
@@ -1020,6 +1024,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
       setForm((prev) => ({
         ...prev,
         backgroundUrl: result.dataUrl,
+        backgroundOffset: undefined,
         name: prev.name || result.cleanName || 'Nuevo Mapa',
         locationBanner: prev.locationBanner || result.cleanName || prev.name,
       }));
@@ -1549,6 +1554,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
       ...prev,
       name: prev.name || currentDisplayState.sceneName || 'Escena Capturada',
       backgroundUrl: snapshot.backgroundUrl || prev.backgroundUrl,
+      backgroundOffset: snapshot.backgroundOffset,
       fitMode: snapshot.fitMode || 'cover',
       locationBanner: snapshot.locationBanner || prev.locationBanner || currentDisplayState.sceneName,
       subtitle: snapshot.subtitle ?? prev.subtitle,
@@ -1970,6 +1976,9 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
     currentSceneId: sceneToEdit?.id,
     sceneName: form.name,
     backgroundUrl: entryCameraVariant?.backgroundUrl || form.backgroundUrl,
+    backgroundOffset: entryCameraVariant?.backgroundUrl && entryCameraVariant.backgroundUrl !== form.backgroundUrl
+      ? undefined
+      : form.backgroundOffset,
     backgroundType: (templateSourceScene || sceneToEdit)?.backgroundType || 'image',
     videoConfig: (templateSourceScene || sceneToEdit)?.videoConfig,
     fitMode: entryCameraVariant?.fitMode || form.fitMode,
@@ -2096,6 +2105,9 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
       setForm((previous) => ({
         ...previous,
         backgroundUrl: backgroundUrl || previous.backgroundUrl,
+        backgroundOffset: backgroundUrl && backgroundUrl !== previous.backgroundUrl
+          ? undefined
+          : previous.backgroundOffset,
         props: cloneSceneProps(props),
         activeCharacters: cloneCharactersOnScreen(characters),
         tacticalGrid: tacticalGrid ? { ...tacticalGrid } : previous.tacticalGrid,
@@ -4619,6 +4631,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
               setForm((prev) => ({
                 ...prev,
                 backgroundUrl: asset.url,
+                backgroundOffset: undefined,
                 name: prev.name || asset.name,
                 locationBanner: prev.locationBanner || asset.name,
               }));

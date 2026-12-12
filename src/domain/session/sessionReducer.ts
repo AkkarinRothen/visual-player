@@ -1,4 +1,5 @@
 import type { DisplayState, HistoryEvent, PublishCategoryKey } from '../../types';
+import { dropStaleBackgroundOffset } from '../display/stageCoordinates';
 import { mergeSelectiveState } from '../display/displayDiff';
 
 export interface SessionState {
@@ -129,7 +130,7 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
 
     case 'UPDATE_DISPLAY': {
       const current = state.operationMode === 'live' ? state.liveState : state.stagedState;
-      const next = action.payload.updater(current);
+      const next = dropStaleBackgroundOffset(current, action.payload.updater(current));
 
       const historyEvent: HistoryEvent = {
         id: `evt-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,

@@ -269,6 +269,7 @@ export interface Scene {
   emitters?: SceneZoneEmitter[];
   interactions?: SceneInteraction[];
   fitMode?: 'cover' | 'contain';
+  backgroundOffset?: { x: number; y: number }; // Background shift in % of the stage (default 0,0)
   focalPoint?: { x: number; y: number };
   zoom?: number;
   locationBanner?: string;

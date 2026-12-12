@@ -32,6 +32,7 @@ describe('draftStorageService', () => {
         },
       ],
       bgOffset: { x: 10, y: -5 },
+      bgOffsetUnit: 'percent',
       editorZoom: 1.2,
       selectedCharId: 'char-inst-1',
       activeTab: 'figures',
@@ -45,7 +46,7 @@ describe('draftStorageService', () => {
     expect(retrieved).not.toBeNull();
     expect(retrieved?.sceneName).toBe('Cueva de los Lamentos');
     expect(retrieved?.characters).toHaveLength(1);
-    expect(retrieved?.characters[0].normalizedX).toBe(0.35);
+    expect(retrieved?.characters[0].normalizedX).toBe(35);
     expect(retrieved?.bgOffset).toEqual({ x: 10, y: -5 });
   });
 
@@ -129,6 +130,8 @@ describe('draftStorageService', () => {
     expect(copy.id).not.toBe(originalScene.id);
     expect(copy.name).toContain('Copia Borrador');
     expect(copy.activeCharacters).toHaveLength(1);
-    expect(copy.focalPoint).toEqual({ x: 15, y: 20 });
+    // Antes se guardaba como punto focal de la cámara y descentraba la escena.
+    expect(copy.backgroundOffset).toEqual({ x: 15, y: 20 });
+    expect(copy.focalPoint).toBeUndefined();
   });
 });

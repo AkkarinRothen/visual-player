@@ -508,7 +508,7 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
                             <img
                               src={char.avatarUrl}
                               alt={publicDisplayName}
-                              className="standee-proportional-img"
+                              className={`standee-proportional-img ${char.avatarUrl.startsWith('data:image/svg+xml') ? 'is-vector' : ''}`}
                               data-silhouette={isAppearanceHidden ? 'true' : undefined}
                               style={
                                 isAppearanceHidden

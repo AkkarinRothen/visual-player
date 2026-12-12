@@ -6,7 +6,6 @@ import type {
   CharacterOnScreen,
   WeatherType,
   LightingFilter,
-  CameraTransform,
   BackgroundType,
   SceneVideoConfig,
   ShadowPreset,
@@ -38,6 +37,9 @@ import { ComposerModals } from './ComposerModals';
 import { ComposerDialogueQuickModal } from './ComposerDialogueQuickModal';
 import { ApplyTemplateModal } from './ApplyTemplateModal';
 import { CinematicDialogueLayer } from '../../display/CinematicDialogueLayer';
+import { cloneCharactersOnScreen, resolveSuggestedCharacters } from '../../../domain/display/sceneStateSnapshot';
+import { clampBackgroundOffset, clampStageX, clampStageY, hasBackgroundOffset } from '../../../domain/display/stageCoordinates';
+import { getSlotPositionPercent } from '../compositor/compositorTypes';
 
 export interface SceneCanvasComposerProps {
   campaign: Campaign;
@@ -45,8 +47,20 @@ export interface SceneCanvasComposerProps {
   onSaveScene: (scene: Scene) => Promise<void> | void;
   onClose: () => void;
   onUpdateCampaign?: (campaign: Campaign) => Promise<void> | void;
-  onOpenSession?: (sessionId: string) => void;
+  onOpenSession?: (sessionId: string, sceneId: string) => void;
 }
+
+/** Figures as the Mesa will show them, back to front. */
+const getInitialCharacters = (scene: Scene | null | undefined, campaign: Campaign): CharacterOnScreen[] => {
+  if (!scene) return [];
+  const characters = scene.activeCharacters !== undefined
+    ? cloneCharactersOnScreen(scene.activeCharacters)
+    : resolveSuggestedCharacters(scene, campaign.characters);
+  return characters
+    .map((character, index) => ({ character, layer: character.zIndex ?? index + 1 }))
+    .sort((a, b) => a.layer - b.layer)
+    .map(({ character }) => character);
+};
 
 export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
   campaign,
@@ -58,26 +72,29 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
 }) => {
   // Scene metadata
   const [sceneName, setSceneName] = useState(initialScene?.name || 'Nueva Escena');
-  const [backgroundUrl, setBackgroundUrl] = useState(initialScene?.backgroundUrl || '');
+  const [backgroundUrl, setBackgroundUrl] = useState(
+    initialScene ? initialScene.backgroundUrl : campaign.scenes[0]?.backgroundUrl || ''
+  );
   const [backgroundType, setBackgroundType] = useState<BackgroundType>(initialScene?.backgroundType || 'image');
   const [videoConfig, setVideoConfig] = useState<SceneVideoConfig | undefined>(initialScene?.videoConfig);
-  const [locationBanner, setLocationBanner] = useState(initialScene?.locationBanner || '');
-  const [subtitle, setSubtitle] = useState(initialScene?.subtitle || '');
+  const [locationBanner, setLocationBanner] = useState(initialScene?.locationBanner || initialScene?.name || '');
+  const [subtitle] = useState(initialScene?.subtitle || '');
   const [weather, setWeather] = useState<WeatherType>(initialScene?.weather || 'none');
   const [lighting, setLighting] = useState<LightingFilter>(initialScene?.lighting || 'normal');
-  const [ambientAudioUrl, setAmbientAudioUrl] = useState(initialScene?.ambientAudioUrl || '');
-  const [ambientAudioName, setAmbientAudioName] = useState(initialScene?.ambientAudioName || '');
-  const [dmNotes, setDmNotes] = useState(initialScene?.dmNotes || '');
+  const [ambientAudioUrl] = useState(initialScene?.ambientAudioUrl || '');
+  const [ambientAudioName] = useState(initialScene?.ambientAudioName || '');
+  const [dmNotes] = useState(initialScene?.dmNotes || '');
 
   // Characters on scene
-  const [characters, setCharacters] = useState<CharacterOnScreen[]>([]);
+  const [initialCharacters] = useState(() => getInitialCharacters(initialScene, campaign));
+  const [characters, setCharacters] = useState<CharacterOnScreen[]>(initialCharacters);
   const [selectedCharId, setSelectedCharId] = useState<string | null>(null);
 
   // Editor zoom vs Mesa camera
   const [editorZoom, setEditorZoom] = useState<number>(1);
-  const [cameraTransform] = useState<CameraTransform>(
-    initialScene?.defaultCamera || { focalPoint: { x: 50, y: 50 }, zoom: 1 }
-  );
+  // A new scene keeps the same id however many times it is saved from this canvas
+  const [sceneId] = useState(() => initialScene?.id || `scene-${Date.now()}`);
+  const draftSceneId = initialScene?.id || 'new_scene';
 
   // Bottom tray active tab
   const [activeBottomTab, setActiveBottomTab] = useState<ComposerBottomTab>('characters');
@@ -89,7 +106,9 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
   // Modos táctiles inequívocos
   const [touchMode, setTouchMode] = useState<TouchMode>('characters');
   const [editorPan, setEditorPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [bgOffset, setBgOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [bgOffset, setBgOffset] = useState<{ x: number; y: number }>(
+    initialScene?.backgroundOffset || { x: 0, y: 0 }
+  );
 
   // D-pad steps en unidades del escenario 1920x1080 (Fino 1px, Normal 5px, Amplio 20px)
   const [dpadPreset, setDpadPreset] = useState<DpadPreset>('normal');
@@ -148,53 +167,30 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
     isDragStarted: boolean;
   } | null>(null);
 
-  // Inicializar personajes de la escena y comprobar si existe borrador más reciente
+  // Comprobar al abrir si existe un borrador más reciente
   useEffect(() => {
-    if (initialScene) {
-      setSceneName(initialScene.name);
-      setBackgroundUrl(initialScene.backgroundUrl);
-      setBackgroundType(initialScene.backgroundType || 'image');
-      setVideoConfig(initialScene.videoConfig);
-      setLocationBanner(initialScene.locationBanner || initialScene.name);
-      setSubtitle(initialScene.subtitle || '');
-      setWeather(initialScene.weather || 'none');
-      setLighting(initialScene.lighting || 'normal');
-      setAmbientAudioUrl(initialScene.ambientAudioUrl || '');
-      setAmbientAudioName(initialScene.ambientAudioName || '');
-      setDmNotes(initialScene.dmNotes || '');
-
-      // Si la escena tiene personajes asignados
-      if (initialScene.activeCharacters && initialScene.activeCharacters.length > 0) {
-        setCharacters(initialScene.activeCharacters);
-      }
-    } else {
-      // Escena nueva con fondo por defecto si no hay
-      if (!backgroundUrl && campaign.scenes.length > 0) {
-        setBackgroundUrl(campaign.scenes[0].backgroundUrl);
-      }
-    }
-
     // Comprobar si existe un borrador no consolidado
-    const sceneId = initialScene?.id || 'new_scene';
-    const draft = getSceneDraft(campaign.id, sceneId);
-    if (draft && draft.characters && draft.characters.length > 0) {
+    const draft = getSceneDraft(campaign.id, draftSceneId);
+    if (draft && (draft.characters.length > 0 || hasBackgroundOffset(draft.bgOffset))) {
       const savedTime = (initialScene as any)?.updatedAt || 0;
       if (draft.updatedAt > savedTime) {
         setRecoveredDraft(draft);
         setShowDraftModal(true);
       }
     }
-  }, [initialScene, campaign.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Persistencia atómica e inmediata del borrador
   const persistDraftNow = (nextChars: CharacterOnScreen[], nextBg = bgOffset, nextZoom = editorZoom) => {
     setDraftStatus('saving');
     saveSceneDraft({
       campaignId: campaign.id,
-      sceneId: initialScene?.id || 'new_scene',
+      sceneId: draftSceneId,
       sceneName,
       characters: nextChars,
       bgOffset: nextBg,
+      bgOffsetUnit: 'percent',
       editorZoom: nextZoom,
       selectedCharId,
       activeTab: 'figures',
@@ -207,20 +203,27 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
     }, 200);
   };
 
-  // Autoguardado debounced para cambios continuos (texto, filtros, zoom)
+  // Autoguardado debounced para cambios continuos (texto, filtros, zoom).
+  // Abrir la escena sin tocarla no es un cambio: no debe dejar un borrador para recuperar.
+  const editSignature = JSON.stringify([sceneName, backgroundUrl, weather, lighting, bgOffset, editorZoom]);
+  const cleanSignatureRef = useRef(editSignature);
+  const cleanCharactersRef = useRef(characters);
   useEffect(() => {
+    if (editSignature === cleanSignatureRef.current && characters === cleanCharactersRef.current) return;
     const timer = setTimeout(() => {
       persistDraftNow(characters, bgOffset, editorZoom);
     }, 600);
     return () => clearTimeout(timer);
-  }, [sceneName, backgroundUrl, characters, weather, lighting, bgOffset, editorZoom]);
+  }, [editSignature, characters]);
+
+  const getFrontLayer = () =>
+    characters.reduce((top, character, index) => Math.max(top, character.zIndex ?? index + 1), 0) + 1;
 
   // Manejar añadir un personaje existente al lienzo
   const handleAddCharacterToCanvas = (char: Character) => {
     const existingCount = characters.length;
     const spacing = 18;
     const posX = Math.min(85, Math.max(15, 20 + (existingCount % 4) * spacing));
-    const posY = 75; // Apoyo en suelo
 
     const newChar: CharacterOnScreen = {
       id: `char-inst-${char.id}-${Date.now()}`,
@@ -228,9 +231,10 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
       name: char.name,
       avatarUrl: char.defaultAvatarUrl,
       position: 'center-left',
-      normalizedX: posX / 100,
-      normalizedY: posY / 100,
+      normalizedX: posX,
+      normalizedY: 0, // Apoyo en suelo
       scale: 1,
+      zIndex: getFrontLayer(),
       isSpeaking: false,
       visualAnchorOffsetY: 0,
     };
@@ -276,7 +280,6 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
       // 2. Colocar inmediatamente en el lienzo en posición visible y despejada
       const existingCount = characters.length;
       const posX = Math.min(85, Math.max(15, 25 + (existingCount % 4) * 16));
-      const posY = 75;
 
       const newCharInstance: CharacterOnScreen = {
         id: `char-inst-${newChar.id}-${Date.now()}`,
@@ -284,9 +287,10 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
         name: newChar.name,
         avatarUrl: newChar.defaultAvatarUrl,
         position: 'center-left',
-        normalizedX: posX / 100,
-        normalizedY: posY / 100,
+        normalizedX: posX,
+        normalizedY: 0,
         scale: 1,
+        zIndex: getFrontLayer(),
         isSpeaking: false,
         visualAnchorOffsetY: 0,
       };
@@ -317,16 +321,16 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
     persistDraftNow(nextChars);
   };
 
-  const clampStageX = (x: number) => Math.max(0.01, Math.min(0.99, x));
-  const clampStageY = (y: number) => Math.max(0.02, Math.min(0.98, y));
+  const getFigureX = (char: CharacterOnScreen) => char.normalizedX ?? getSlotPositionPercent(char.position);
 
   // Micro-ajuste fino con D-pad (←, ↑, ↓, →) sin tapar la figura con el dedo
   const handleNudge = (id: string, deltaX: number, deltaY: number) => {
     setCharacters((prev) => {
       const next = prev.map((c) => {
         if (c.id !== id) return c;
-        const nextX = clampStageX((c.normalizedX ?? 0.5) + deltaX);
-        const nextY = clampStageY((c.normalizedY ?? 0.7) + deltaY);
+        // Deltas are fractions of the stage with Y pointing down; the stage measures Y upwards.
+        const nextX = clampStageX(getFigureX(c) + deltaX * 100);
+        const nextY = clampStageY((c.normalizedY ?? 0) - deltaY * 100);
         return {
           ...c,
           normalizedX: nextX,
@@ -375,8 +379,12 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
       const temp = copy[index];
       copy[index] = copy[targetIndex];
       copy[targetIndex] = temp;
-      persistDraftNow(copy);
-      return copy;
+      // The Mesa stacks by zIndex, not by list order: hand the same layers out in the new order.
+      const layers = prev.map((c, i) => c.zIndex ?? i + 1);
+      for (let i = 1; i < layers.length; i++) layers[i] = Math.max(layers[i], layers[i - 1] + 1);
+      const next = copy.map((c, i) => ({ ...c, zIndex: layers[i] }));
+      persistDraftNow(next);
+      return next;
     });
   };
 
@@ -394,8 +402,8 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
     touchStartRef.current = {
       clientX,
       clientY,
-      initNormX: char.normalizedX ?? 0.5,
-      initNormY: char.normalizedY ?? 0.75,
+      initNormX: getFigureX(char),
+      initNormY: char.normalizedY ?? 0,
       charId,
       isDragStarted: false,
     };
@@ -450,11 +458,11 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
 
       if (touchStartRef.current.isDragStarted) {
         const rect = canvasRef.current.getBoundingClientRect();
-        const deltaNormX = dxScreen / rect.width;
-        const deltaNormY = dyScreen / rect.height;
+        const deltaNormX = (dxScreen / rect.width) * 100;
+        const deltaNormY = (dyScreen / rect.height) * 100;
 
         const newX = clampStageX(touchStartRef.current.initNormX + deltaNormX);
-        const newY = clampStageY(touchStartRef.current.initNormY + deltaNormY);
+        const newY = clampStageY(touchStartRef.current.initNormY - deltaNormY);
 
         setCharacters((prev) =>
           prev.map((c) => {
@@ -476,13 +484,12 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
         y: panStartRef.current.initY + deltaY,
       });
     } else if (touchMode === 'background') {
-      if (!isDraggingRef.current || !panStartRef.current) return;
-      const deltaX = clientX - panStartRef.current.clientX;
-      const deltaY = clientY - panStartRef.current.clientY;
-      setBgOffset({
-        x: Math.max(-100, Math.min(100, panStartRef.current.initX + deltaX * 0.2)),
-        y: Math.max(-100, Math.min(100, panStartRef.current.initY + deltaY * 0.2)),
-      });
+      if (!isDraggingRef.current || !panStartRef.current || !canvasRef.current) return;
+      const rect = canvasRef.current.getBoundingClientRect();
+      setBgOffset(clampBackgroundOffset({
+        x: panStartRef.current.initX + ((clientX - panStartRef.current.clientX) / rect.width) * 100,
+        y: panStartRef.current.initY + ((clientY - panStartRef.current.clientY) / rect.height) * 100,
+      }));
     }
   };
 
@@ -496,9 +503,10 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
     panStartRef.current = null;
   };
 
-  // Construir objeto Scene completo actual
+  // Construir objeto Scene completo actual, conservando lo que el lienzo no edita (imágenes, cámara, variantes…)
   const buildCurrentSceneData = (): Scene => ({
-    id: initialScene?.id || `scene-${Date.now()}`,
+    ...initialScene,
+    id: sceneId,
     name: sceneName.trim() || 'Escena sin título',
     backgroundUrl,
     backgroundType,
@@ -510,9 +518,17 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
     ambientAudioUrl,
     ambientAudioName,
     dmNotes,
-    activeCharacters: characters,
-    defaultCamera: cameraTransform,
+    backgroundOffset: hasBackgroundOffset(bgOffset) ? bgOffset : undefined,
+    // Untouched suggested characters stay as suggestions instead of becoming fixed positions.
+    activeCharacters: characters === initialCharacters ? initialScene?.activeCharacters : characters,
   });
+
+  // La escena quedó guardada y el lienzo sigue abierto: ya no hay borrador pendiente
+  const markAsSaved = () => {
+    cleanSignatureRef.current = editSignature;
+    cleanCharactersRef.current = characters;
+    clearSceneDraft(campaign.id, draftSceneId);
+  };
 
   // Guardar escena final
   const handleSave = async () => {
@@ -525,7 +541,7 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
     try {
       const sceneData = buildCurrentSceneData();
       await onSaveScene(sceneData);
-      clearSceneDraft(campaign.id, sceneData.id);
+      clearSceneDraft(campaign.id, draftSceneId);
       onClose();
     } catch (err) {
       console.error('Error guardando escena:', err);
@@ -541,9 +557,14 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
       alert('Primero asigna un nombre y fondo a la escena antes de llevarla a preparación.');
       return;
     }
-    const sceneData = buildCurrentSceneData();
-    await onSaveScene(sceneData);
-    setShowTransferModal(true);
+    try {
+      await onSaveScene(buildCurrentSceneData());
+      markAsSaved();
+      setShowTransferModal(true);
+    } catch (err) {
+      console.error('Error guardando escena antes del traslado:', err);
+      alert('Hubo un error al guardar la escena.');
+    }
   };
 
   const selectedChar = characters.find((c) => c.id === selectedCharId);
@@ -587,8 +608,9 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
         onSelectTemplate={(tmpl) => setSelectedTemplateForModal(tmpl)}
       />
 
+      <div className="composer-workspace">
       {/* 3. LIENZO CENTRAL 16:9 */}
-      <div style={{ position: 'relative', flex: 1, overflow: 'hidden' }}>
+      <div style={{ position: 'relative', flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden', display: 'flex' }}>
         <ComposerViewport
           canvasRef={canvasRef}
           touchMode={touchMode}
@@ -601,6 +623,8 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
           isDragging={isDraggingRef.current}
           backgroundUrl={backgroundUrl}
           backgroundType={backgroundType}
+          fitMode={initialScene?.fitMode}
+          groundLineY={initialScene?.groundLineY}
           videoPosterUrl={videoConfig?.videoPosterUrl}
           lighting={lighting}
           locationBanner={locationBanner}
@@ -625,10 +649,9 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
 
       {/* 4. BANDEJA INFERIOR FIJA TÁCTIL */}
       <div
+        className="composer-tray"
         style={{
-          height: '185px',
           background: '#090d16',
-          borderTop: '1px solid rgba(255, 255, 255, 0.1)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -679,6 +702,8 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
         )}
       </div>
 
+      </div>
+
       {/* 5. MODALES ENCAPSULADOS */}
       <ComposerModals
         showAssetPicker={showAssetPicker}
@@ -687,6 +712,7 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
         quickCharAvatar={quickCharAvatar}
         onSelectAsset={(asset) => {
           if (assetPickerMode === 'background') {
+            if (asset.url !== backgroundUrl) setBgOffset({ x: 0, y: 0 });
             setBackgroundUrl(asset.url);
             if (asset.type === 'video') {
               setBackgroundType('video');
@@ -729,7 +755,7 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
         onCloseTransferModal={() => setShowTransferModal(false)}
         sceneToTransfer={buildCurrentSceneData()}
         campaign={campaign}
-        onOpenSession={onOpenSession}
+        onOpenSession={onOpenSession && ((sessionId) => onOpenSession(sessionId, sceneId))}
         showDraftModal={showDraftModal}
         recoveredDraft={recoveredDraft}
         onAcceptDraft={() => {
@@ -786,6 +812,7 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
             setRehearsalDialogue(null);
             const updated = buildCurrentSceneData();
             await onSaveScene(updated);
+            markAsSaved();
           }}
         />
       )}

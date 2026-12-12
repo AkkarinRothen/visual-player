@@ -6,6 +6,7 @@ import { TransferSceneSuccessView } from './transferScene/TransferSceneSuccessVi
 import { TransferSceneSummaryCard } from './transferScene/TransferSceneSummaryCard';
 import { TransferTargetSessionPicker } from './transferScene/TransferTargetSessionPicker';
 import { TransferModeOptions } from './transferScene/TransferModeOptions';
+import { resolveSuggestedCharacters } from '../../../domain/display/sceneStateSnapshot';
 
 export type { TransferSceneModalProps };
 
@@ -46,7 +47,8 @@ export const TransferSceneModal: React.FC<TransferSceneModalProps> = ({
 
   if (!isOpen || !scene || !resolvedCampaign) return null;
 
-  const charactersCount = scene.activeCharacters?.length || 0;
+  const charactersCount = (scene.activeCharacters
+    ?? resolveSuggestedCharacters(scene, resolvedCampaign.characters)).length;
 
   return (
     <div
@@ -101,6 +103,7 @@ export const TransferSceneModal: React.FC<TransferSceneModalProps> = ({
             <TransferSceneSummaryCard
               scene={scene}
               charactersCount={charactersCount}
+              imagesCount={scene.props?.length || 0}
             />
 
             {/* 2. Selector de Sesión de Destino */}
