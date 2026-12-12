@@ -143,7 +143,7 @@ function findImagesRecursively(dir, max = Infinity, options = {}) {
   return results;
 }
 
-async function processImage(filePath, maxDimension, quality = 80) {
+async function processImage(filePath, maxDimension, quality = 80, keepOriginal = false) {
   const metadata = await sharp(filePath).metadata();
   
   // Imagen optimizada principal en WebP
@@ -169,6 +169,9 @@ async function processImage(filePath, maxDimension, quality = 80) {
     .toBuffer();
 
   const mainMeta = await sharp(mainBuffer).metadata();
+  const originalBuffer = keepOriginal ? fs.readFileSync(filePath) : undefined;
+  const extension = path.extname(filePath).toLowerCase();
+  const originalMime = extension === '.png' ? 'image/png' : extension === '.webp' ? 'image/webp' : 'image/jpeg';
 
   return {
     dataUrl: `data:image/webp;base64,${mainBuffer.toString('base64')}`,
@@ -178,6 +181,8 @@ async function processImage(filePath, maxDimension, quality = 80) {
     originalWidth: metadata.width,
     originalHeight: metadata.height,
     optimizedSize: mainBuffer.length,
+    originalDataUrl: originalBuffer ? `data:${originalMime};base64,${originalBuffer.toString('base64')}` : undefined,
+    originalSize: originalBuffer?.length,
   };
 }
 
@@ -301,6 +306,7 @@ async function main() {
     const defaultMaxDim = isMap ? '1920' : '512';
     const maxDimStr = cliOptions['max-size'] || (await ask(rl, 'Resolución máxima (px)', defaultMaxDim, autoMode));
     const maxDimension = parseInt(maxDimStr, 10) || (isMap ? 1920 : 512);
+    const keepOriginal = Boolean(cliOptions['keep-original']);
 
     const defaultLimit = isMap ? '25' : '60';
     const limitStr = cliOptions['max-items'] || (await ask(rl, 'Límite de imágenes (0 para todas)', defaultLimit, autoMode));
@@ -315,10 +321,21 @@ async function main() {
       process.exit(1);
     }
 
-    console.log(`✨ Se procesarán ${files.length} archivos a WebP (máx ${maxDimension}px)...`);
+    if (keepOriginal) {
+      const estimatedOriginalBytes = files.reduce((total, filePath) => {
+        try {
+          return total + fs.statSync(filePath).size;
+        } catch {
+          return total;
+        }
+      }, 0);
+      console.log(`🖼️ Las fuentes completas suman ${formatBytes(estimatedOriginalBytes)}; el pack final ocupará algo más por el formato JSON y las miniaturas.`);
+    }
+
+    console.log(`✨ Se procesarán ${files.length} archivos a WebP (máx ${maxDimension}px)${keepOriginal ? ' y se conservará cada original completo' : ''}...`);
 
     const assets = [];
-    let totalOptimizedBytes = 0;
+    let totalStoredBytes = 0;
 
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
@@ -329,8 +346,8 @@ async function main() {
       process.stdout.write(`\r[${i + 1}/${files.length}] Procesando: ${cleanName.slice(0, 35).padEnd(35)}`);
 
       try {
-        const processed = await processImage(f, maxDimension, 82);
-        totalOptimizedBytes += processed.optimizedSize;
+        const processed = await processImage(f, maxDimension, 82, keepOriginal);
+        totalStoredBytes += processed.optimizedSize + (processed.originalSize || 0);
 
         assets.push({
           id: `${packId}-${slugify(cleanName)}-${i + 1}`,
@@ -340,6 +357,11 @@ async function main() {
           usage,
           dataUrl: processed.dataUrl,
           thumbnailUrl: processed.thumbnailUrl,
+          originalDataUrl: processed.originalDataUrl,
+          originalSize: processed.originalSize,
+          optimizedSize: processed.optimizedSize,
+          sourceDimensions: { width: processed.originalWidth || processed.width, height: processed.originalHeight || processed.height },
+          isOriginalFile: false,
           dimensions: { width: processed.width, height: processed.height },
           tags: [slugify(author), assetCategory, slugify(cleanName)],
           originalFileName: path.basename(f),
@@ -362,7 +384,7 @@ async function main() {
       coverDataUrl: assets[0]?.thumbnailUrl || assets[0]?.dataUrl || '',
       createdAt: Date.now(),
       itemCount: assets.length,
-      totalSizeBytes: totalOptimizedBytes,
+      totalSizeBytes: totalStoredBytes,
       tags: [slugify(author), category],
       assets,
     };
@@ -399,7 +421,7 @@ async function main() {
     console.log(`  ID:           ${packId}`);
     console.log(`  Autor:        ${author}`);
     console.log(`  Categoría:    ${packData.category}`);
-    console.log(`  Recursos:     ${assets.length} activos WebP`);
+    console.log(`  Recursos:     ${assets.length} activos WebP${keepOriginal ? ' + originales completos' : ''}`);
     console.log(`  Tamaño Final: ${formatBytes(fileStat.size)}`);
     console.log(`  Archivo:      ${outFilePath}`);
     console.log('=============================================================\n');

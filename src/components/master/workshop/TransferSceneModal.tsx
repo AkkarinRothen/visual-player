@@ -106,6 +106,7 @@ export const TransferSceneModal: React.FC<TransferSceneModalProps> = ({
             {/* 2. Selector de Sesión de Destino */}
             <TransferTargetSessionPicker
               sessions={sessions}
+              scene={scene}
               selectedSessionId={selectedSessionId}
               setSelectedSessionId={setSelectedSessionId}
               isLoading={isLoading}

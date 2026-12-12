@@ -2,8 +2,8 @@
  * Centralized Application Versioning, Protocol Specification and Feature Capability Matrix
  */
 
-export const APP_VERSION = '1.2.0';
-export const BUILD_ID = '2026.12.08.2';
+export const APP_VERSION = '1.2.1';
+export const BUILD_ID = '2026.12.12.1';
 export const PROTOCOL_VERSION = 2;
 
 export type AppCapability =

@@ -570,4 +570,46 @@ describe('Quick Map Switcher & Map Image Integration', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onSelectProp).toHaveBeenCalledWith(null);
   });
+
+  it('ModularSceneCard exposes Edit Scene, Save Full Scene, and 1-tap Variants strip', () => {
+    const onEditScene = vi.fn();
+    const onSaveFullSceneState = vi.fn();
+    const onSelectSceneVariant = vi.fn();
+    const onSelectScene = vi.fn();
+    const sceneWithVariants = {
+      ...sampleScenes[0],
+      variants: [
+        {
+          id: 'var-night',
+          name: 'Noche Lluviosa',
+          backgroundUrl: '/tavern-night.jpg',
+          lighting: 'night' as const,
+          weather: 'rain' as const,
+        },
+      ],
+    };
+
+    render(
+      <ModularSceneCard
+        currentScene={sceneWithVariants}
+        scenes={[sceneWithVariants, ...sampleScenes.slice(1)]}
+        sceneName={sceneWithVariants.name}
+        backgroundUrl={sceneWithVariants.backgroundUrl}
+        onSelectScene={onSelectScene}
+        onSelectSceneVariant={onSelectSceneVariant}
+        onEditScene={onEditScene}
+        onSaveFullSceneState={onSaveFullSceneState}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId('modular-edit-scene-btn'));
+    expect(onEditScene).toHaveBeenCalledWith(sceneWithVariants);
+
+    fireEvent.click(screen.getByTestId('modular-save-full-scene-btn'));
+    expect(onSaveFullSceneState).toHaveBeenCalledTimes(1);
+
+    expect(screen.getByTestId('modular-scene-variants-strip')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('modular-scene-variant-var-night'));
+    expect(onSelectSceneVariant).toHaveBeenCalledWith(sceneWithVariants.variants[0]);
+  });
 });

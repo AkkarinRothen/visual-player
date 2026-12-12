@@ -100,6 +100,8 @@ export interface MasterMainTabsProps {
   onOpenResourcePacks?: () => void;
   onSavePropsToScene?: () => void;
   onSwitchToModularView?: () => void;
+  onRevealNextSceneCue?: () => void;
+  onResetSceneVisibility?: () => void;
 }
 
 export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
@@ -149,6 +151,8 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
   onOpenResourcePacks,
   onSavePropsToScene,
   onSwitchToModularView,
+  onRevealNextSceneCue,
+  onResetSceneVisibility,
 }) => {
   const [classicMapQuery, setClassicMapQuery] = useState('');
   const allScenes = campaign?.scenes || [];
@@ -358,23 +362,44 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
               {filteredClassicScenes.map((sc) => {
                 const isSelected = activeDisplay.currentSceneId === sc.id;
                 return (
-                  <button
-                    key={sc.id}
-                    className={`scene-card ${isSelected ? 'selected' : ''}`}
-                    onClick={() => selectScene(sc)}
-                  >
-                    <div
-                      className="scene-thumb"
-                      style={{ backgroundImage: `url(${sc.backgroundUrl})` }}
+                  <div key={sc.id} style={{ position: 'relative' }}>
+                    <button
+                      className={`scene-card ${isSelected ? 'selected' : ''}`}
+                      onClick={() => selectScene(sc)}
                     >
-                      {isSelected && (
-                        <div className="active-badge">
-                          {operationMode === 'live' ? 'EN PANTALLA' : 'BORRADOR'}
-                        </div>
-                      )}
-                    </div>
-                    <span className="scene-name">{sc.name}</span>
-                  </button>
+                      <div
+                        className="scene-thumb"
+                        style={{ backgroundImage: `url(${sc.backgroundUrl})` }}
+                      >
+                        {isSelected && (
+                          <div className="active-badge">
+                            {operationMode === 'live' ? 'EN PANTALLA' : 'BORRADOR'}
+                          </div>
+                        )}
+                      </div>
+                      <span className="scene-name">{sc.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary-sm"
+                      aria-label={`Editar ${sc.name}`}
+                      title={`Editar condiciones e imágenes de ${sc.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditSceneModal(sc);
+                      }}
+                      style={{
+                        position: 'absolute',
+                        top: '6px',
+                        right: '6px',
+                        padding: '4px 6px',
+                        minWidth: 'auto',
+                        zIndex: 2,
+                      }}
+                    >
+                      <Edit size={12} />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -399,6 +424,9 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
               toast.success(`"${prop.name}" aplicada como fondo del mapa`);
             }}
             onSavePropsToScene={onSavePropsToScene}
+            onRevealNextSceneCue={onRevealNextSceneCue}
+            onResetSceneVisibility={onResetSceneVisibility}
+            hasHiddenCharacters={activeDisplay.characters.some((character) => character.isHidden === true && character.presence !== 'in_reserve')}
           />
 
           {/* 3. Ambient Audio Bar for Current Scene */}

@@ -12,6 +12,7 @@ export interface ModularCharactersCardProps {
   onToggleCharacterVisibility: (id: string, currentlyHidden: boolean) => void;
   onToggleSpotlightCharacter?: (id: string) => void;
   onToggleAllCharactersVisibility?: (hideAll: boolean) => void;
+  onRevealNextSceneCue?: () => void;
   onQuickSummonCharacter?: (char: Character) => void;
   onOpenCharacterLibrary?: () => void;
   onCreateCharacter?: () => void;
@@ -26,12 +27,14 @@ export const ModularCharactersCard: React.FC<ModularCharactersCardProps> = ({
   onToggleCharacterVisibility,
   onToggleSpotlightCharacter,
   onToggleAllCharactersVisibility,
+  onRevealNextSceneCue,
   onQuickSummonCharacter,
   onOpenCharacterLibrary,
   onCreateCharacter,
 }) => {
   const [summonQuery, setSummonQuery] = useState('');
   const anyVisible = characters.some((c) => !c.isHidden);
+  const nextHiddenCharacter = characters.find((character) => character.isHidden === true && character.presence !== 'in_reserve');
   const summonableCampaignChars = campaignCharacters.filter(
     (cc) =>
       !characters.some(
@@ -63,6 +66,11 @@ export const ModularCharactersCard: React.FC<ModularCharactersCardProps> = ({
           </span>
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          {nextHiddenCharacter && onRevealNextSceneCue && (
+            <button type="button" className="stage-fx-pill" data-testid="modular-reveal-next-character-btn" onClick={onRevealNextSceneCue} aria-label={`Revelar siguiente aparición: ${nextHiddenCharacter.name}`} title="Revela el siguiente elemento o grupo, incluyendo imágenes">
+              <Eye size={13} /><span>Revelar siguiente</span>
+            </button>
+          )}
           {characters.length > 0 && onToggleAllCharactersVisibility && (
             <button
               type="button"

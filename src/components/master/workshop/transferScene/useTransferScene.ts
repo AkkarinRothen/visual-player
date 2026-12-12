@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Campaign, Scene, GameSession, DisplayState, WeatherType } from '../../../../types';
 import { getSessionsByCampaign, createGameSession } from '../../../../db/sessionDb';
 import { db } from '../../../../db';
+import { recoverSceneImageSources } from '../../../../domain/display/sceneImageSources';
 import type { TransferMode, TransferredSessionInfo } from './transferSceneTypes';
 
 interface UseTransferSceneProps {
@@ -100,7 +101,8 @@ export function useTransferScene({
       }
 
       // 2. Crear copia profunda independiente de la escena
-      const sceneCopy: Scene = JSON.parse(JSON.stringify(scene));
+      const sceneWithBestImageSources = await recoverSceneImageSources(scene);
+      const sceneCopy: Scene = JSON.parse(JSON.stringify(sceneWithBestImageSources));
       const existingScenes = targetSession.frozenScenes || [];
       const updatedFrozenScenes = existingScenes.some((s) => s.id === sceneCopy.id)
         ? existingScenes.map((s) => (s.id === sceneCopy.id ? sceneCopy : s))

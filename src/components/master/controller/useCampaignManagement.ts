@@ -20,6 +20,10 @@ import {
   getCampaignEncounters,
 } from '../../../db';
 import { soundEngine } from '../../../services/soundEngine';
+import {
+  recoverCampaignImageSources,
+  recoverSceneCollectionImageSources,
+} from '../../../domain/display/sceneImageSources';
 
 export interface UseCampaignManagementOptions {
   campaign: Campaign | null;
@@ -63,14 +67,24 @@ export function useCampaignManagement({
   const [diceLog, setDiceLog] = useState<{ id: string; text: string; time: string }[]>([]);
 
   const handleSwitchCampaign = async (selected: Campaign) => {
-    setCampaign(selected);
+    let resolvedSelected = selected;
+    try {
+      resolvedSelected = await recoverCampaignImageSources({
+        ...selected,
+        scenes: await recoverSceneCollectionImageSources(selected.scenes || []),
+      });
+    } catch (error) {
+      console.warn('No se pudieron resolver las imágenes de la campaña seleccionada:', error);
+    }
+    setCampaign(resolvedSelected);
+    setCampaignList((current) => current.map((item) => item.id === resolvedSelected.id ? resolvedSelected : item));
     await setActiveCampaignId(selected.id);
     const cps = await getCampaignCheckpoints(selected.id);
     setCheckpointsList(cps);
     const encs = await getCampaignEncounters(selected.id);
     setEncountersList(encs);
-    if (selected.scenes.length > 0) {
-      selectScene(selected.scenes[0]);
+    if (resolvedSelected.scenes.length > 0) {
+      selectScene(resolvedSelected.scenes[0]);
     }
     setShowCampaignPickerModal(false);
   };

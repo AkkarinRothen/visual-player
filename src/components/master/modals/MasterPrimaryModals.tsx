@@ -99,7 +99,7 @@ export interface MasterPrimaryModalsProps {
   handleSwitchCampaign?: (camp: Campaign) => Promise<void>;
   handleDuplicateCampaign?: (id: string) => Promise<void>;
   handleDeleteCampaign?: (id: string, title: string) => Promise<void>;
-  selectScene?: (scene: Scene) => void;
+  selectScene?: (scene: Scene, options?: { skipOutgoingSnapshot?: boolean }) => void;
   summonCharacter?: (char: Character) => void;
   undo?: () => void;
   // Director actions
@@ -450,41 +450,62 @@ const MasterPrimaryModalsContent: React.FC<MasterPrimaryModalsProps> = (props) =
         <SceneEditModal
           isOpen={showNewSceneModal}
           sceneToEdit={editingScene}
+          campaign={campaign}
+          campaignCharacters={campaign?.characters || []}
+          currentDisplayState={activeDisplay}
           onSave={async (sceneData) => {
             if (!sceneData.name || !sceneData.backgroundUrl || !campaign) return;
             const { updateCampaign } = await import('../../../db');
+            const sharedFields: Partial<Scene> = {
+              name: sceneData.name,
+              backgroundUrl: sceneData.backgroundUrl,
+              fitMode: sceneData.fitMode || 'cover',
+              locationBanner: sceneData.locationBanner || sceneData.name,
+              subtitle: sceneData.subtitle || '',
+              locationBannerVisible: sceneData.locationBannerVisible ?? true,
+              weather: sceneData.weather || 'none',
+              weatherIntensity: sceneData.weatherIntensity ?? 0.5,
+              lighting: sceneData.lighting || 'normal',
+              ambientAudioUrl: sceneData.ambientAudioUrl || '',
+              ambientAudioName: sceneData.ambientAudioName || '',
+              ambientVolume: sceneData.ambientVolume ?? 0.5,
+              ambientPlaying: sceneData.ambientPlaying ?? true,
+              sceneTransitionStyle: sceneData.sceneTransitionStyle || 'fade',
+              dmNotes: sceneData.dmNotes || '',
+              props: sceneData.props || [],
+              variants: sceneData.variants || [],
+              activeVariantId: sceneData.activeVariantId,
+              suggestedNpcIds: sceneData.suggestedNpcIds || [],
+              activeCharacters: sceneData.activeCharacters,
+              tacticalGrid: sceneData.tacticalGrid,
+              defaultCamera: sceneData.defaultCamera,
+              lights: sceneData.lights,
+              emitters: sceneData.emitters,
+              mapFog: sceneData.mapFog,
+            };
             if (editingScene) {
               const updatedScene: Scene = {
                 ...editingScene,
+                ...sceneData,
+                ...sharedFields,
+                id: editingScene.id,
                 name: sceneData.name,
                 backgroundUrl: sceneData.backgroundUrl,
-                locationBanner: sceneData.locationBanner || sceneData.name,
-                subtitle: sceneData.subtitle || '',
-                weather: sceneData.weather || 'none',
-                lighting: sceneData.lighting || 'normal',
-                ambientAudioUrl: sceneData.ambientAudioUrl || '',
-                ambientAudioName: sceneData.ambientAudioName || '',
-                dmNotes: sceneData.dmNotes || '',
               };
               const updatedScenes = campaign.scenes.map((s) => (s.id === updatedScene.id ? updatedScene : s));
               const updatedCamp = { ...campaign, scenes: updatedScenes };
               await updateCampaign(updatedCamp);
               setCampaign(updatedCamp);
               if (activeDisplay.currentSceneId === updatedScene.id) {
-                selectScene(updatedScene);
+                selectScene(updatedScene, { skipOutgoingSnapshot: true });
               }
             } else {
               const newScene: Scene = {
+                ...sceneData,
                 id: `scene-${Date.now()}`,
                 name: sceneData.name,
                 backgroundUrl: sceneData.backgroundUrl,
-                locationBanner: sceneData.locationBanner || sceneData.name,
-                subtitle: sceneData.subtitle || '',
-                weather: sceneData.weather || 'none',
-                lighting: sceneData.lighting || 'normal',
-                ambientAudioUrl: sceneData.ambientAudioUrl || '',
-                ambientAudioName: sceneData.ambientAudioName || '',
-                dmNotes: sceneData.dmNotes || '',
+                ...sharedFields,
               };
               const updatedScenes = [...campaign.scenes, newScene];
               const updatedCamp = { ...campaign, scenes: updatedScenes };

@@ -1,8 +1,8 @@
 import type { TacticalGridConfig } from './combat.types';
 import type { LightPreset, LightingFilter, SceneSituation, WeatherType } from './atmosphere.types';
-import type { CharacterOnScreen, PresetCharacterVisual, VisualStateVariant } from './character.types';
+import type { CharacterOnScreen, PresetCharacterVisual, TransitionAnimationType, VisualStateVariant, RevealDurationPreset } from './character.types';
 import type { SavedConversation } from './cinematic.types';
-import type { CameraTransform } from './display.types';
+import type { CameraTransform, MapFogState } from './display.types';
 import type { MissingAssetInfo } from './session.types';
 
 export interface SceneOcclusionRegion {
@@ -35,10 +35,34 @@ export interface SceneVariant {
   weather?: WeatherType;
   weatherIntensity?: number;
   ambientAudioUrl?: string;
+  ambientAudioName?: string;
+  ambientVolume?: number;
+  ambientPlaying?: boolean;
+  locationBanner?: string;
+  subtitle?: string;
+  locationBannerVisible?: boolean;
+  props?: SceneProp[];
+  activeCharacters?: CharacterOnScreen[];
+  characterRevealSettings?: Record<string, SceneCharacterRevealSetting>;
+  visibilityBaseline?: SceneVisibilityBaseline;
+  lights?: SceneLight[];
+  emitters?: SceneZoneEmitter[];
+  tacticalGrid?: TacticalGridConfig;
   groundLineY?: number; // Scene-specific visual ground line percentage (0-50%, default 0)
   savedCameraPresets?: { id: string; name: string; camera: CameraTransform }[];
   occlusionRegions?: SceneOcclusionRegion[];
   waypoints?: StageWaypoint[];
+  presentationCueSettings?: Record<string, ScenePresentationCueSettings>;
+}
+
+/** Optional effect configuration applied when a reveal group is presented. */
+export interface ScenePresentationCueSettings {
+  label?: string;
+  lighting?: LightingFilter;
+  camera?: CameraTransform;
+  sfxPreset?: string;
+  sfxAudioUrl?: string;
+  sfxName?: string;
 }
 
 export interface SceneProp {
@@ -57,6 +81,24 @@ export interface SceneProp {
   isLocked?: boolean;
   visible?: boolean;
   visualStateId?: string;
+  revealGroup?: string;
+  revealOrder?: number;
+  revealAnimation?: TransitionAnimationType;
+  revealDurationMs?: RevealDurationPreset;
+}
+
+/** Prepared audience visibility, preserved while live reveals are snapshotted. */
+export interface SceneVisibilityBaseline {
+  props: Record<string, boolean>;
+  characters: Record<string, boolean>;
+}
+
+export interface SceneCharacterRevealSetting {
+  isHidden?: boolean;
+  revealGroup?: string;
+  revealOrder?: number;
+  revealAnimation?: TransitionAnimationType;
+  revealDurationMs?: RevealDurationPreset;
 }
 
 export interface PropAsset {
@@ -167,6 +209,10 @@ export interface VideoPlaybackState {
 }
 
 export interface SceneCompositionPreset {
+  /** Legacy records without this field are standard composition presets. */
+  templateType?: 'composition' | 'scene_template';
+  /** Full campaign scene snapshot for reusable scene templates. */
+  sceneSnapshot?: Scene;
   id: string;
   name: string;
   description?: string;
@@ -227,12 +273,18 @@ export interface Scene {
   zoom?: number;
   locationBanner?: string;
   subtitle?: string;
+  locationBannerVisible?: boolean;
   weather?: WeatherType;
   weatherIntensity?: number;
   lighting?: LightingFilter;
   dmNotes?: string;
   ambientAudioUrl?: string;
   ambientAudioName?: string;
+  ambientVolume?: number;
+  ambientPlaying?: boolean;
+  tacticalGrid?: TacticalGridConfig;
+  mapFog?: MapFogState;
+  sceneTransitionStyle?: 'fade' | 'cut' | 'dip_black';
   suggestedNpcIds?: string[];
   biomeProfileId?: string;
   currentSituation?: SceneSituation;
@@ -241,6 +293,9 @@ export interface Scene {
   occlusionRegions?: SceneOcclusionRegion[];
   waypoints?: StageWaypoint[];
   activeCharacters?: CharacterOnScreen[];
+  characterRevealSettings?: Record<string, SceneCharacterRevealSetting>;
+  visibilityBaseline?: SceneVisibilityBaseline;
+  presentationCueSettings?: Record<string, ScenePresentationCueSettings>;
 }
 
 export interface RevealedRegionRect {

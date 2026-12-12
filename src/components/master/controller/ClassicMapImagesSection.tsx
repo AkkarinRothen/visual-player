@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import type { Scene, SceneProp } from '../../../types';
 import { AssetPickerModal, type SelectedAssetResult } from '../../common/AssetPickerModal';
 import { optimizeImage } from '../../../utils/imageOptimizer';
-import { registerOptimizedAsset } from '../../../db';
+import { registerImmutableAsset, registerOptimizedAsset } from '../../../db';
 
 export interface ClassicMapImagesSectionProps {
   currentScene: Scene | null;
@@ -23,6 +23,9 @@ export interface ClassicMapImagesSectionProps {
   onChangeProps: (nextProps: SceneProp[], description: string) => void;
   onPromotePropToBackground: (prop: SceneProp) => void;
   onSavePropsToScene?: () => void;
+  onRevealNextSceneCue?: () => void;
+  onResetSceneVisibility?: () => void;
+  hasHiddenCharacters?: boolean;
 }
 
 const getLayerLabel = (zIndex: number) => {
@@ -43,6 +46,9 @@ export const ClassicMapImagesSection: React.FC<ClassicMapImagesSectionProps> = (
   onChangeProps,
   onPromotePropToBackground,
   onSavePropsToScene,
+  onRevealNextSceneCue,
+  onResetSceneVisibility,
+  hasHiddenCharacters = false,
 }) => {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -84,25 +90,36 @@ export const ClassicMapImagesSection: React.FC<ClassicMapImagesSectionProps> = (
       const cleanName = file.name.replace(/\.[^.]+$/, '') || 'Imagen en mapa';
       let finalUrl = '';
       try {
-        const optimized = await optimizeImage(file, 'prop');
+        const optimized = await optimizeImage(file, 'prop', { keepOriginal: true });
         const stored = await registerOptimizedAsset({
           name: cleanName,
           type: 'image',
           dataUrl: optimized.dataUrl,
           thumbnailUrl: optimized.thumbnailUrl,
+          originalDataUrl: optimized.originalDataUrl,
+          isOriginalFile: optimized.isOriginalFile,
           originalSize: optimized.originalSize,
           optimizedSize: optimized.optimizedSize,
+          sourceDimensions: optimized.sourceDimensions,
           sha256: optimized.sha256,
           dimensions: { width: optimized.width, height: optimized.height },
         });
-        finalUrl = stored.dataUrl;
+        finalUrl = stored.originalDataUrl || optimized.originalDataUrl || stored.dataUrl;
       } catch {
-        finalUrl = await new Promise<string>((resolve, reject) => {
+        const originalUrl = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result || ''));
           reader.onerror = () => reject(reader.error);
           reader.readAsDataURL(file);
         });
+        try {
+          const stored = await registerImmutableAsset(cleanName, 'image', originalUrl);
+          finalUrl = stored.dataUrl;
+        } catch (error) {
+          console.warn('No se pudo guardar la imagen arrastrada en Mi Biblioteca:', error);
+          finalUrl = originalUrl;
+          toast.error('La imagen se agregó al mapa, pero no se pudo guardar en Mi Biblioteca.');
+        }
       }
       if (!finalUrl) continue;
       added.push({
@@ -160,6 +177,8 @@ export const ClassicMapImagesSection: React.FC<ClassicMapImagesSectionProps> = (
     );
   };
 
+  const nextHiddenProp = propsOnMap.find((prop) => prop.visible === false);
+
   return (
     <section
       className="control-section"
@@ -188,6 +207,23 @@ export const ClassicMapImagesSection: React.FC<ClassicMapImagesSectionProps> = (
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {onResetSceneVisibility && currentScene && (
+            <button type="button" className="btn-secondary-sm" onClick={onResetSceneVisibility} title="Volver a la visibilidad preparada de la escena">
+              <EyeOff size={13} /><span>Restablecer</span>
+            </button>
+          )}
+          {(nextHiddenProp || hasHiddenCharacters) && (
+            <button
+              type="button"
+              className="btn-secondary-sm"
+              onClick={() => onRevealNextSceneCue ? onRevealNextSceneCue() : nextHiddenProp && updateProp(nextHiddenProp.id, { visible: true }, `Revelar imagen: ${nextHiddenProp.name}`)}
+              aria-label="Revelar siguiente elemento o grupo"
+              title="Revela el siguiente elemento o grupo, incluyendo personajes"
+            >
+              <Eye size={13} />
+              <span>Revelar siguiente</span>
+            </button>
+          )}
           {currentScene && propsOnMap.length > 0 && onSavePropsToScene && (
             <button
               type="button"

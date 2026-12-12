@@ -269,6 +269,9 @@ export const MobileResourcesEdgeDrawer: React.FC<MobileResourcesEdgeDrawerProps>
                     <div className="mobile-pack-resource-info">
                       <span className="mobile-pack-resource-name">{asset.name}</span>
                       <span className="mobile-pack-resource-pack">{asset.packName || 'Pack instalado'}</span>
+                      {(asset.originalDataUrl || asset.isOriginalFile) && (
+                        <span className="mobile-pack-resource-quality">Original completo</span>
+                      )}
                     </div>
                     <span className="mobile-pack-resource-action">
                       {asset.category === 'background' ? <ImageIcon size={14} /> : asset.category === 'character' || asset.category === 'token' ? <Users size={14} /> : <Box size={14} />}

@@ -20,6 +20,14 @@ export interface AppSetting {
   value: string;
 }
 
+export interface SceneEditorDraft {
+  id: string;
+  campaignId: string;
+  sceneId: string;
+  updatedAt: number;
+  form: unknown;
+}
+
 export class VisualPlayerDB extends Dexie {
   campaigns!: Table<Campaign, string>;
   characters!: Table<Character, string>;
@@ -33,6 +41,7 @@ export class VisualPlayerDB extends Dexie {
   sessionTemplates!: Table<GameSessionTemplate, string>;
   scenePresets!: Table<SceneCompositionPreset, string>;
   resourcePacks!: Table<InstalledResourcePack, string>;
+  sceneEditorDrafts!: Table<SceneEditorDraft, string>;
 
   constructor() {
     super('VisualPlayerDB');
@@ -116,6 +125,10 @@ export class VisualPlayerDB extends Dexie {
       sessionTemplates: 'id, campaignId, isDeleted, createdAt',
       scenePresets: 'id, campaignId, sceneId, isDeleted, createdAt, updatedAt',
       resourcePacks: 'id, name, category, author, installedAt',
+    });
+    // v11 — borradores recuperables del Estudio de Escena (incluye imágenes grandes)
+    this.version(11).stores({
+      sceneEditorDrafts: 'id, campaignId, sceneId, updatedAt',
     });
   }
 }

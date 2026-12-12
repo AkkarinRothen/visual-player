@@ -514,6 +514,7 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
   };
 
   return (
+    <>
     <section
       ref={stageRef}
       className="modular-stage-wrapper"
@@ -1989,5 +1990,17 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
         </div>
       )}
     </section>
+    {isPlayerMirrorView && (() => {
+      const stillHidden = [
+        ...(liveState.props || []).filter((prop) => prop.visible === false).map((prop) => prop.name),
+        ...liveState.characters.filter((character) => character.isHidden === true && character.presence !== 'in_reserve').map((character) => character.privateLabel || character.name),
+      ];
+      return stillHidden.length > 0 ? (
+        <div data-testid="player-preview-hidden-items" style={{ marginTop: '6px', padding: '6px 9px', borderRadius: '8px', border: '1px solid rgba(251,191,36,0.4)', background: 'rgba(15,23,42,0.9)', color: '#fde68a', fontSize: '0.68rem', lineHeight: 1.35 }}>
+          <strong>Fuera de la vista del público:</strong> {stillHidden.join(', ')}
+        </div>
+      ) : null;
+    })()}
+    </>
   );
 };

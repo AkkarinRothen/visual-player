@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { confirmDialog } from '../../ui/confirmDialogStore';
 import {
   ArrowLeft,
@@ -22,10 +22,20 @@ import { CharacterEditModal } from '../modals/CharacterEditModal';
 import { AssetPickerModal } from '../../common/AssetPickerModal';
 import { TransferSceneModal } from './TransferSceneModal';
 import { BackupManagerModal } from '../modals/BackupManagerModal';
+import { StorageAuditModal } from '../modals/StorageAuditModal';
 import { ResourcePacksModal } from '../modals/ResourcePacksModal';
+import { SceneEditModal } from '../modals/SceneEditModal';
+import { ScenePreviewModal } from '../modals/ScenePreviewModal';
 import { WorkshopScenesTab } from './WorkshopScenesTab';
 import { WorkshopCharactersTab } from './WorkshopCharactersTab';
 import { WorkshopAssetsTab } from './WorkshopAssetsTab';
+import { getScenesUsingCharacter } from './sceneCharacterUsage';
+import { getLowResolutionSceneImageIssues } from './sceneImageQuality';
+import {
+  recoverCampaignImageSources,
+  recoverSceneCollectionImageSources,
+  recoverSceneImageSources,
+} from '../../../domain/display/sceneImageSources';
 import { WorkshopNewCampaignModal } from './WorkshopNewCampaignModal';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
@@ -37,11 +47,15 @@ type WorkshopTab = 'scenes' | 'characters' | 'assets';
 
 export interface WorkshopViewProps {
   onExitToLobby: () => void;
+  onOpenPreparation?: (sessionId: string, sceneId: string) => void;
 }
 
-export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => {
+export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpenPreparation }) => {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
+  const [lowResolutionImageIssues, setLowResolutionImageIssues] = useState<Record<string, { count: number; references: string[] }>>({});
+  const [isCheckingSceneImageQuality, setIsCheckingSceneImageQuality] = useState(false);
+  const analyzedCampaignId = useRef<string | null>(null);
   const [activeTab, setActiveTab] = useState<WorkshopTab>(() => {
     if (typeof window === 'undefined') return 'scenes';
     const stored = window.localStorage.getItem(WORKSHOP_TAB_KEY);
@@ -50,14 +64,19 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
 
   // Composers and Modals
   const [isComposingScene, setIsComposingScene] = useState(false);
+  const [isPreparingScene, setIsPreparingScene] = useState(false);
   const [sceneToEdit, setSceneToEdit] = useState<Scene | null>(null);
+  const [sceneToSaveAsTemplate, setSceneToSaveAsTemplate] = useState<string | null>(null);
+  const [sceneToPreview, setSceneToPreview] = useState<Scene | null>(null);
   const [sceneToTransfer, setSceneToTransfer] = useState<Scene | null>(null);
   const [showCharModal, setShowCharModal] = useState(false);
   const [charToEdit, setCharToEdit] = useState<Character | null>(null);
   const [showAssetPicker, setShowAssetPicker] = useState(false);
+  const [assetPickerPurpose, setAssetPickerPurpose] = useState<'browse' | 'import'>('browse');
   const [showResourcePacksModal, setShowResourcePacksModal] = useState(false);
   const [showNewCampaignModal, setShowNewCampaignModal] = useState(false);
   const [showBackupModal, setShowBackupModal] = useState(false);
+  const [showStorageAuditModal, setShowStorageAuditModal] = useState(false);
   const [newCampaignTitle, setNewCampaignTitle] = useState('');
   const [isCompactLayout, setIsCompactLayout] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768
@@ -87,6 +106,19 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
   };
 
   // Cargar campañas
+  const resolveCampaignSceneImages = async (campaign: Campaign): Promise<Campaign> => {
+    try {
+      const resolvedCampaign = {
+        ...campaign,
+        scenes: await recoverSceneCollectionImageSources(campaign.scenes || []),
+      };
+      return recoverCampaignImageSources(resolvedCampaign);
+    } catch (error) {
+      console.warn('No se pudieron resolver las imágenes de las escenas del Taller:', error);
+      return campaign;
+    }
+  };
+
   const loadCampaigns = async () => {
     try {
       let all = await getAllCampaigns();
@@ -98,7 +130,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
       setCampaigns(all);
       const activeId = await getActiveCampaignId();
       const current = all.find((c) => c.id === activeId) || all[0];
-      setActiveCampaign(current);
+      setActiveCampaign(await resolveCampaignSceneImages(current));
     } catch (err) {
       console.warn('Error cargando campañas en taller:', err);
     }
@@ -107,6 +139,32 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
   useEffect(() => {
     loadCampaigns();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeCampaign) {
+      analyzedCampaignId.current = null;
+      setLowResolutionImageIssues({});
+      setIsCheckingSceneImageQuality(false);
+      return;
+    }
+    if (analyzedCampaignId.current !== activeCampaign.id) {
+      analyzedCampaignId.current = activeCampaign.id;
+      setLowResolutionImageIssues({});
+    }
+    setIsCheckingSceneImageQuality(true);
+    void getLowResolutionSceneImageIssues(activeCampaign)
+      .then((issues) => {
+        if (cancelled) return;
+        setLowResolutionImageIssues(issues);
+        setIsCheckingSceneImageQuality(false);
+      })
+      .catch((error) => {
+        console.warn('No se pudo revisar la resolución de las imágenes de escena:', error);
+        if (!cancelled) setIsCheckingSceneImageQuality(false);
+      });
+    return () => { cancelled = true; };
+  }, [activeCampaign]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 767px)');
@@ -124,6 +182,16 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
         setSceneToEdit(null);
         return true;
       }
+      if (sceneToPreview) {
+        setSceneToPreview(null);
+        return true;
+      }
+      if (isPreparingScene) {
+        setIsPreparingScene(false);
+        setSceneToEdit(null);
+        setSceneToSaveAsTemplate(null);
+        return true;
+      }
       if (showCharModal) {
         setShowCharModal(false);
         setCharToEdit(null);
@@ -131,6 +199,10 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
       }
       if (showAssetPicker) {
         setShowAssetPicker(false);
+        return true;
+      }
+      if (showStorageAuditModal) {
+        setShowStorageAuditModal(false);
         return true;
       }
       if (showResourcePacksModal) {
@@ -146,13 +218,13 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
     });
 
     return unsubscribe;
-  }, [isComposingScene, showCharModal, showAssetPicker, showResourcePacksModal, showNewCampaignModal, onExitToLobby]);
+  }, [isComposingScene, isPreparingScene, sceneToPreview, showCharModal, showAssetPicker, showStorageAuditModal, showResourcePacksModal, showNewCampaignModal, onExitToLobby]);
 
   // Cambiar campaña activa
   const handleSelectCampaign = async (campaignId: string) => {
     await setActiveCampaignId(campaignId);
     const target = campaigns.find((c) => c.id === campaignId);
-    if (target) setActiveCampaign(target);
+    if (target) setActiveCampaign(await resolveCampaignSceneImages(target));
   };
 
   // Crear nueva campaña
@@ -182,7 +254,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
 
     const exists = activeCampaign.scenes.some((s) => s.id === savedScene.id);
     const updatedScenes = exists
-      ? activeCampaign.scenes.map((s) => (s.id === savedScene.id ? savedScene : s))
+      ? activeCampaign.scenes.map((s) => (s.id === savedScene.id ? { ...s, ...savedScene } : s))
       : [...activeCampaign.scenes, savedScene];
 
     const updatedCampaign: Campaign = {
@@ -195,6 +267,55 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
     setActiveCampaign(updatedCampaign);
     setIsComposingScene(false);
     setSceneToEdit(null);
+    await loadCampaigns();
+  };
+
+  const handleSaveSceneFromStudio = async (sceneData: Partial<Scene>) => {
+    if (!activeCampaign || !sceneData.name?.trim() || !sceneData.backgroundUrl) return;
+    const sceneId = sceneToEdit?.id || `scene-${Date.now()}`;
+    const savedScene = {
+      ...(sceneToEdit || {}),
+      ...sceneData,
+      id: sceneId,
+      name: sceneData.name.trim(),
+      backgroundUrl: sceneData.backgroundUrl,
+    } as Scene;
+    const exists = activeCampaign.scenes.some((scene) => scene.id === sceneId);
+    const updatedScenes = exists
+      ? activeCampaign.scenes.map((scene) => (scene.id === sceneId ? savedScene : scene))
+      : [...activeCampaign.scenes, savedScene];
+    const updatedCampaign = { ...activeCampaign, scenes: updatedScenes, updatedAt: Date.now() };
+    await updateCampaign(updatedCampaign);
+    setActiveCampaign(updatedCampaign);
+    setIsPreparingScene(false);
+    setSceneToEdit(null);
+    setSceneToSaveAsTemplate(null);
+    await loadCampaigns();
+  };
+
+  const handlePreviewScene = async (scene: Scene) => {
+    try {
+      setSceneToPreview(await recoverSceneImageSources(scene));
+    } catch (error) {
+      console.warn('No se pudieron resolver las imágenes de la escena antes de la vista previa:', error);
+      setSceneToPreview(scene);
+    }
+  };
+
+  const handleDuplicateScene = async (scene: Scene) => {
+    if (!activeCampaign) return;
+    const duplicate: Scene = {
+      ...structuredClone(scene),
+      id: `scene-${Date.now()}`,
+      name: `${scene.name} (Copia)`,
+    };
+    const updatedCampaign = {
+      ...activeCampaign,
+      scenes: [...activeCampaign.scenes, duplicate],
+      updatedAt: Date.now(),
+    };
+    await updateCampaign(updatedCampaign);
+    setActiveCampaign(updatedCampaign);
     await loadCampaigns();
   };
 
@@ -265,10 +386,16 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
   // Eliminar personaje
   const handleDeleteCharacter = async (charId: string, charName: string) => {
     if (!activeCampaign) return;
+    const linkedScenes = getScenesUsingCharacter(activeCampaign.scenes, charId);
+    const visibleSceneNames = linkedScenes.slice(0, 6).map((scene) => `• ${scene.name}`).join('\n');
+    const remainingSceneCount = linkedScenes.length - Math.min(linkedScenes.length, 6);
+    const sceneImpact = linkedScenes.length > 0
+      ? `\n\nEsta ficha aparece en ${linkedScenes.length} escenas:\n${visibleSceneNames}${remainingSceneCount > 0 ? `\n• y ${remainingSceneCount} más` : ''}\n\nEliminarla de la campaña no borra las copias ya guardadas en esas escenas.`
+      : '';
     if (
       await confirmDialog({
         title: 'Eliminar personaje',
-        message: `¿Eliminar al personaje "${charName}"?`,
+        message: `¿Eliminar al personaje "${charName}"?${sceneImpact}`,
         confirmLabel: 'Eliminar',
       })
     ) {
@@ -501,10 +628,26 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
             {activeTab === 'scenes' && (
               <WorkshopScenesTab
                 scenes={activeCampaign?.scenes || []}
+                campaignCharacters={activeCampaign?.characters || []}
+                campaignPropAssets={activeCampaign?.propAssets || []}
+                lowResolutionImageIssues={lowResolutionImageIssues}
+                isCheckingSceneImageQuality={isCheckingSceneImageQuality}
                 onComposeScene={(sc) => {
                   setSceneToEdit(sc);
                   setIsComposingScene(true);
                 }}
+                onPrepareScene={(sc) => {
+                  setSceneToEdit(sc);
+                  setSceneToSaveAsTemplate(null);
+                  setIsPreparingScene(true);
+                }}
+                onPreviewScene={(sc) => void handlePreviewScene(sc)}
+                onSaveAsTemplate={(sc) => {
+                  setSceneToEdit(sc);
+                  setSceneToSaveAsTemplate(sc.id);
+                  setIsPreparingScene(true);
+                }}
+                onDuplicateScene={(sc) => void handleDuplicateScene(sc)}
             onTransferScene={(sc) => setSceneToTransfer(sc)}
             onDeleteScene={handleDeleteScene}
             onOpenBackupModal={() => setShowBackupModal(true)}
@@ -515,6 +658,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
             {activeTab === 'characters' && (
               <WorkshopCharactersTab
                 characters={activeCampaign?.characters || []}
+                scenes={activeCampaign?.scenes || []}
                 onAddCharacter={() => {
                   setCharToEdit(null);
                   setShowCharModal(true);
@@ -524,13 +668,26 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
                   setShowCharModal(true);
                 }}
                 onDeleteCharacter={handleDeleteCharacter}
+                onOpenScene={(scene) => {
+                  setSceneToEdit(scene);
+                  setSceneToSaveAsTemplate(null);
+                  setIsPreparingScene(true);
+                }}
               />
             )}
 
             {activeTab === 'assets' && (
               <WorkshopAssetsTab
                 onOpenResourcePacksModal={() => setShowResourcePacksModal(true)}
-                onOpenAssetPicker={() => setShowAssetPicker(true)}
+                onOpenStorageAudit={() => setShowStorageAuditModal(true)}
+                onOpenAssetPicker={() => {
+                  setAssetPickerPurpose('browse');
+                  setShowAssetPicker(true);
+                }}
+                onImportAsset={() => {
+                  setAssetPickerPurpose('import');
+                  setShowAssetPicker(true);
+                }}
                 onOpenBackupModal={() => setShowBackupModal(true)}
               />
             )}
@@ -551,10 +708,38 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
         />
       )}
 
+      {isPreparingScene && activeCampaign && (
+        <SceneEditModal
+          isOpen
+          sceneToEdit={sceneToEdit}
+          openSaveTemplateOnOpen={Boolean(sceneToEdit && sceneToSaveAsTemplate === sceneToEdit.id)}
+          campaign={activeCampaign}
+          campaignCharacters={activeCampaign.characters}
+          onSave={handleSaveSceneFromStudio}
+          onClose={() => {
+            setIsPreparingScene(false);
+            setSceneToEdit(null);
+            setSceneToSaveAsTemplate(null);
+          }}
+        />
+      )}
+
+      {sceneToPreview && (
+        <ScenePreviewModal
+          key={sceneToPreview.id}
+          scene={sceneToPreview}
+          campaignCharacters={activeCampaign?.characters || []}
+          onClose={() => setSceneToPreview(null)}
+        />
+      )}
+
       {/* MODAL DE PERSONAJE */}
       <CharacterEditModal
         isOpen={showCharModal}
         charToEdit={charToEdit}
+        linkedSceneNames={charToEdit && activeCampaign
+          ? getScenesUsingCharacter(activeCampaign.scenes, charToEdit.id).map((scene) => scene.name)
+          : []}
         onSave={handleSaveCharacter}
         onClose={() => {
           setShowCharModal(false);
@@ -566,6 +751,9 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
       <AssetPickerModal
         isOpen={showAssetPicker}
         mode="all"
+        initialTab={assetPickerPurpose === 'browse' ? 'library' : 'device'}
+        browseOnly={assetPickerPurpose === 'browse'}
+        libraryImportMode={assetPickerPurpose === 'import'}
         onSelectAsset={() => {
           setShowAssetPicker(false);
         }}
@@ -593,6 +781,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
           scene={sceneToTransfer}
           currentCampaignId={activeCampaign?.id}
           onClose={() => setSceneToTransfer(null)}
+          onOpenSession={(sessionId) => onOpenPreparation?.(sessionId, sceneToTransfer.id)}
           onTransferred={() => {
             setSceneToTransfer(null);
           }}
@@ -605,6 +794,10 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby }) => 
         onClose={() => setShowBackupModal(false)}
         onRefreshCampaigns={loadCampaigns}
       />
+
+      {showStorageAuditModal && (
+        <StorageAuditModal onClose={() => setShowStorageAuditModal(false)} />
+      )}
     </div>
   );
 };

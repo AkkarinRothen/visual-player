@@ -126,6 +126,7 @@ export const App: React.FC = () => {
   const [roomCode, setRoomCode] = useState<string>(initialRoute.roomCode);
   const [pairingSecret, setPairingSecret] = useState<string>(initialRoute.pairingSecret);
   const [initialCheckpointId, setInitialCheckpointId] = useState<string | undefined>(undefined);
+  const [workshopHandoff, setWorkshopHandoff] = useState<{ sessionId: string; sceneId: string } | null>(null);
 
   useEffect(() => {
     if (initialRoute.shouldScrubUrl) {
@@ -209,7 +210,16 @@ export const App: React.FC = () => {
   const handleSelectRole = (selectedRole: Role, code?: string, checkpointId?: string) => {
     setRoomCode(code ? normalizeRoomCode(code) : '');
     setInitialCheckpointId(checkpointId || undefined);
+    setWorkshopHandoff(null);
     setRole(selectedRole);
+  };
+
+  const handleOpenWorkshopPreparation = (sessionId: string, sceneId: string) => {
+    setRoomCode('');
+    setPairingSecret('');
+    setInitialCheckpointId(undefined);
+    setWorkshopHandoff({ sessionId, sceneId });
+    setRole('master');
   };
 
   const handleExitToLobby = () => {
@@ -242,11 +252,13 @@ export const App: React.FC = () => {
                 initialRoomCode={roomCode}
                 pairingSecret={pairingSecret}
                 initialCheckpointId={initialCheckpointId}
+                initialSessionId={workshopHandoff?.sessionId}
+                initialSceneId={workshopHandoff?.sceneId}
                 onExitToLobby={handleExitToLobby}
               />
             )}
             {role === 'workshop' && (
-              <WorkshopView onExitToLobby={handleExitToLobby} />
+              <WorkshopView onExitToLobby={handleExitToLobby} onOpenPreparation={handleOpenWorkshopPreparation} />
             )}
           </Suspense>
         </ErrorBoundary>

@@ -170,8 +170,140 @@ export async function saveSceneAsCompositionPreset(
   return preset;
 }
 
+/** Saves a complete scene as a device-local template shared across campaigns. */
+export async function saveSceneAsReusableTemplate(
+  scene: Scene,
+  name: string,
+  description?: string
+): Promise<SceneCompositionPreset> {
+  const sceneSnapshot: Scene = JSON.parse(JSON.stringify({ ...scene, dmNotes: undefined }));
+  const now = Date.now();
+  const template: SceneCompositionPreset = {
+    id: generateId('scp'),
+    templateType: 'scene_template',
+    name: name.trim(),
+    description: description?.trim() || undefined,
+    thumbnailUrl: scene.backgroundUrl,
+    sceneSnapshot,
+    characters: [],
+    props: [],
+    schemaVersion: 2,
+    isDeleted: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await db.scenePresets.put(template);
+  return template;
+}
+
+export async function getReusableSceneTemplates(): Promise<SceneCompositionPreset[]> {
+  const templates = await db.scenePresets.toArray();
+  return templates
+    .filter((item) => item.templateType === 'scene_template' && !item.isDeleted && item.sceneSnapshot)
+    .sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt));
+}
+
+export async function instantiateReusableSceneTemplate(templateId: string): Promise<Scene> {
+  const template = await db.scenePresets.get(templateId);
+  if (template?.templateType !== 'scene_template' || !template.sceneSnapshot) {
+    throw new Error('Plantilla de escena no encontrada');
+  }
+  const snapshot: Scene = JSON.parse(JSON.stringify(template.sceneSnapshot));
+  const idMap = new Map<string, string>();
+  const register = (id?: string) => {
+    if (id && !idMap.has(id)) idMap.set(id, generateId('inst'));
+  };
+  const registerProps = (items?: SceneProp[]) => items?.forEach((item) => register(item.id));
+  const registerCharacters = (items?: CharacterOnScreen[]) => items?.forEach((item) => {
+    register(item.id);
+    register(item.instanceId);
+  });
+  const registerLights = (items?: SceneLight[]) => items?.forEach((item) => register(item.id));
+  const registerEmitters = (items?: SceneZoneEmitter[]) => items?.forEach((item) => register(item.id));
+  registerProps(snapshot.props);
+  registerCharacters(snapshot.activeCharacters);
+  registerLights(snapshot.lights);
+  registerEmitters(snapshot.emitters);
+  snapshot.interactions?.forEach((item) => {
+    register(item.id);
+    register(item.targetInstanceId);
+    item.transitions.forEach((transition) => {
+      register(transition.id);
+      register(transition.lightId);
+      register(transition.emitterId);
+    });
+  });
+  snapshot.occlusionRegions?.forEach((item) => register(item.id));
+  snapshot.waypoints?.forEach((item) => register(item.id));
+  snapshot.variants?.forEach((variant) => {
+    register(variant.id);
+    registerProps(variant.props);
+    registerCharacters(variant.activeCharacters);
+    registerLights(variant.lights);
+    registerEmitters(variant.emitters);
+    variant.occlusionRegions?.forEach((item) => register(item.id));
+    variant.waypoints?.forEach((item) => register(item.id));
+    variant.savedCameraPresets?.forEach((item) => register(item.id));
+  });
+  const remap = (id?: string) => (id ? idMap.get(id) || id : id);
+  const mapProps = (items?: SceneProp[]) => items?.map((item) => ({ ...item, id: remap(item.id)! }));
+  const mapCharacters = (items?: CharacterOnScreen[]) => items?.map((item) => ({
+    ...item,
+    id: remap(item.id)!,
+    instanceId: remap(item.instanceId),
+    privateLabel: undefined,
+  }));
+  const mapLights = (items?: SceneLight[]) => items?.map((item) => ({
+    ...item,
+    id: remap(item.id)!,
+    attachedTo: item.attachedTo ? { ...item.attachedTo, targetId: remap(item.attachedTo.targetId)! } : undefined,
+  }));
+  const mapEmitters = (items?: SceneZoneEmitter[]) => items?.map((item) => ({
+    ...item,
+    id: remap(item.id)!,
+    attachedTo: item.attachedTo ? { ...item.attachedTo, instanceId: remap(item.attachedTo.instanceId)! } : undefined,
+  }));
+  return {
+    ...snapshot,
+    id: generateId('scene'),
+    dmNotes: undefined,
+    // Character IDs belong to the source campaign; the editor resolves them against the target.
+    suggestedNpcIds: [],
+    activeVariantId: remap(snapshot.activeVariantId),
+    props: mapProps(snapshot.props),
+    activeCharacters: mapCharacters(snapshot.activeCharacters),
+    lights: mapLights(snapshot.lights),
+    emitters: mapEmitters(snapshot.emitters),
+    interactions: snapshot.interactions?.map((interaction) => ({
+      ...interaction,
+      id: remap(interaction.id)!,
+      targetInstanceId: remap(interaction.targetInstanceId)!,
+      transitions: interaction.transitions.map((transition) => ({
+        ...transition,
+        id: remap(transition.id)!,
+        lightId: remap(transition.lightId),
+        emitterId: remap(transition.emitterId),
+      })),
+    })),
+    occlusionRegions: snapshot.occlusionRegions?.map((item) => ({ ...item, id: remap(item.id)! })),
+    waypoints: snapshot.waypoints?.map((item) => ({ ...item, id: remap(item.id)! })),
+    variants: snapshot.variants?.map((variant) => ({
+      ...variant,
+      id: remap(variant.id)!,
+      props: mapProps(variant.props),
+      activeCharacters: mapCharacters(variant.activeCharacters),
+      lights: mapLights(variant.lights),
+      emitters: mapEmitters(variant.emitters),
+      occlusionRegions: variant.occlusionRegions?.map((item) => ({ ...item, id: remap(item.id)! })),
+      waypoints: variant.waypoints?.map((item) => ({ ...item, id: remap(item.id)! })),
+      savedCameraPresets: variant.savedCameraPresets?.map((item) => ({ ...item, id: remap(item.id)! })),
+    })),
+  };
+}
+
 export async function getSceneCompositionPresets(campaignId?: string): Promise<SceneCompositionPreset[]> {
   let presets = await db.scenePresets.toArray();
+  presets = presets.filter((p) => p.templateType !== 'scene_template');
   if (campaignId && campaignId !== 'all') {
     presets = presets.filter((p) => !p.campaignId || p.campaignId === campaignId);
   }

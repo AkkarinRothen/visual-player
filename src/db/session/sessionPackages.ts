@@ -14,7 +14,7 @@ import { generateId } from '../dbUtils';
 import {
   scanSessionAssetDependencies,
   downloadExternalAssetsForSession,
-  registerImmutableAsset,
+  registerOptimizedAsset,
   convertBlobUrlToDataUrl,
   type StoredAsset,
   type AssetDependencyItem,
@@ -274,25 +274,43 @@ export async function packSessionForExport(
   for (const a of allStored) {
     assetMap.set(a.id, a);
     assetMap.set(a.dataUrl, a);
+    if (a.originalDataUrl) assetMap.set(a.originalDataUrl, a);
+    if (a.thumbnailUrl) assetMap.set(a.thumbnailUrl, a);
+    if (a.posterDataUrl) assetMap.set(a.posterDataUrl, a);
     if (a.originUrl) assetMap.set(a.originUrl, a);
   }
 
-  const packedAssets: Array<{ id: string; name: string; type: 'image' | 'video' | 'audio'; dataUrl: string }> = [];
+  const packedAssets: GameSessionPackage['assets'] = [];
+  const packedAssetIds = new Set<string>();
+  const addPackedAsset = (asset: GameSessionPackage['assets'][number]) => {
+    if (packedAssetIds.has(asset.id)) return;
+    packedAssetIds.add(asset.id);
+    packedAssets.push(asset);
+  };
   const missingAssets: MissingAssetInfo[] = preflightReport ? [...preflightReport.missing] : [];
 
   for (const dep of dependencies) {
     if (dep.url.startsWith('data:')) {
-      packedAssets.push({
-        id: generateId('asset'),
-        name: dep.context,
-        type: dep.type,
-        dataUrl: dep.url,
+      const stored = assetMap.get(dep.url);
+      addPackedAsset({
+        id: stored?.id || generateId('asset'),
+        name: stored?.name || dep.context,
+        type: stored?.type || dep.type,
+        dataUrl: stored?.dataUrl || dep.url,
+        thumbnailUrl: stored?.thumbnailUrl,
+        originalDataUrl: stored?.originalDataUrl,
+        isOriginalFile: stored?.isOriginalFile,
+        originalSize: stored?.originalSize,
+        optimizedSize: stored?.optimizedSize,
+        sourceDimensions: stored?.sourceDimensions,
+        dimensions: stored?.dimensions,
+        sha256: stored?.sha256,
       });
       continue;
     }
     if (dep.url.startsWith('blob:')) {
       const dataUrl = await convertBlobUrlToDataUrl(dep.url);
-      packedAssets.push({
+      addPackedAsset({
         id: generateId('asset'),
         name: dep.context,
         type: dep.type,
@@ -302,11 +320,19 @@ export async function packSessionForExport(
     }
     const found = assetMap.get(dep.url);
     if (found) {
-      packedAssets.push({
+      addPackedAsset({
         id: found.id,
         name: found.name,
         type: found.type,
         dataUrl: found.dataUrl,
+        thumbnailUrl: found.thumbnailUrl,
+        originalDataUrl: found.originalDataUrl,
+        isOriginalFile: found.isOriginalFile,
+        originalSize: found.originalSize,
+        optimizedSize: found.optimizedSize,
+        sourceDimensions: found.sourceDimensions,
+        dimensions: found.dimensions,
+        sha256: found.sha256,
       });
     } else if (!preflightReport) {
       missingAssets.push({
@@ -397,7 +423,19 @@ export async function importSessionPackageWithRemap(
   return await db.transaction('rw', [db.sessions, db.assets, db.campaigns], async () => {
     // 1. Importar activos a db.assets de forma inmutable
     for (const asset of pkg.assets) {
-      await registerImmutableAsset(asset.name, asset.type, asset.dataUrl);
+      await registerOptimizedAsset({
+        name: asset.name,
+        type: asset.type,
+        dataUrl: asset.dataUrl,
+        thumbnailUrl: asset.thumbnailUrl,
+        originalDataUrl: asset.originalDataUrl,
+        isOriginalFile: asset.isOriginalFile,
+        originalSize: asset.originalSize,
+        optimizedSize: asset.optimizedSize,
+        sourceDimensions: asset.sourceDimensions,
+        dimensions: asset.dimensions,
+        sha256: asset.sha256,
+      });
     }
 
     // 2. Determinar o crear la campaña

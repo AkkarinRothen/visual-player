@@ -14,6 +14,19 @@ export interface CameraTransitionDirective {
   durationMs: number;
 }
 
+export interface SceneRevealHistoryEntry {
+  sceneId: string;
+  variantId?: string;
+  cueKey: string;
+  label: string;
+  propIds: string[];
+  characterIds: string[];
+  previousLighting: LightingFilter;
+  previousCamera?: CameraTransform;
+  previousManualCameraOverride?: boolean;
+  cameraChanged?: boolean;
+}
+
 export interface StagePing {
   id: string;
   x: number; // 0-100% left
@@ -67,6 +80,7 @@ export interface DisplayState {
   } | null;
   combatState: CombatState;
   activeTransitions?: ElementTransitionDirective[];
+  sceneRevealHistory?: SceneRevealHistoryEntry[];
   dialogue?: CinematicDialogue | null;
   cinematicDialogue?: CinematicDialogue | null;
   camera?: CameraTransform;

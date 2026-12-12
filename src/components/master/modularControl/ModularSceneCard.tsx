@@ -20,8 +20,11 @@ import {
   Lock,
   Undo2,
   Star,
+  Pencil,
+  BookmarkCheck,
+  Sparkles,
 } from 'lucide-react';
-import type { Scene, SceneProp } from '../../../types';
+import type { Scene, SceneProp, SceneVariant } from '../../../types';
 import { triggerHaptic } from '../../../utils/haptics';
 
 export interface ModularSceneCardProps {
@@ -29,9 +32,12 @@ export interface ModularSceneCardProps {
   scenes?: Scene[];
   sceneName: string;
   backgroundUrl: string;
+  activeVariantId?: string;
   onSelectScene?: (scene: Scene) => void;
+  onSelectSceneVariant?: (variant: SceneVariant) => void;
   onOpenScenePicker?: () => void;
   onCreateNewScene?: () => void;
+  onEditScene?: (scene: Scene) => void;
   onTriggerTransition?: () => void;
   onUploadBackground?: () => void;
   onQuickUploadBackgroundFile?: (file: File) => void;
@@ -45,6 +51,13 @@ export interface ModularSceneCardProps {
   onTogglePropVisibility?: (id: string) => void;
   onRemoveProp?: (id: string) => void;
   onSavePropsToScene?: () => void;
+  onSaveFullSceneState?: () => void;
+  onRevealNextSceneCue?: () => void;
+  onUndoLastSceneReveal?: () => void;
+  lastSceneRevealLabel?: string;
+  presentationStep?: { label: string; index: number; total: number; elements?: string[] };
+  onResetSceneVisibility?: () => void;
+  hasHiddenCharacters?: boolean;
   previousScene?: Scene | null;
   onReturnToPreviousScene?: () => void;
   sceneTransitionStyle?: 'fade' | 'cut' | 'dip_black';
@@ -59,9 +72,12 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
   scenes = [],
   sceneName,
   backgroundUrl,
+  activeVariantId,
   onSelectScene,
+  onSelectSceneVariant,
   onOpenScenePicker,
   onCreateNewScene,
+  onEditScene,
   onTriggerTransition,
   onUploadBackground,
   onQuickUploadBackgroundFile,
@@ -75,6 +91,13 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
   onTogglePropVisibility,
   onRemoveProp,
   onSavePropsToScene,
+  onSaveFullSceneState,
+  onRevealNextSceneCue,
+  onUndoLastSceneReveal,
+  lastSceneRevealLabel,
+  presentationStep,
+  onResetSceneVisibility,
+  hasHiddenCharacters = false,
   previousScene = null,
   onReturnToPreviousScene,
   sceneTransitionStyle = 'fade',
@@ -128,6 +151,7 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
   const activeSceneIndex = currentScene
     ? scenes.findIndex((sc) => sc.id === currentScene.id)
     : scenes.findIndex((sc) => sc.name === sceneName);
+  const nextHiddenProp = propsOnMap.find((prop) => prop.visible === false);
 
   const cycleMap = (delta: -1 | 1) => {
     if (!onSelectScene || scenes.length < 2) return;
@@ -145,6 +169,21 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
           <span>Mapa y escena</span>
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          {(nextHiddenProp || hasHiddenCharacters) && onRevealNextSceneCue && (
+            <button type="button" className="stage-fx-pill" onClick={onRevealNextSceneCue} title={`Revela ${presentationStep?.label || 'el siguiente grupo de imágenes o personajes'}`}>
+              <Eye size={13} /><span>{presentationStep ? `${presentationStep.index}/${presentationStep.total} · ${presentationStep.label}` : 'Siguiente momento'}</span>
+            </button>
+          )}
+          {lastSceneRevealLabel && onUndoLastSceneReveal && (
+            <button type="button" className="stage-fx-pill" onClick={onUndoLastSceneReveal} title={`Volver a ocultar: ${lastSceneRevealLabel}`}>
+              <EyeOff size={13} /><span>Ocultar anterior</span>
+            </button>
+          )}
+          {currentScene && onResetSceneVisibility && (
+            <button type="button" className="stage-fx-pill" onClick={onResetSceneVisibility} title="Volver a la visibilidad preparada de esta escena">
+              <EyeOff size={13} /><span>Restablecer</span>
+            </button>
+          )}
           {onToggleFitMode && (
             <button
               type="button"
@@ -195,6 +234,17 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
         </div>
       </div>
 
+      {presentationStep?.elements && presentationStep.elements.length > 0 && onRevealNextSceneCue && (
+        <div
+          role="status"
+          aria-label={`Próximo momento: ${presentationStep.label}. Aparecen: ${presentationStep.elements.join(', ')}`}
+          style={{ marginTop: '8px', padding: '7px 9px', borderRadius: '8px', background: 'rgba(14, 165, 233, 0.08)', border: '1px solid rgba(56, 189, 248, 0.16)', color: '#bae6fd', fontSize: '0.7rem', lineHeight: 1.4 }}
+        >
+          <strong>Próximo: </strong>{presentationStep.elements.slice(0, 4).join(' · ')}
+          {presentationStep.elements.length > 4 ? ` · +${presentationStep.elements.length - 4} más` : ''}
+        </div>
+      )}
+
       {/* Active scene summary */}
       <div className="modular-scene-row">
         <img
@@ -215,6 +265,64 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
             {currentScene?.name ? 'Mapa activo en mesa' : 'Mesa en vivo'}
           </span>
         </div>
+        {currentScene && (onEditScene || onSaveFullSceneState) && (
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
+            {onSaveFullSceneState && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('confirm');
+                  onSaveFullSceneState();
+                }}
+                data-testid="modular-save-full-scene-btn"
+                title={`Guardar fondo, imágenes, personajes, clima y luz dentro de "${currentScene.name}"`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '5px 8px',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(52, 211, 153, 0.48)',
+                  background: 'rgba(16, 185, 129, 0.16)',
+                  color: '#6ee7b7',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <BookmarkCheck size={13} />
+                <span>Guardar</span>
+              </button>
+            )}
+            {onEditScene && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  onEditScene(currentScene);
+                }}
+                data-testid="modular-edit-scene-btn"
+                title={`Editar condiciones, imágenes y variantes de "${currentScene.name}"`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '5px 8px',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(148, 163, 184, 0.3)',
+                  background: 'rgba(15, 23, 42, 0.72)',
+                  color: '#e2e8f0',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Pencil size={12} />
+                <span>Editar</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Primary actions */}
@@ -302,6 +410,90 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
           </button>
         )}
       </div>
+
+      {/* Prepared Scene Variants Strip */}
+      {currentScene?.variants && currentScene.variants.length > 0 && onSelectSceneVariant && (
+        <div
+          data-testid="modular-scene-variants-strip"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            overflowX: 'auto',
+            padding: '2px 0',
+          }}
+        >
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              color: '#fbbf24',
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <Sparkles size={11} />
+            Estados:
+          </span>
+          {onSelectScene && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                onSelectScene({ ...currentScene, activeVariantId: undefined });
+              }}
+              style={{
+                padding: '4px 9px',
+                borderRadius: '999px',
+                border: !activeVariantId
+                  ? '1px solid rgba(245, 158, 11, 0.7)'
+                  : '1px solid rgba(148, 163, 184, 0.25)',
+                background: !activeVariantId ? 'rgba(245, 158, 11, 0.2)' : 'rgba(15, 23, 42, 0.65)',
+                color: !activeVariantId ? '#fde68a' : '#cbd5e1',
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+                cursor: 'pointer',
+              }}
+            >
+              Base
+            </button>
+          )}
+          {currentScene.variants.map((variant) => {
+            const isVariantActive = activeVariantId === variant.id;
+            return (
+              <button
+                key={variant.id}
+                type="button"
+                data-testid={`modular-scene-variant-${variant.id}`}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onSelectSceneVariant(variant);
+                }}
+                style={{
+                  padding: '4px 9px',
+                  borderRadius: '999px',
+                  border: isVariantActive
+                    ? '1px solid rgba(245, 158, 11, 0.75)'
+                    : '1px solid rgba(148, 163, 184, 0.25)',
+                  background: isVariantActive ? 'rgba(245, 158, 11, 0.22)' : 'rgba(15, 23, 42, 0.65)',
+                  color: isVariantActive ? '#fde68a' : '#e2e8f0',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                }}
+              >
+                {variant.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* 1-Tap Map Switcher Carousel */}
       {scenes.length > 0 && onSelectScene && (
@@ -545,6 +737,28 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
                           EN MESA
                         </span>
                       )}
+                      {((sc.variants && sc.variants.length > 0) || (sc.props && sc.props.length > 0)) && (
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: '3px',
+                            left: '3px',
+                            fontSize: '0.56rem',
+                            fontWeight: 700,
+                            padding: '1px 5px',
+                            borderRadius: '999px',
+                            background: 'rgba(15, 23, 42, 0.85)',
+                            color: '#fde68a',
+                          }}
+                        >
+                          {[
+                            sc.variants && sc.variants.length > 0 ? `${sc.variants.length} var` : '',
+                            sc.props && sc.props.length > 0 ? `${sc.props.length} img` : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      )}
                     </div>
                     <span
                       style={{
@@ -613,6 +827,7 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
               <ImageIcon size={13} />
               Imágenes integradas en el mapa ({propsOnMap.length})
             </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             {currentScene && onSavePropsToScene && (
               <button
                 type="button"
@@ -637,6 +852,7 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
                 <span>Guardar en mapa</span>
               </button>
             )}
+            </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>

@@ -66,6 +66,11 @@ export interface SessionPanelProps {
   // Compositor & Variants
   onOpenCompositor?: () => void;
   onSelectSceneVariant?: (variant: SceneVariant) => void;
+  onRevealNextSceneCue?: () => void;
+  onUndoLastSceneReveal?: () => void;
+  lastSceneRevealLabel?: string;
+  presentationStep?: { label: string; index: number; total: number; elements?: string[] };
+  onResetSceneVisibility?: () => void;
   // Combat shortcuts
   onNextCombatTurn?: () => void;
   onPrevCombatTurn?: () => void;
@@ -168,7 +173,9 @@ export interface SessionPanelProps {
   onSaveManualCheckpoint?: () => void;
   onOpenCheckpoints?: () => void;
   onCreateNewScene?: () => void;
+  onEditScene?: (scene: Scene) => void;
   onSavePropsToScene?: () => void;
+  onSaveFullSceneState?: () => void;
   previousScene?: Scene | null;
   onReturnToPreviousScene?: () => void;
   onSaveAtmosphereToScene?: () => void;
@@ -214,6 +221,11 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
   onToggleClassicView,
   onOpenCompositor,
   onSelectSceneVariant,
+  onRevealNextSceneCue,
+  onUndoLastSceneReveal,
+  lastSceneRevealLabel,
+  presentationStep,
+  onResetSceneVisibility,
   onNextCombatTurn,
   onPrevCombatTurn,
   onPublishDialogue,
@@ -266,7 +278,9 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
   onSaveManualCheckpoint,
   onOpenCheckpoints,
   onCreateNewScene,
+  onEditScene,
   onSavePropsToScene,
+  onSaveFullSceneState,
   previousScene,
   onReturnToPreviousScene,
   onSaveAtmosphereToScene,
@@ -555,9 +569,17 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
             onUpdateCharacter={onUpdateCharacter}
             onUpdateDisplayField={onUpdateDisplayField}
             onSelectScene={onSelectScene}
+            onSelectSceneVariant={onSelectSceneVariant}
+            onRevealNextSceneCue={onRevealNextSceneCue}
+            onUndoLastSceneReveal={onUndoLastSceneReveal}
+            lastSceneRevealLabel={lastSceneRevealLabel}
+            presentationStep={presentationStep}
+            onResetSceneVisibility={onResetSceneVisibility}
             onOpenScenePicker={() => onSwitchToTab('library')}
             onCreateNewScene={onCreateNewScene}
+            onEditScene={onEditScene}
             onSavePropsToScene={onSavePropsToScene}
+            onSaveFullSceneState={onSaveFullSceneState}
             previousScene={previousScene}
             onReturnToPreviousScene={onReturnToPreviousScene}
             onSaveAtmosphereToScene={onSaveAtmosphereToScene}

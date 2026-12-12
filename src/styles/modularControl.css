@@ -1803,6 +1803,12 @@
   color: #94a3b8;
 }
 
+.mobile-pack-resource-quality {
+  font-size: 0.6rem;
+  color: #86efac;
+  font-weight: 700;
+}
+
 .mobile-pack-resource-action {
   display: inline-flex;
   align-items: center;

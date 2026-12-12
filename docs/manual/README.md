@@ -24,6 +24,7 @@ No necesitás saber programación. Cuando un paso diga «tocá», también podé
 - [Entender las palabras de la app](#glosario).
 
 <a id="primeros-pasos"></a>
+
 ## Tu primera partida
 
 ### 1. Prepará los dispositivos
@@ -49,6 +50,7 @@ Necesitás tener acceso a la app en el dispositivo que usará quien dirige y en 
 - **Modo Simple (Mapas y Personajes) y Modo Completo:** En la barra superior del Control Remoto tenés el selector **Simple | Completo** (inicia en **Simple** de forma predeterminada y recuerda tu elección) y, cuando la Mesa está conectada, el botón **Reenviar escena a la Mesa** junto al indicador de red para sincronizar de inmediato ante cualquier desfasaje. En **Simple**, la interfaz deja solo lo esencial para dirigir con mapas y personajes: el visor 16:9 con cuadrícula, **Ping láser** (para señalar puntos del mapa al grupo con un anillo luminoso y selector rápido de 3 colores —*Ámbar*, *Rojo* y *Cian*—, manteniendo presionado el mapa medio segundo con el dedo sin cambiar de modo, o `Alt+Clic` en PC), **Niebla de Guerra rápida** (opaca para jugadores y semitransparente para el DM, con modos **Revelar** y **Tapar**, pinceles `Peq`/`Med`/`Gra` y memoria automática por cada mapa al cambiar de escena), `+ Imagen`, Zoom (con doble toque en el mapa para acercar `1.8x` en ese punto o volver a `100%`, y paneo arrastrando el fondo del mapa), selector rápido de mapas y barra contextual al tocar un personaje (**Mover al tocar**, **Destacar / Spotlight**, **Espejo**, **Ocultar/Mostrar**, **Enfocar cámara** y ajuste fino con flechas del teclado en PC), la barra de **Cartel** + buscador (`Ctrl+K`), las tarjetas **Mapa y escena** (con botón de 1 toque **Mapa entero / Llenar** y botón **Galería** con aviso `Enviando…`) y **Personajes en mesa** (con botón **Solo mapa / Mostrar PJ**, estrella **Destacar / Spotlight** y tira **Sumar al mapa en 1 toque**), y dos pestañas (**Mapas y Personajes** y **Campañas**; en celular la barra inferior muestra **Mapas**, **Escena** y **Campañas**). Cuando necesites **Combate**, **Ambiente**, **Audio**, **Momentos**, **Preparación / Borradores**, **Notas**, **FX / Dados** o **Vista Clásica**, tocá **Completo** para recuperar todas las herramientas en 1 toque.
 - **Encuadre privado del DM:** En el visor del Panel Modular, acercá o desplazá el mapa para inspeccionar una zona. Tocá **Mostrar encuadre en Mesa** para enviar ese encuadre a los jugadores cuando la Mesa esté conectada.
 - **Panel Modular unificado como vista predeterminada:** Al abrir la pestaña principal (**Sesión**), Visual Player inicia directamente en el **Panel Modular** tanto en escritorio (2 columnas: escenario 16:9 fijo a la izquierda con barra rápida debajo + tarjetas de control a la derecha) como en celular/tablet. Si preferís el formulario tradicional, podés alternar con 1 toque a **Vista Clásica** (en el selector superior) y volver en cualquier momento con el botón **Panel Modular**. En **Vista Clásica**, **Cambiar Mapa / Escenario** incluye flechas anterior/siguiente (`Alt+←` / `Alt+→`), buscador (> 4 mapas) y **Nuevo mapa**, y debajo cuenta con **Imágenes en el mapa** (botón **+ Imagen al mapa**, arrastrar y soltar, tamaño `-`/`+`, capa **Fondo** / **Medio** / **Frente**, ocultar, duplicar, promover a fondo y **Guardar en mapa**). Además, `Ctrl+K` (o el botón `Ctrl+K` bajo el visor) abre la paleta rápida para saltar a cualquier mapa desde cualquier pestaña.
+  Al arrastrar una imagen al escenario en cualquiera de los dos paneles, se aplica el original completo y se guarda en **Mi Biblioteca** para reutilizarla. Si el optimizador no está disponible, se intenta guardar igualmente el archivo original; si falla el guardado, la imagen se agrega al mapa y aparece un aviso.
 - **Editor de escena en el celular:** Al tocar **Editar escena**, el editor ocupa toda la pantalla. El escenario 16:9 se muestra completo y permanece fijado arriba mientras desplazás las capas y controles; las figuras y tokens se mantienen dentro de sus bordes para que puedas verlos enteros. **Deshacer**, **Cerrar** y **Listo** permanecen abajo. En **Cambios en directo** podés tocar y arrastrar NPCs y ver el resultado en la Mesa sin una publicación adicional.
 - **Herramientas de mesa en el celular:** En la barra inferior tocá **Más** y luego **Herramientas de mesa**. Desde esa hoja inferior podés moverte por las pestañas **Publicar**, **Escena**, **Partida** y **Sistema**. Ahí podés cambiar entre **En vivo** y **Preparación**, publicar o descartar cambios, abrir escena y cámara, acceder a recursos, combate, historial, presets, diagnóstico y **Modo Partida**.
 - **Acceso directo a Escena:** La barra inferior también incluye **Escena**. Tocá ese botón para abrir directamente el editor táctil y mover personajes, cambiar el fondo u ordenar la composición durante la mesa.
@@ -62,9 +64,10 @@ Necesitás tener acceso a la app en el dispositivo que usará quien dirige y en 
   5. **Acciones de ambientación de 1 toque:** Acceso directo para el pulgar a **Relámpago**, **Sacudir pantalla**, alternar **Cartel** y abrir el panel completo de **Combate**.
   6. **Dock de emergencia persistente:** Ubicado al alcance de la mano con **Mute Total** (silencia todo el audio de inmediato), **Blackout** (con doble toque de protección para evitar apagados accidentales) y **Parar Momento** (si hay una secuencia cinemática ejecutándose).
 - **Panel de Control Modular e Inspector:** Segunda opción del selector de sesión, recomendada cuando necesitás interactuar directamente sobre las figuras del escenario:
-  1. **Escenario 16:9 persistente y barra rápida:** Ubicado en la columna izquierda fija en escritorio (y arriba en celular/tablet) sin recortes ni doble desplazamiento vertical, muestra fielmente lo que ve la Mesa. Arriba a la izquierda, si la campaña tiene varios mapas, aparece un selector rápido con flechas (**Mapa anterior** / **Mapa siguiente**, también accesibles con `Alt+←` / `Alt+→`). Abajo a la izquierda contás con el **control rápido de Cámara / Zoom** (`-`, porcentaje/reinicio `100%`, `+`, rueda `Ctrl + scroll` y flechas de paneo + reinicio cuando el zoom supera 100%). Podés tocar directamente cualquier figura o imagen integrada para seleccionarla o arrastrarla suavemente para reubicarla en directo con **snapping magnético inteligente** (se imanta a las casillas si la cuadrícula está encendida, o a la línea de suelo de los compañeros si está apagada). También podés **arrastrar y soltar uno o varios archivos de imagen** directamente sobre el escenario 16:9 (o pegar una imagen con `Ctrl+V`) para integrarlos al mapa en el punto exacto. Arriba a la derecha contás con el conmutador de **Cuadrícula táctica**, el botón **Integrar imagen al mapa** (icono de imagen con `+`), el botón de **Formaciones rápidas** (icono de destello), el botón de **Plantillas de área de efecto (AoE)** (icono de llama, para proyectar y ajustar en vivo **Bola de Fuego 20 ft**, **Cono de Frío 30 ft**, **Telaraña 20 ft** o **Relámpago 60 ft**, moverlas con flechas, rotarlas `+45°` y limpiarlas con **Limpiar AoE**) y el botón para **Maximizar / Pantalla completa**. Justo debajo del visor 16:9 se ubica la **Barra rápida del escenario** con interruptor **Cartel** + título editable al vuelo, **Relámpago**, **Sacudir**, **Música / Pausa**, accesos **FX / Dados** y **Recursos** en escritorio (reemplazando las solapas laterales móviles para no tapar el visor) y botón **Ctrl+K** para abrir la paleta de mapas y herramientas.
+  1. **Escenario 16:9 persistente y barra rápida:** Ubicado en la columna izquierda fija en escritorio (y arriba en celular/tablet) sin recortes ni doble desplazamiento vertical, muestra fielmente lo que ve la Mesa. Arriba a la izquierda, si la campaña tiene varios mapas, aparece un selector rápido con flechas (**Mapa anterior** / **Mapa siguiente**, también accesibles con `Alt+←` / `Alt+→`). Abajo a la izquierda contás con el **control rápido de Cámara / Zoom** (`-`, porcentaje/reinicio `100%`, `+`, rueda `Ctrl + scroll` y flechas de paneo + reinicio cuando el zoom supera 100%). Podés tocar directamente cualquier figura o imagen integrada para seleccionarla o arrastrarla suavemente para reubicarla en directo con **snapping magnético inteligente** (se imanta a las casillas si la cuadrícula está encendida, o a la línea de suelo de los compañeros si está apagada). También podés **arrastrar y soltar uno o varios archivos de imagen** directamente sobre el escenario 16:9 (o pegar una imagen con `Ctrl+V`) para integrarlos al mapa en el punto exacto; esas imágenes se guardan en **Mi Biblioteca** con el original completo para volver a usarlas. Arriba a la derecha contás con el conmutador de **Cuadrícula táctica**, el botón **Integrar imagen al mapa** (icono de imagen con `+`), el botón de **Formaciones rápidas** (icono de destello), el botón de **Plantillas de área de efecto (AoE)** (icono de llama, para proyectar y ajustar en vivo **Bola de Fuego 20 ft**, **Cono de Frío 30 ft**, **Telaraña 20 ft** o **Relámpago 60 ft**, moverlas con flechas, rotarlas `+45°` y limpiarlas con **Limpiar AoE**) y el botón para **Maximizar / Pantalla completa**. Justo debajo del visor 16:9 se ubica la **Barra rápida del escenario** con interruptor **Cartel** + título editable al vuelo, **Relámpago**, **Sacudir**, **Música / Pausa**, accesos **FX / Dados** y **Recursos** en escritorio (reemplazando las solapas laterales móviles para no tapar el visor) y botón **Ctrl+K** para abrir la paleta de mapas y herramientas.
   2. **Módulos simultáneos con filtro rápido:** En la parte superior de la columna derecha tenés una barra fija de píldoras (**Todo**, **Mapa**, **PJ**, **Ambiente**, **Audio** y **Combate**) para saltar o filtrar cualquier sección al instante sin scrollear:
-     - **Mapa y escena:** Muestra la carátula, nombre y estado del mapa activo; incluye **+ Imagen** (para sumar pistas, cartas, objetos o superposiciones desde el dispositivo, la biblioteca o una URL), **Galería** (subida directa en 1 toque con estado `Enviando…`), **Subir Fondo**, **Escenas**, **Mapa entero / Llenar** y (en Modo Completo) **Transición**. Debajo ofrece un carrusel de **Cambio rápido de mapa** de 1 toque con flechas anterior/siguiente, botón **`↩ Anterior`** (`Alt+B`) para volver al último mapa proyectado, estrella **`★`** en cada miniatura para fijar favoritos al principio, selector de transición (**`Suave`** · **`Corte`** · **`Negro`**), botón **Nuevo** y filtro de búsqueda cuando hay más de 4 mapas. Cuando hay **Imágenes integradas en el mapa**, las lista con ojo para ocultar/mostrar, papelera para quitar, toque para abrir el **Inspector de imagen en el mapa** (con **grilla visual 3×3 de 9 zonas predeterminadas**, **4 presets rápidos** —*Tarjeta Izq.*, *Tarjeta Der.*, *Esquina Mini* y *Destacado*—, botón **Fija / Libre** para bloquear su posición y evitar arrastres accidentales, arrastre sincronizado en vivo, tamaño, opacidad, posición libre con guías sutiles de zona, **Colocar al tocar** y ajuste con flechas del teclado, rotación con reinicio `0°`, espejo, profundidad **Fondo** / **Medio** / **Frente**, botón **Reset** en 1 toque, **Duplicar**, **Usar como fondo** y **Quitar del mapa**) y el botón **Guardar en mapa** para conservarlas en la escena de campaña al cambiar de mapa.
+     - **Mapa y escena:** Muestra la carátula, nombre y estado del mapa activo; incluye **Guardar** (para guardar en 1 toque el fondo, encuadre, zoom, imágenes integradas, personajes, clima, iluminación, grilla y audio de la mesa dentro del escenario actual), **Editar** (para abrir el **Estudio de Escena**), **+ Imagen** (para sumar pistas, cartas, objetos o superposiciones desde el dispositivo, la biblioteca o una URL; conservar el original está activado al cargar desde el dispositivo), **Galería** (subida directa en 1 toque con estado `Enviando…`; el fondo se conserva en **Mi Biblioteca** con su original completo), **Subir Fondo**, **Escenas**, **Mapa entero / Llenar** y (en Modo Completo) **Transición**. Si el escenario tiene **Estados / Variantes** preparadas (*Día*, *Noche*, *Incendio*, etc.), aparecen como píldoras táctiles para alternar entre **Base** y cualquiera de ellas en 1 toque. Debajo ofrece un carrusel de **Cambio rápido de mapa** de 1 toque con flechas anterior/siguiente, botón **`↩ Anterior`** (`Alt+B`) para volver al último mapa proyectado, estrella **`★`** en cada miniatura para fijar favoritos al principio (más distintivos con la cantidad de variantes o imágenes preparadas), selector de transición (**`Suave`** · **`Corte`** · **`Negro`**), botón **Nuevo** y filtro de búsqueda cuando hay más de 4 mapas. Al cambiar de escenario, Visual Player guarda automáticamente los cambios hechos en la escena anterior y restaura todas las condiciones e imágenes preparadas del escenario elegido sin tener que volver a configurar nada. Si una escena antigua o la ficha de un personaje apunta a una miniatura, al cargar la campaña o seleccionarla Visual Player intenta usar el original de **Mi Biblioteca** cuando está disponible. También intenta recuperar el original al restaurar una sesión, un borrador, un punto de control o un preset de escena guardado. Cuando hay **Imágenes integradas en el mapa**, las lista con ojo para ocultar/mostrar, papelera para quitar, toque para abrir el **Inspector de imagen en el mapa** (con **grilla visual 3×3 de 9 zonas predeterminadas**, **4 presets rápidos** —*Tarjeta Izq.*, *Tarjeta Der.*, *Esquina Mini* y *Destacado*—, botón **Fija / Libre** para bloquear su posición y evitar arrastres accidentales, arrastre sincronizado en vivo, tamaño, opacidad, posición libre con guías sutiles de zona, **Colocar al tocar** y ajuste con flechas del teclado, rotación con reinicio `0°`, espejo, profundidad **Fondo** / **Medio** / **Frente**, botón **Reset** en 1 toque, **Duplicar**, **Usar como fondo** y **Quitar del mapa**) y el botón **Guardar en mapa** para conservarlas en la escena de campaña al cambiar de mapa.
+     - **Revelado gradual:** en **Imágenes integradas en el mapa**, tocá **Revelar siguiente** para mostrar una imagen oculta por vez, siguiendo el orden que preparaste en **Estudio de Escena → Imágenes**. También podés tocar el ojo de una imagen concreta para elegir cuál revelar. Al volver a una escena, se conserva el avance.
      - **Personajes en mesa:** Carrusel horizontal de figuras con retrato, nombre y subtítulo, más el botón **+ Nuevo NPC** al final del carrusel para crear y colocar una nueva figura al instante. Cada figura tiene un botón con forma de ojo para alternar al instante entre **Visible** y **Oculto**. Al tocar la tarjeta de cualquier figura, la zona inferior pasa fluidamente al **Inspector de personaje**.
      - **Ambiente:** Selector de los 6 climas en 1 toque (**Off**, **Lluvia**, **Tormenta**, **Niebla**, **Nieve**, **Cenizas**, **Luciérnagas**; tocar el clima activo lo apaga), botón **Sin efectos** en la cabecera para limpiar clima y luz en 1 toque, barra de **Intensidad** (0-100%) y paleta de círculos de color para aplicar tintes lumínicos (*Natural*, *Noche*, *Místico*, *Luna de sangre*, *Antorchas* o *Atardecer*; volver a tocar el tono activo regresa a *Natural*). Además, desde la barra rápida bajo el visor (**`⚡ Efectos`**, disponible también en Modo Simple) podés ver los efectos activos como píldoras con `×` para quitar cualquiera al instante, tocar **Sin efectos**, cambiar el ambiente completo del mismo mapa en 1 toque o guardar esos efectos en el mapa.
      - **Audio:** Mini-reproductor con título de pista, botones de anterior, reproducir/pausar y siguiente, deslizador de volumen en vivo (0-100%) y sección **Capa ambiental** para superponer un ambiente procedural independiente sin Internet (**Off**, **Lluvia**, **Viento**, **Hoguera**, **Taberna** o **Mazmorra**) con su propio deslizador de volumen mientras suena la música.
@@ -127,6 +130,7 @@ Podés empezar con las escenas y personajes de la campaña de demostración que 
 Algunas escenas preparadas ya traen personajes y audio. Revisá qué cargó la escena antes de invocar personajes o cambiar la reproducción.
 
 <a id="taller-preparacion"></a>
+
 ## Crear y preparar escenas sin conectar una Mesa (Taller de Preparación)
 
 Podés crear escenarios, importar fotos de tu dispositivo y armar personajes antes del día de la partida, **sin necesidad de abrir una sala ni conectar una segunda pantalla**:
@@ -134,9 +138,9 @@ Podés crear escenarios, importar fotos de tu dispositivo y armar personajes ant
 1. En la pantalla inicial (Lobby), buscá la tarjeta **Preparar Escenas** (*«Crear y organizar sin conectar una Mesa»*) y tocá **Abrir Taller**.
 2. Arriba tenés el selector de campaña para elegir sobre cuál estás trabajando o crear una nueva con el botón **+**.
 3. Encontrarás tres pestañas principales:
-   - **Escenas:** Muestra las escenas ya preparadas con su miniatura grande. Tocá **+ Nueva Escena** para crear una desde cero o **Componer** para modificar una existente.
-   - **Personajes:** Te permite crear fichas rápidas (**+ Nuevo Personaje**) con su nombre, rol, puntos de golpe y retrato fotográfico.
-   - **Banco de Imágenes:** Acceso directo a tu biblioteca de fotos locales guardadas en el dispositivo para organizarlas o reutilizarlas.
+     - **Escenas:** Muestra las escenas preparadas con fondo y cantidades de variantes, imágenes y personajes; el conteo de imágenes y elementos ocultos incluye la escena base y sus variantes. El total de ocultos suma cada aparición oculta que se presentará y excluye personajes en reserva. Tocá **Nueva Escena** o la miniatura de una escena para abrir el **Estudio de Escena**, donde podés preparar condiciones, variantes, imágenes, personajes, secuencia de revelado y plantillas. En cada imagen o personaje, elegí **Entrada** y **Velocidad**; esas opciones se usan al tocar **Revelar siguiente**. Los elementos de un mismo grupo aparecen juntos, aunque cada uno puede tener una animación distinta. Las escenas anteriores usan fundido rápido si no tienen una opción guardada. Cada tarjeta indica si el nombre y los fondos están listos, si hay algo para revisar o si alguna imagen de la biblioteca tiene resolución inferior a la recomendada (fondos bajo 1200 px; props, retratos y expresiones o estados visuales activos bajo 700 px); la tarjeta muestra cuáles recursos revisar con su tamaño en píxeles y la recomendación, y el aviso abre el Estudio. Si un archivo de la biblioteca todavía no tiene dimensiones registradas, el Taller las mide al revisar la escena e indica **Revisando la resolución de las imágenes de escena…** mientras termina. El filtro **Con preparación pendiente** incluye escenas sin nombre, con nombre repetido o sin fondo base, variantes sin nombre, con nombres repetidos o sin fondo y escenas con imágenes de resolución baja. Usá **Con imágenes para mejorar** para ver solo esas escenas. Cada opción del filtro muestra cuántas escenas coinciden con la búsqueda actual. En cada tarjeta, **Preparar** abre el Estudio y **Vista previa** enseña la escena guardada como la verá el grupo. Las carátulas y la vista previa también recuperan automáticamente el original de las imágenes antiguas cuando está guardado en **Mi Biblioteca**. Dentro del Estudio, la vista previa usa los cambios del borrador sin publicarlos. En **Más acciones** encontrás **Abrir lienzo**, **Guardar como plantilla**, **Duplicar**, **Llevar a sesión preparada** y **Eliminar**. Al trasladar, también se usan los originales guardados en **Mi Biblioteca** cuando la escena conserva referencias antiguas a miniaturas. El selector del traslado indica si la escena es nueva, está al día o si la copia de la preparación quedó desactualizada. Al volver a trasladarla, se actualiza esa copia; en modo **Repertorio**, el borrador actual permanece igual. Al terminar, **Abrir Preparación** te lleva a Control con la escena en el borrador; la Mesa de los jugadores no cambia hasta que publiques. **Abrir lienzo** conserva el compositor táctil de pantalla completa y sus borradores recuperables. Usá la búsqueda para encontrar escenas por nombre, variante, imagen o personaje, incluyendo expresiones y estados visuales activos; los demás filtros muestran escenas con variantes, imágenes, personajes o elementos ocultos. **Nombre A–Z** las ordena alfabéticamente; **Más por revisar** pone primero las escenas con más pendientes. Volvé a **Orden de campaña** para arrastrarlas y cambiar su orden manual. Si la búsqueda, el filtro o el orden están activos, tocá **Limpiar búsqueda y filtros** para volver al listado completo.
+     - **Personajes:** Te permite crear fichas rápidas (**+ Nuevo Personaje**) con su nombre, rol, puntos de golpe y retrato fotográfico. Al cargar el retrato desde **Galería**, queda disponible también en **Mi Biblioteca**. **Usar y conservar original completo** está activado por defecto; desactivalo si preferís ahorrar espacio. Si la imagen se reduce, el formulario avisa qué resolución se usará. Usar el original puede ocupar más espacio. Usá la búsqueda para encontrar fichas por nombre, rol, escena o descripción; cada ficha indica en cuántas escenas se usa. Tocá ese indicador para desplegar las escenas y elegir una para abrirla directamente en el **Estudio de Escena**. Filtrá también por rol o por **En escenas / Sin escena** para revisar qué fichas ya preparaste. Al editar o borrar una ficha usada, revisá el aviso: cada escena conserva su propia composición, y borrar la ficha de campaña no quita las copias de las escenas. **Mostrar todos** limpia los filtros.
+   - **Banco de Imágenes:** Muestra cuántas imágenes y videos hay guardados en el dispositivo. Tocá **Explorar biblioteca** para buscar por nombre o pack, filtrar imágenes/videos y revisar los detalles de cada recurso sin seleccionarlo. Para sumar un recurso, tocá **Importar imagen o video** y elegí **Desde Dispositivo** o **Por Enlace**; las imágenes que no se puedan guardar muestran un error y dejan abierto el formulario para volver a intentar. **Revisar almacenamiento** analiza referencias en campañas, escenas, personajes (incluidos retratos, expresiones y estados visuales), diálogos, macros, handouts, presets, sesiones, packs instalados, papelera y checkpoints. En la lista de candidatos, marcá solo los recursos que quieras quitar; **Seleccionar todos** permite marcar la lista completa. El resumen muestra cuántos marcaste y el espacio estimado. Al confirmar, Visual Player vuelve a revisar que sigan sin referencias y conserva los que ahora estén vinculados. Los candidatos pueden ser archivos de biblioteca guardados para futuras escenas. También podés instalar Packs de Recursos o abrir **Respaldos y restauración** desde esta pestaña.
 
 ### Elegir imágenes desde Fotos o Archivos del teléfono (Selector Visual)
 
@@ -144,13 +148,11 @@ Ya no necesitás escribir direcciones de Internet ni copiar enlaces largos. Al t
 
 1. Se abre el **Selector Visual de Imágenes** con tres pestañas:
    - **Desde Dispositivo (Recomendado):** Tocá la zona de carga para abrir directamente el selector de Fotos o Archivos nativo de tu teléfono Android. Podés elegir imágenes JPG, PNG, WebP o GIF.
-   - **Optimización y Compresión Adaptativa:** Para garantizar una partida fluida sin ralentizaciones ni consumo excesivo de memoria en celulares y tablets, la app optimiza automáticamente la foto seleccionada:
-     - **Fondos de Escenario:** Se escalan proporcionalmente hasta un máximo de 1920×1080 píxeles.
-     - **Retratos y Objetos (Props):** Se escalan hasta 512×512 píxeles preservando las transparencias.
-     - **Formato WebP y Píldora de Ahorro:** La imagen se comprime en formato moderno WebP de alto rendimiento. En pantalla verás una píldora indicando el porcentaje de memoria ahorrado (ej. *«Optimizada: -68%»*). Si por alguna razón artística necesitás la resolución original exacta, podés desactivar la casilla *«Optimizar imagen»*.
-     - **Deduplicación Automática:** La app calcula un código de verificación (hash SHA-256) de cada archivo; si intentás subir dos veces la misma foto, el sistema la detecta y reutiliza la copia existente sin consumir espacio adicional de tu teléfono.
-     - **Miniaturas de Carga Inmediata:** Se generan miniaturas ligeras (160×160 píxeles) para que tu galería cargue al instante incluso si tenés cientos de imágenes guardadas.
-   - **Mi Biblioteca:** Muestra todas las fotos que ya importaste en partidas o escenas anteriores con miniaturas cuadradas grandes y barra de búsqueda por nombre. Tocar una imagen la selecciona al instante sin volver a subirla ni duplicar espacio.
+   - **Optimización y Compresión Adaptativa:** La app reduce imágenes grandes para ahorrar espacio y agilizar la carga. En el modo normal admite hasta 2560 px en el lado mayor para fondos y recursos que importás a **Mi Biblioteca** sin asignarles todavía un uso, y 2048 px para personajes y objetos; con Ahorro de Datos, los límites bajan a 1280 y 1024 px. Archivos más pequeños que ya están dentro del límite pueden conservarse sin recomprimir.
+     - La app muestra las dimensiones del archivo de origen, el resultado optimizado y el ahorro estimado. Si reduce la imagen, avisa qué resolución se usará tanto en la primera colocación como en las siguientes. Para aplicar y conservar la fuente completa, marcá **Usar y conservar original completo**; ocupa espacio adicional. Si la imagen ya cumple los límites y no se modifica, queda guardada como original sin crear una segunda copia.
+     - **Deduplicación Automática:** La app compara el contenido y puede reutilizar una copia existente de la misma imagen.
+     - Las miniaturas de la biblioteca sirven para navegar. Al elegir una imagen se carga el archivo guardado; si conservaste el original, se usa esa versión para volver a colocarla.
+   - **Mi Biblioteca:** Muestra las fotos importadas en partidas o escenas anteriores con miniaturas y búsqueda por nombre. Usá **Mayor resolución** para encontrar primero las copias con más píxeles, **Originales primero** para priorizar fuentes conservadas o marcá **Solo con original** para ocultar las que no tienen esa fuente; **Más recientes** ordena por fecha. Cada tarjeta indica si se usará el original o la versión guardada y muestra sus dimensiones. Una etiqueta ámbar **Baja** señala las imágenes que pueden verse borrosas al ampliarlas en el uso actual. Al seleccionar imágenes antiguas sin dimensiones registradas, la biblioteca muestra **Midiendo resolución del archivo completo…**, lee sus dimensiones y actualiza la tarjeta; el botón para colocar la imagen espera a que termine esa medición para que puedas revisar el resultado. Tocá una tarjeta para seleccionarla; después podés abrir **Vista previa grande** para revisar el archivo completo. Si se conservaron ambas copias, alterná **Original** y **Optimizada** para compararlas. En la vista previa, **Ajustar** muestra la imagen completa en pantalla y **100 %** permite inspeccionarla al tamaño real de sus píxeles; también se muestra el tamaño del archivo. El botón de confirmación indica qué versión se colocará y agrega **baja resolución** a su texto cuando esa copia puede verse borrosa al ampliarla. Al cargar una imagen desde el dispositivo, **Usar y conservar original completo** aparece activado por defecto para que los usos siguientes mantengan la calidad de origen; desactivalo si preferís ahorrar espacio. En el selector normal, las copias de baja resolución ofrecen **Importar mejor versión** para volver al dispositivo y cargar un archivo de mayor resolución; esa acción conserva el original completo. Si elegís el mismo archivo, la biblioteca intenta mejorar la copia existente. La vista de solo lectura muestra el aviso, pero no permite importar. La ayuda al enfocar la tarjeta detalla además las dimensiones del archivo de origen, cuando se conocen. La miniatura solo sirve para explorar la biblioteca.
    - **Por Enlace:** Para cuando quieras pegar una dirección web tradicional si así lo preferís.
 2. Al elegir una imagen, la app te muestra su previsualización en el encuadre 16:9 (para fondos) o en círculo/cuadrado (para retratos). Podés darle un nombre personalizado antes de confirmar.
 
@@ -204,6 +206,7 @@ Al crear o editar una escena desde el taller, se abre el **Compositor de Escenas
 ---
 
 <a id="publicar"></a>
+
 ## En Vivo, Preparación y Publicar
 
 | Control | Qué significa para vos |
@@ -220,12 +223,14 @@ Al crear o editar una escena desde el taller, se abre el **Compositor de Escenas
 ### Previsualización y los tres indicadores de la Mesa
 
 La barra superior del director incluye una previsualización que reproduce exactamente lo que ve el grupo:
+
 - **Escenario 16:9 con bandas neutras:** La escena se calcula en una proporción estándar (16:9) y se adapta a la forma física de la pantalla del grupo (sea televisor 16:9, tablet 16:10 o celular) rellenando los bordes sobrantes con bandas negras neutras, sin recortar ni deformar las figuras. Si el dispositivo está en vertical, la previsualización sugiere girarlo para mejorar la visibilidad.
 - **Pestaña «En Pantalla»:** Muestra la última composición que la Mesa física confirmó haber recibido.
 - **Pestaña «Borrador»:** Muestra lo que estás preparando antes de enviarlo.
 - **Botón «Vista prevista»:** Si la Mesa acaba de conectarse y todavía no envió su primera confirmación, te permite revisar qué imagen local espera proyectar.
 
 Debajo de la previsualización verás **tres indicadores independientes**:
+
 1. **Estado:** Informa si la orden fue recibida (`Rev. X`), si está en tránsito (`Enviando`) o si falló (`Error`).
 2. **Imágenes:** Indica si los retratos y fondos ya cargaron en la pantalla (`Img listas`) o si están descargándose (`Cargando X pend.`). Si proyectás una imagen que la Mesa todavía no tiene lista, aparecerá una advertencia: *«Imagen pendiente de descarga en la Mesa»*.
 3. **Audio:** Informa si el sonido está habilitado (`Audio OK`) o si requiere atención (`Tocar Mesa`). Muchos navegadores bloquean la música hasta que alguien toca físicamente la pantalla del dispositivo de los jugadores.
@@ -235,6 +240,7 @@ Preparación se aplica al borrador de la escena. Las herramientas con acciones e
 Si la app pregunta si querés reemplazar un borrador, tené en cuenta que el nuevo reemplaza los cambios que estabas preparando. Elegí **Cancelar** si necesitás revisarlos primero.
 
 <a id="catalogo"></a>
+
 ## Catálogo de funciones
 
 Esta lista reúne los controles encontrados en la versión local revisada. Comprobamos visualmente las vistas Sesión y Vista Clásica, y completamos el recorrido básico de conexión y publicación de una escena. Las herramientas restantes necesitan pruebas específicas; su presencia en esta lista no equivale a una prueba completa aprobada.
@@ -280,6 +286,7 @@ Esta lista reúne los controles encontrados en la versión local revisada. Compr
 | Guardar una copia de campaña | Campañas → Exportar / Importar | Descargar o recuperar un archivo de campaña. |
 
 <a id="campanas"></a>
+
 ## Crear una campaña, escenas y personajes
 
 ### Crear o cambiar de campaña
@@ -288,18 +295,35 @@ Tocá el título de la campaña en la parte superior, o **Campañas → Cambiar 
 
 La misma ventana ofrece duplicar y eliminar campañas. Duplicar puede servirte para preparar una variante de la aventura. Antes de eliminar contenido propio, guardá una copia con **Exportar**.
 
-### Crear una escena
+### Crear y preparar una escena (Estudio de Escena)
 
-1. Entrá en **Campañas → Nuevo Escenario**.
-2. Completá **Nombre de la Escena** y **Imagen de Fondo (URL o Subir Archivo)**. Una URL es un enlace a la imagen.
-3. Si querés, agregá el **Banner Principal** (el cartel del lugar), subtítulo, clima, iluminación y un enlace de audio ambiental.
-4. Escribí tus recordatorios en **Notas Secretas del DM**.
-5. Tocá **Crear Escena**. Para editar una existente, usá el lápiz de **Editar Escenario** y luego **Guardar Cambios**.
-6. Para mostrarla, elegila desde **Cambiar Escenario** y publicala si estás en Preparación.
+1. Entrá en **Campañas → Nuevo Escenario** (o tocá **Nuevo** en el carrusel de mapas, o **Editar** en **Mapa y escena** para modificar el escenario activo). En **Crear desde plantilla**, tocá **Vista previa** para inspeccionar una composición sin reemplazar el formulario; elegí **Usar esta plantilla** cuando quieras cargarla. Esperá a que termine **Preparando la plantilla e imágenes…** antes de seguir; mientras tanto, el editor bloquea cambios para evitar que se mezclen con la carga.
+2. Si ya armaste el mapa, los personajes, las imágenes o el clima en la mesa, tocá **Capturar mesa actual** arriba del formulario para rellenar todo en 1 toque.
+3. En **Condiciones**, completá **Nombre de la Escena** y elegí el fondo con **Galería** o **Biblioteca / URL**. Elegí **Transición al entrar**: **Suave**, **Corte** o **Negro**; se aplica al entrar a la escena, incluso si elegís una variante. También podés tocar **Ajustar encuadre de entrada**: arrastrá la vista 16:9 para encuadrar y usá **Zoom inicial**. Tocá **Guardar encuadre**; **Centrar y restablecer** vuelve al centro en zoom 1×. Configurá además **Banner Principal**, subtítulo, si querés mostrar el cartel al entrar, **Clima Inicial**, **Iluminación**, **Audio Ambiental** y tus **Notas Secretas del DM**.
+4. En **Imágenes**, agregá objetos o cartas desde **Galería** o **Biblioteca**, elegí cuáles empiezan ocultas y prepará **Grupo** y **Orden**. En cada imagen y personaje, configurá **Entrada** y **Velocidad** para cuando uses **Revelar siguiente**; el ajuste **Reducir movimiento** del dispositivo evita esos efectos animados. Al escribir un grupo, podés elegir uno ya usado en la escena o sus variantes; las imágenes y personajes con el mismo grupo se revelan juntos. Usá **Mostrar** y **Buscar imagen** para filtrar la lista; **Mostrar filtradas** y **Ocultar filtradas** cambian solo las imágenes que coinciden con ambos filtros. Los botones de ojo muestran u ocultan todas las imágenes de una vez; **Deshacer** recupera su visibilidad anterior. Esta acción conserva grupo, orden y animación. La lista sigue el orden de revelado; usá las flechas para mover una imagen antes o después y actualizar la secuencia. Tocá el botón de copia para duplicar una imagen con su posición, tamaño, visibilidad, grupo y animación; la copia se desplaza un poco para que puedas distinguirla. Tocá la papelera para quitar una imagen; el aviso ofrece **Deshacer** para recuperarla en el mismo lugar. Tocá **Editar en lienzo** para arrastrar imágenes y personajes, ajustar su tamaño y guardar su posición. Los elementos ocultos quedan atenuados para que puedas ubicarlos sin mostrarlos al grupo. En **Variantes**, podés mostrar u ocultar todas sus imágenes propias, y la misma acción duplica una imagen dentro de esa variante.
+5. En **Variantes**, agregá fondos y condiciones alternativas dentro del mismo escenario (por ejemplo *Día*, *Noche* o *Incendio*) y elegí si alguna debe abrirse como **Inicial**. Usá las flechas de cada variante para ordenar cómo aparecen en el control de la partida. **Duplicar** copia el fondo, las condiciones, el encuadre, las imágenes y los personajes de una variante para que cambies solo lo necesario; la copia queda con el nombre «(copia)». **Editar en lienzo** permite preparar el fondo, las imágenes y los personajes de esa variante. También podés agregar imágenes directamente con **Imagen Galería** o **Imagen Biblioteca**; al hacerlo, la variante guarda una lista propia que podés ajustar y desde la que podés quitar imágenes con el botón de papelera. En las listas largas, buscá por nombre y filtrá por **Visibilidad al entrar** para ver solo las imágenes o personajes ocultos o visibles. **Mostrar filtradas** y **Ocultar filtradas** actúan sobre las imágenes o personajes que coinciden con ambos filtros; el aviso ofrece **Deshacer**. Para personajes, estos botones se desactivan si no hay coincidencias que necesiten el cambio. Los controles **Mostrar todos** y **Ocultar todos** siguen ajustando la lista completa de imágenes o personajes al entrar, y también permiten **Deshacer**. En personajes, las apariciones en reserva quedan fuera de estas acciones. El aviso también permite recuperar una imagen quitada o una variante eliminada con sus ajustes. Tocá **Encuadre** para darle un encuadre de entrada propio; si no, usa el de la escena. **Usar encuadre base** quita el ajuste propio. Si no personalizás sus imágenes o personajes, la variante conserva la preparación base. En las listas de apariciones de una variante, el botón de copia agrega otra instancia independiente del personaje.
+6. En **Personajes**, buscá por nombre si la campaña tiene muchos NPCs y seleccioná los sugeridos para la escena. La búsqueda también filtra las posiciones guardadas y los ajustes de revelado, sin borrar lo que ya seleccionaste. Si guardaste posiciones exactas o elegiste NPCs sugeridos, usá **Visibilidad al entrar** para filtrar todos, ocultos o visibles. **Mostrar filtrados** y **Ocultar filtrados** cambian solo los personajes que coinciden con la búsqueda y el filtro; **Deshacer** restaura los estados anteriores. Los botones se desactivan si no hay coincidencias que necesiten el cambio. Elegí **Usar sugeridos**, **Escena vacía** o conservá las posiciones exactas guardadas. **Mostrar todos** y **Ocultar todos** cambian la visibilidad inicial de toda la lista en un paso; excluyen personajes en reserva y **Deshacer** restaura los estados anteriores. Tocá **Editar en lienzo** para colocarlos. En las listas de apariciones, el botón de copia crea otra instancia del personaje con una posición independiente y conserva sus ajustes de grupo, orden y animación. Si duplicás desde NPCs sugeridos, la escena pasa a guardar posiciones exactas para poder distinguir ambas instancias. El orden de aparición no cambia las capas visuales.
+7. En **Momentos**, elegí la escena base o una variante. En **Crear un momento eligiendo qué aparece**, buscá por nombre si la lista es larga y marcá una o varias imágenes y personajes visibles; cambiar el filtro no quita las selecciones. Escribí un nombre y tocá **Crear momento con… elementos**. Los elementos seleccionados quedan ocultos al entrar y aparecen juntos. Repetí el paso para preparar otros momentos; su orden queda al final de la secuencia. Si ya hay momentos y agregaste más elementos visibles, tocá **Ocultar los… elementos restantes y crear un momento por elemento** para sumarlos al final sin reemplazar los momentos existentes. En cada tarjeta se ve qué elementos contiene: usá las flechas para adelantar o atrasar el momento, o el botón del ojo para que sus elementos queden visibles al entrar. Esto los saca de la secuencia, pero no los elimina de la escena. Si preferís preparar todo de una vez, **Ocultar todo y crear un momento por elemento** oculta cada elemento y crea una aparición individual. Los personajes retirados a la reserva no se modifican. Para agrupar elementos después, usá las pestañas **Imágenes** y **Personajes**. Para cada momento también podés cambiar el nombre, elegir una **Iluminación**, un **Efecto de sonido** y un encuadre con centro y zoom. Si no elegís un efecto, conserva el que ya está activo.
+8. Tocá **Vista previa** para ver **Vista de entrada** tal como la recibirá el grupo, o elegí **Simular presentación** y avanzá con **Siguiente momento**. Antes de cada paso, la ventana indica el nombre del momento y qué imágenes o personajes aparecerán. Usá **Anterior** para ocultar el último momento y volver al paso previo, o **Reiniciar** para volver al comienzo. También podés navegar con las flechas izquierda/derecha; la barra espaciadora avanza. Al terminar, confirma que la secuencia está completa. La simulación no publica cambios ni reproduce sonidos.
+9. Tocá **Crear Escena** (o **Guardar Cambios**). Al pasar de una escena a otra durante la partida, Visual Player guarda tus cambios de la escena que dejás y restaura automáticamente todas las condiciones, imágenes y personajes preparados del destino.
 
-**Ejemplo:** «Posada del Dragón», una imagen de la taberna y el subtítulo «Al caer la noche».
+Las imágenes que cargás desde **Galería** dentro del Estudio también se guardan en **Mi Biblioteca** como versión optimizada para reutilizarlas. En la pestaña de condiciones, **Conservar también el original al cargar desde Galería** está activado por defecto; desactivalo si preferís ahorrar espacio. La opción se aplica a fondos, variantes y props de esa edición. Después de cargar, el resumen bajo las pestañas del Estudio muestra las dimensiones y el tamaño del original y de la versión optimizada, e indica cuál se aplicó. También avisa si la fuente tiene pocos píxeles para ampliarla en la Mesa. Queda visible aunque cambies de pestaña. Al elegir desde **Mi Biblioteca**, el Estudio también mide la versión aplicada y mantiene visibles las dimensiones de la versión aplicada, si se usó el original guardado o la copia, el tamaño en bytes y las dimensiones del origen cuando difieren; si puede verse borrosa, indica que podés importar una mejor antes de volver a elegirla. En el Selector de Imágenes también está disponible **Usar y conservar original completo**, activado por defecto al cargar desde el dispositivo. Si una escena antigua quedó guardada con la miniatura o la versión optimizada de una imagen de **Mi Biblioteca**, al abrirla el Estudio o insertarla como plantilla intenta recuperar el original o la versión completa guardada. La recuperación aparece como **Hay cambios sin guardar** y queda protegida por el borrador local; guardá la escena para conservarla.
 
-La app exige que quede al menos un escenario en la campaña. Las opciones de clima e iluminación del editor y de la Vista Clásica pueden tener nombres distintos en esta versión.
+Arriba del formulario, **Progreso de preparación** confirma si el nombre y el fondo están listos y señala variantes que usan el fondo base. Al abrir una escena, muestra **Cargando escena y revisando imágenes…**; el progreso también señala el nombre de escena repetido y las variantes sin nombre o con nombres repetidos, además de las que usan el fondo base, y te lleva a **Condiciones** o **Variantes** para corregirlas; mientras tanto, los controles de edición y las acciones que cambian el formulario, como **Crear desde plantilla** o **Capturar mesa actual**, quedan desactivados. Si recupera una versión de mayor calidad desde **Mi Biblioteca**, lo indica y recomienda guardar para actualizar la escena. También muestra **Hay cambios sin guardar** mientras editás y **Guardando cambios…** al confirmar; durante ese guardado, los controles quedan temporalmente desactivados. El Estudio guarda los cambios como borrador local en este dispositivo. Mientras muestra **Protegiendo cambios…**, esperá antes de guardar o cerrar. Cuando lo logra, muestra **Cambios protegidos en este dispositivo**; si falla, avisa **Borrador sin proteger** y ofrece **Reintentar**. Si vuelve a fallar, guardá la escena antes de cerrar. Si cerrás la app o se interrumpe antes de guardar la escena, al volver a abrir el Estudio podés elegir **Recuperar cambios** o **Descartar borrador**. Este borrador no se publica en la Mesa ni reemplaza la escena guardada hasta que tocás **Crear Escena** o **Guardar Cambios**. Si intentás cerrar con cambios pendientes, la app pide confirmación; si falla el guardado de la escena, el Estudio permanece abierto para volver a intentarlo. Tocá un aviso para ir a la pestaña correspondiente. El resumen superior separa los elementos ocultos de la escena base de las apariciones ocultas en variantes, distingue imágenes y personajes y ofrece «Revisar base» y «Revisar variantes» para ir a sus controles. La cantidad de imágenes, personajes, variantes y elementos ocultos es informativa: no hace falta agregar contenido opcional para guardar una escena. Tocá **Vista previa** para revisar el borrador en una ventana grande y alternar entre la escena base y sus variantes; las que no tienen nombre muestran un nombre de respaldo, las que repiten nombre se distinguen por opción y las que usan el fondo base quedan indicadas en el selector. **Vista de entrada** muestra lo que verá el grupo; **Simular presentación** permite probar la secuencia con **Siguiente momento**, volver con **Anterior** o empezar de nuevo con **Reiniciar**. Los personajes ocultos o en reserva y las imágenes ocultas no aparecen en la vista activa; al volver con **Anterior**, los elementos que salen se muestran durante su transición. También podés avanzar con la flecha derecha o la barra espaciadora y volver con la flecha izquierda. La simulación es local: no publica cambios en la Mesa ni reproduce sonidos.
+
+**Ejemplo:** «Posada del Dragón», una imagen de la taberna de día como base, un candelabro y una carta preparada en **Imágenes**, y una variante llamada «Noche Lluviosa» con iluminación *Antorchas* y clima *Lluvia* lista para cambiar en 1 toque.
+
+Al terminar de editar, tocá **Aplicar a escena** para volver al formulario y luego **Crear Escena** o **Guardar Cambios** para guardar. En Control, **Siguiente momento** revela el grupo siguiente en el orden preparado y aplica su iluminación, encuadre y sonido si corresponde; antes de tocarlo, el panel muestra qué imágenes y personajes aparecerán. En computadora, también podés usar `Alt+R` para revelar el siguiente y `Alt+Mayús+R` para ocultar el anterior; los atajos no se activan mientras escribís en un campo. El sonido se reproduce al revelar en vivo; en borrador no suena. **Ocultar anterior** vuelve a ocultar el último grupo y restaura la iluminación y cámara anteriores; el sonido ya reproducido no se puede deshacer. **Restablecer** vuelve a la visibilidad inicial y recupera la iluminación y el encuadre previos a la secuencia. Al salir y volver a la escena, se conserva el progreso hasta que lo restablezcas.
+
+### Guardar y reutilizar plantillas de escena
+
+1. En el **Estudio de Escena**, armá o editá la escena y tocá **Guardar como plantilla**. Elegí un nombre y, si querés, agregá una descripción.
+2. Para reutilizarla, entrá en **Campañas → Nuevo Escenario → Crear desde plantilla**. La plantilla abre una copia editable; cambiá el nombre o los recursos que necesites y tocá **Crear Escena** para sumarla a la campaña.
+3. La copia incluye el fondo, las imágenes, las variantes y las condiciones preparadas. Las notas secretas no se copian. Los personajes de la campaña destino se vinculan por nombre cuando hay una coincidencia; los demás conservan su retrato y posición en esa escena.
+
+Las plantillas están disponibles desde las campañas de esta instalación y se incluyen en **Exportar / Importar**. No se sincronizan automáticamente con otros dispositivos.
+
+La app exige que quede al menos un escenario en la campaña. Las opciones de clima e iluminación del Estudio de Escena coinciden con las de la barra de Ambiente.
 
 ### Elegir imágenes y fondos de video (Selector Visual)
 
@@ -320,7 +344,6 @@ El **Selector Visual** permite elegir y subir tanto imágenes estáticas (`PNG`,
    - Los videos de fondo se reproducen en bucle continuo y sin sonido por defecto (el audio de la escena se gestiona de forma independiente con la Banda Sonora y el SFX Pad).
    - Al activar el modo **Blackout (Emergencia)**, la reproducción del video se pausa inmediatamente junto con el resto de los elementos visuales.
 
-
 ### Crear y mostrar un personaje
 
 1. Entrá en **Campañas → Nuevo NPC** (o en **Taller de Preparación → Personajes → Nuevo Personaje**).
@@ -338,6 +361,7 @@ El **Selector Visual** permite elegir y subir tanto imágenes estáticas (`PNG`,
 Quitar un personaje de pantalla conserva su ficha en la campaña. Eliminarlo desde la biblioteca de personajes es una acción permanente diferente.
 
 <a id="ambientar"></a>
+
 ## Ambientar y organizar la escena
 
 ### Fondo, clima, cartel y música
@@ -375,10 +399,10 @@ En la barra de modos del Compositor encontrarás accesos directos para organizar
 ### Sombras de suelo y anclaje de profundidad
 
 Para evitar que las figuras y tokens parezcan "flotando" en el aire sobre el fondo:
+
 - La app proyecta automáticamente una **sombra elíptica procedural** en la base de apoyo calibrada de cada personaje.
 - La sombra escala en anchura según el tamaño de la figura y se atenúa suavemente si la figura se eleva por encima del suelo.
 - Podés cambiar el estilo de sombra en el panel de la figura seleccionada entre **Elipse suave**, **Alargada** o **Ninguna**.
-
 
 ### Tácticas y formaciones en escena
 
@@ -457,6 +481,7 @@ Para evitar que los nombres tapen los rostros o las peanas de criaturas pequeña
 En **Presets Luz**, elegí un conjunto y decidí entre **Combinar con Actuales** o **Reemplazar Iluminación**. Las variantes, interacciones, revelaciones y efectos localizados solo aparecen cuando la escena o sus personajes tienen esa información preparada. La creación completa de esos recursos necesita un recorrido específico y no se da por comprobada en esta edición.
 
 <a id="narracion"></a>
+
 ## Mostrar diálogos y documentos
 
 ### Diálogos y narración
@@ -466,6 +491,7 @@ En **Sesión → Diálogos & Narración** podés elegir quién habla, escribir u
 Al usar una conversación guardada, los controles incluyen **Mostrar** o **Actualizar**, **Anterior**, **Siguiente**, **Completar** (mostrar el texto completo) y **Ocultar**. Una frase también puede tener acciones de cámara o un Momento asociado. **Repetir acciones** vuelve a disparar sus efectos: usalo solo si querés repetirlos.
 
 #### Globos JRPG anclados y cajas de novela visual
+
 - **Globos con cola orientada:** Cuando habla un personaje presente en el escenario, la frase se proyecta en una burbuja JRPG que flota sobre su cabeza con una flecha apuntando a él.
 - **Posicionamiento adaptativo:** Si la figura está en la parte superior o con zoom elevado, el globo se acomoda automáticamente en el lateral con más espacio libre o en una caja inferior cinemática para no tapar su rostro ni el título del lugar.
 - **Temas estéticos por tokens:** Podés elegir el estilo visual entre *Dorado (Visual Player)*, *Fantasía Clásica* (pergamino y dorados), *JRPG Retro* (borde píxel de 16 bits), *Cyber Neón* (cristal cian translúcido) y *Gótico Oscuro* (sombras y carmesí).
@@ -474,7 +500,6 @@ Al usar una conversación guardada, los controles incluyen **Mostrar** o **Actua
 
 Las notas privadas y las ramas de conversación tienen controles separados del texto para jugadores. Escribí allí tus recordatorios y reservá el texto público para lo que querés mostrar. La comprobación de privacidad con dos dispositivos está pendiente.
 
-
 ### Mapas, cartas y pistas: Handouts multi-tipo
 
 Un *handout* es un material visual o escrito que mostrás al grupo para ambientar la aventura: un mapa interactivo, una carta sellada, un pergamino antiguo o una imagen. Se proyecta como una capa flotante sobre la Mesa sin quitar el fondo de la escena, sin mover a los personajes ni interrumpir la música.
@@ -482,7 +507,7 @@ Un *handout* es un material visual o escrito que mostrás al grupo para ambienta
 1. **Abrir la Biblioteca de Handouts:** en el panel de **Sesión**, tocá **Documentos** (o **Handout en Mesa** si ya hay uno proyectado) para abrir el **Visor y Biblioteca de Handouts**.
 2. **Pestañas Biblioteca / Editor:**
    - **Biblioteca:** explorá todos los handouts guardados en tu campaña organizados por categorías: **⭐ Todos**, **🖼️ Imágenes**, **🗺️ Mapas (Fog)** y **📜 Documentos**. Podés buscar por texto o título, duplicar, eliminar o proyectar con un toque.
-   - **Subir Imagen / Mapa:** tocá el botón para abrir el selector de archivos de tu teléfono o computadora. La app optimiza la imagen automáticamente en formato WebP ligero y la añade a la biblioteca de tu campaña.
+   - **Subir Imagen / Mapa:** tocá el botón para abrir el selector de archivos de tu teléfono o computadora. La app conserva y proyecta la imagen original completa para que mantenga detalle al ampliarla, y la añade a la biblioteca de tu campaña.
    - **Nueva Carta:** tocá para crear un documento de texto temático desde cero.
 3. **Cartas y Documentos Temáticos:**
    - Podés elegir entre 4 soportes visuales: **Pergamino Clásico**, **Grimorio Oscuro** (para magia y misterio), **Papiro Antiguo** o **Carta Real** (con ribetes dorados).
@@ -497,6 +522,7 @@ Un *handout* es un material visual o escrito que mostrás al grupo para ambienta
 6. **Proyectar y Retirar:** tocá **Proyectar a la Mesa** (o **Actualizar en Mesa**) para compartir el material. Al terminar el momento narrativo, tocá **Retirar de la Mesa** para que la pantalla de los jugadores regrese con una transición suave a la escena activa.
 
 <a id="combate"></a>
+
 ## Dirigir un combate
 
 1. Abrí **Combate** y agregá participantes con **+ Combatiente**, con sus nombres, iniciativas y puntos de golpe.
@@ -513,7 +539,9 @@ Durante el combate, el temporizador de turno ofrece un anillo luminoso y cuenta 
 La vista de Sesión también ofrece cámara de combate en modo **Sugerir**, **Automática** o **Manual** y un botón **Enfocar**.
 
 #### Auras elementales y estado Malherido en el Escenario (Mesa)
+
 Para mantener la inmersión narrativa sin ensuciar la pantalla con números flotantes de daño que rompan la ambientación, las figuras de la Mesa proyectan auras perimetrales luminiscentes sobre la silueta transparente del personaje (`drop-shadow`):
+
 - **En Llamas:** Resplandor ígneo oscilante en tonos fuego anaranjados.
 - **Envenenado:** Halo ácido verde esmeralda.
 - **Bendito:** Fulgor sagrado en dorado cálido.
@@ -522,11 +550,13 @@ Para mantener la inmersión narrativa sin ensuciar la pantalla con números flot
 - **Malherido (Bloodied):** Cuando la salud de un combatiente desciende por debajo del 50% de sus puntos de golpe máximos, su figura emite un latido rítmico carmesí (*heartbeat pulse*) que comunica tensión dramática visual al grupo sin revelar su valor numérico de vida.
 
 <a id="momentos"></a>
+
 ## Momentos y favoritos
 
 Un **Momento** es una secuencia dramática preparada: por ejemplo, oscurecer la pantalla, lanzar un relámpago con trueno, cambiar de fondo y proyectar el discurso de un villano.
 
 ### Diseñar y organizar la secuencia
+
 1. Abrí **Momentos → + Nuevo Momento** (o tocá **Editar** en uno existente).
 2. Escribí el nombre y descripción del momento.
 3. Usá **Agregar Paso** para sumar acciones. En cada tarjeta de paso podés:
@@ -538,6 +568,7 @@ Un **Momento** es una secuencia dramática preparada: por ejemplo, oscurecer la 
 4. Guardá el Momento tocando **Crear Momento** o **Guardar Momento**.
 
 ### Ejecución en vivo y HUD de control
+
 - Tocá **Ejecutar en Vivo** para reproducir la secuencia inmediatamente en la Mesa de los jugadores (o **Cargar Borrador** para revisar el resultado final en tu panel antes de proyectar).
 - Mientras la secuencia está en curso, aparece un **HUD flotante** en la parte inferior del panel del Director con:
   - **Barra de progreso y contador:** visualiza el paso actual y el total (ej. `2/4: Revelación del Monstruo`).
@@ -547,9 +578,11 @@ Un **Momento** es una secuencia dramática preparada: por ejemplo, oscurecer la 
   - **Cancelar:** detiene la secuencia al instante y restaura el estado exacto de la Mesa previo a la ejecución.
 
 ### Favoritos
+
 En la barra de favoritos de **Sesión**, abrí la gestión de favoritos, agregá escenas, momentos o sonidos y tocá **Guardar Favoritos**. Un favorito funciona como un acceso rápido de un toque para momentos dramáticos frecuentes.
 
 <a id="biblioteca"></a>
+
 ## Gestionar preparaciones y reutilizar sesiones
 
 El panel del director muestra una cabecera con el nombre de la preparación activa. Tocalo para renombrarlo. El indicador a la derecha confirma el estado del guardado automático: **Guardando…**, **Guardado** o **Error de disco**.
@@ -559,10 +592,12 @@ Para abrir la **Biblioteca de Sesiones y Partidas**, tocá el botón **Sesiones*
 ### Biblioteca unificada y selector de campaña
 
 La Biblioteca permite encontrar preparaciones de la campaña activa o de todas las campañas registradas en el dispositivo:
+
 - **Selector de campaña:** en la barra superior podés alternar entre ver la campaña actual o **Todas las campañas**. La app recuerda tu última selección sin alterar la campaña activa en la mesa.
 - **Búsqueda profunda:** el campo de búsqueda filtra en tiempo real por nombre de preparación, notas secretas del director, nombres de escenas (tanto en borrador como congeladas) y nombres de personajes.
 - **Etiquetas (#tags):** si tus sesiones tienen etiquetas, una fila de botones te permite filtrar con un toque todas las preparaciones de una temática determinada.
 - **Miniaturas y datos en tarjeta:** cada preparación muestra una miniatura de su fondo principal, la campaña a la que pertenece, número de sesión, última fecha de edición y su estado de respaldo.
+- **Escenas del Taller:** la tarjeta indica cuántas copias de escenas difieren de la versión actual en la campaña. En **Más acciones**, elegí **Actualizar escenas desde el Taller** y confirmá. Se reemplazan esas copias, incluidos sus cambios locales; el borrador y lo publicado a la Mesa no cambian. Las escenas propias de la preparación que no tienen una escena equivalente en la campaña se conservan.
 - **Plantillas entre campañas:** podés consultar la lista de plantillas de cualquier campaña y tocar **Usar Plantilla** para crear una nueva preparación en tu campaña actual como copia independiente, sin alterar la plantilla original.
 
 ### Pestañas de la biblioteca
@@ -586,13 +621,14 @@ La Biblioteca permite encontrar preparaciones de la campaña activa o de todas l
 - **Puntos de control:** permite consultar los checkpoints vinculados a la sesión y **Restaurar como copia**, generando una nueva preparación sin sobrescribir la actual ni emitir a la Mesa.
 - **Guardar como plantilla:** genera una versión reutilizable limpia: elimina HP perdidos, combate activo y condiciones transitorias.
 - **Presets de Escena Completa:** permite reutilizar un escenario entero (fondo, personajes colocados, props, luces con efectos de parpadeo, partículas, música ambiental, interacciones y diálogo vinculado). Al insertarlo en una preparación, todos sus identificadores se reasignan automáticamente para no colisionar con elementos existentes y se cargan siempre en Preparación (borrador), sin publicar ni reproducir audio en la Mesa.
-- **Exportar (.vpp.json):** abre el **Diagnóstico de Exportación (Pre-Flight)**, que comprueba si todos los fondos, retratos, props, música, efectos y documentos están disponibles localmente. Intenta descargar los archivos remotos y te indica claramente si es un **Paquete 100% Autocontenido para uso sin internet** o una **Exportación Incompleta** con listado de faltantes.
+- **Exportar (.vpp.json):** abre el **Diagnóstico de Exportación (Pre-Flight)**, que comprueba si todos los fondos, retratos, props, música, efectos y documentos están disponibles localmente. Intenta descargar los archivos remotos y te indica claramente si es un **Paquete 100% Autocontenido para uso sin internet** o una **Exportación Incompleta** con listado de faltantes. Si la biblioteca conserva el original de una imagen, el paquete también lo incluye para reutilizarlo con esa calidad al restaurarlo en otro dispositivo.
 - **Archivar:** mueve la sesión a la pestaña Archivadas sin borrar sus datos.
 - **Enviar a papelera:** realiza un borrado seguro (soft-delete), moviendo la sesión a la pestaña **Papelera**. Podés restaurarla en cualquier momento o vaciar la papelera de forma permanente.
 
 ### Indicadores de respaldo exterior
 
 En la cabecera del panel y en las tarjetas de la Biblioteca verás el estado de tu preparación:
+
 - **Solo local:** la preparación existe únicamente en el almacenamiento local del navegador de este dispositivo. Nunca se ha exportado un paquete `.vpp.json`.
 - **Sin respaldar:** la preparación fue exportada anteriormente, pero hiciste cambios locales posteriores que todavía no están en ningún archivo exterior.
 - **Respaldado:** tenés un archivo `.vpp.json` externo al día con tu última modificación. Si todos los archivos están incrustados, la etiqueta indica respaldo 100% sin conexión; si algún recurso depende de un enlace remoto externo, el sistema lo indica como respaldo parcial.
@@ -613,6 +649,7 @@ En la cabecera del panel y en las tarjetas de la Biblioteca verás el estado de 
 ### Actualizar una sesión desde una plantilla maestra (Comparación granular)
 
 Si mejoraste la plantilla de una aventura (por ejemplo, añadiendo un mapa secreto o un diálogo nuevo) y querés aplicar esas mejoras a una partida que ya empezaste:
+
 - **Inspección de diferencias:** la app compara tu preparación con la plantilla y te muestra qué elementos son nuevos, cuáles fueron modificados y cuáles son idénticos.
 - **Elección granular:** para cada escena o conversación modificada podés decidir si conservar tu versión (`keep_session`), actualizar a la versión de la plantilla (`overwrite_with_template`) o crear una copia paralela (`create_copy`).
 - **Punto de control automático previo:** antes de aplicar los cambios, el sistema crea un checkpoint automático de seguridad por si querés revertir la sincronización.
@@ -621,6 +658,7 @@ Si mejoraste la plantilla de una aventura (por ejemplo, añadiendo un mapa secre
 ### Evaluación pre-partida («Lista para jugar») con soluciones en un clic
 
 Antes de iniciar la sesión, podés pulsar **Evaluar** junto al nombre de la preparación. El sistema comprueba cuatro aspectos clave y ofrece botones de acción directa para resolver cualquier problema:
+
 1. **Escena preparada para proyección:** verifica que haya un escenario cargado en Preparación. Si falta, ofrece **Elegir Escena de Inicio**.
 2. **Activos para uso sin conexión:** comprueba que todos los fondos, retratos, props y música estén en el almacenamiento local. Si detecta enlaces externos, ofrece **Descargar Recursos Faltantes**.
 3. **Retratos e identidades:** detecta personajes colocados en escena sin imagen de avatar y ofrece **Asignar Retratos Faltantes**.
@@ -631,13 +669,14 @@ Antes de iniciar la sesión, podés pulsar **Evaluar** junto al nombre de la pre
 - **Detección de ramas divergentes (dos dispositivos):** si modificaste la preparación por separado en tu PC y en tu móvil partiendo de la misma revisión, la app detecta la divergencia concurrente y no permite que la hora del reloj sobrescriba silenciosamente tus cambios; te recomienda importar como copia paralela.
 - **Exportación limpia sin enlaces temporales:** al exportar `.vpp.json`, la app convierte cualquier referencia temporal `blob:` en datos base64 persistentes. El paquete se puede abrir en cualquier computadora limpia sin conexión a internet y tras reiniciar la app.
 - **Importación transaccional protegida:** la carga de un paquete se procesa como una transacción única. Si el archivo está corrupto o se interrumpe, se cancela todo el proceso sin dejar archivos huérfanos ni preparaciones a medio importar.
-- **Auditoría de espacio y eliminación segura de huérfanos:** calcula el tamaño exacto ocupado en disco por imágenes y sonidos, distinguiendo los archivos en uso, los retenidos en la papelera o en puntos de control históricos, y los archivos huérfanos. La purga de huérfanos recupera espacio en disco eliminando únicamente lo que no se usa en ninguna campaña, sesión ni historial.
+- **Auditoría de espacio y eliminación segura de huérfanos:** estima el espacio de imágenes, originales conservados, miniaturas, videos y sonidos. Reconoce un recurso en uso aunque una escena apunte a su archivo original, a la copia optimizada o a una miniatura; también distingue los archivos retenidos en la papelera o en puntos de control históricos. Podés elegir qué candidatos eliminar; antes de borrarlos la app vuelve a comprobar sus referencias y conserva los que ya estén vinculados.
 - **Copia de comprobación de respaldo:** permite verificar un archivo de respaldo importándolo como copia aislada (`[Comprobación]`), comprobando su integridad sin alterar la campaña activa ni proyectar nada a la pantalla de los jugadores.
 - **Migración explícita de preparaciones antiguas:** si cargás una preparación previa a los snapshots inmutables, la app la migra de forma explícita registrando la fecha y una nota informativa, protegiendo la línea base sin falsear que sea la versión original si la campaña cambió.
 
 ### Chequeo previo: «Lista para jugar»
 
 Antes de comenzar la partida podés comprobar el estado de preparación de tu sesión. El chequeo evalúa 4 aspectos:
+
 1. **Escena preparada:** confirma que haya una escena inicial lista para proyectar a la Mesa.
 2. **Archivos sin conexión:** verifica que el 100% de los fondos, retratos, props y música estén guardados localmente en el dispositivo (sin depender de internet).
 3. **Retratos y personajes:** comprueba que ningún personaje en escena tenga el retrato roto o vacío.
@@ -647,6 +686,9 @@ Si todo está en orden, el indicador confirma **«Sesión lista para jugar sin c
 ### Reutilizar escenas completas mediante Presets (Guardar e Insertar)
 
 Podés guardar cualquier escena que tengas armada en tu borrador como una pieza independiente para reutilizarla en otras sesiones o campañas:
+
+Este **Preset** se inserta en el borrador de una sesión. Para guardar una escena dentro de una campaña y crear otra escena a partir de una copia, usá **Guardar como plantilla** en el **Estudio de Escena**.
+
 1. **Guardar Preset:** En el panel de sesión, junto a la siguiente escena en preparación, tocá **Guardar Preset**. Escribí un nombre, una descripción y etiquetas (por ejemplo: `taberna, noche, social`). Si la escena tiene un diálogo asociado, podés vincularlo. El preset guarda el fondo, los personajes, los props decorativos, las luces, las partículas y el audio ambiental.
 2. **Insertar Preset:** Tocá **Insertar Preset...** para abrir la biblioteca de escenas reutilizables.
    - **Análisis de dependencias:** La app revisa los archivos del preset antes de tocar nada y te muestra si está 100% listo sin conexión o si hay recursos faltantes.
@@ -673,15 +715,16 @@ Visual Player permite empaquetar, comprimir a WebP e instalar colecciones curada
 3. **Uso rápido durante la sesión:**
    - En el **Panel Modular**, abrí la solapa derecha **Mesa / Recursos** y buscá en **Packs instalados**.
    - Usá los filtros **Fondos**, **Personajes**, **Tokens** y **Assets** para reducir la lista mientras dirigís.
-   - Tocá **Usar fondo** para cambiar el fondo de la Mesa, **Invocar** para colocar un personaje o token, o **Colocar** para agregar un asset como objeto en la escena.
+   - Tocá **Usar fondo** para cambiar el fondo de la Mesa, **Invocar** para colocar un personaje o token, o **Colocar** para agregar un asset como objeto en la escena. Los recursos que muestran **Original completo** usan esa fuente al colocarse; los packs que no incluyen el original usan su versión optimizada.
    - Esta acción actúa en vivo desde el Control. Si querés preparar sin mostrar al grupo, hacelo desde el **Taller de Preparación** o desde el modo **Preparación** antes de publicar.
 
 4. **Herramienta de Creación de Packs (CLI):**
    - Desde la terminal de la computadora, ejecutá `npm run pack:create` (o `node scripts/create-vppack.mjs`).
-   - El asistente interactivo te permite explorar tus carpetas locales (por ejemplo `I:\TTRPG\Visuales`), elegir una categoría o autor, ajustar la resolución máxima (ej. 512 px para tokens, 1920 px para fondos) y la compresión WebP, generando automáticamente el archivo `.vppack` optimizado en la carpeta `packs/` y en `I:\TTRPG\Visuales\Packs_VP\`.
+   - El asistente interactivo te permite explorar tus carpetas locales (por ejemplo `I:\TTRPG\Visuales`), elegir una categoría o autor, ajustar la resolución máxima (ej. 512 px para tokens, 1920 px para fondos) y la compresión WebP, generando automáticamente el archivo `.vppack` optimizado en la carpeta `packs/` y en `I:\TTRPG\Visuales\Packs_VP\`. Si querés que quienes instalen el pack también puedan usar la fuente completa al colocar una imagen, agregá `--keep-original` al comando (con npm: `npm run pack:create -- --keep-original`); el generador estima cuánto suman los originales antes de procesarlos y el pack final pesará más.
    - Los nuevos packs clasifican mejor su contenido según carpeta y nombre: fondos como **background**, figuras de elenco como **character**, criaturas como **token** y objetos decorativos como **asset**. Esa clasificación decide qué acción rápida aparece en el Control.
 
 <a id="continuidad"></a>
+
 ## Continuar la historia entre partidas
 
 ### Diario y preparación de sesión
@@ -693,6 +736,7 @@ En **Preparar Sesión**, recorré los pasos con **Siguiente**: revisá los conoc
 ### Jugar con otro grupo (Configuración Inicial Fiel y Protección de la Mesa)
 
 Cuando dirigís la misma aventura para un grupo diferente, no querés rehacer la preparación desde cero ni spoilear la trama:
+
 1. **Fijar Configuración Inicial:** En la cabecera del panel de sesión, el botón **Fijar Inicial** registra el estado actual de tu borrador como la línea base intencional de la aventura. El autoguardado durante la partida nunca modificará esta configuración.
 2. **Bifurcar para otro grupo:** En la Biblioteca de Sesiones, tocá los tres puntos de la sesión y elegí **Jugar con otro grupo**.
 3. **Restauración Fiel del Estado Preparado:** La nueva sesión arranca con los estados iniciales intencionales:
@@ -712,6 +756,7 @@ En **Exportar Crónica**, revisá **Editar Borrador** y **Vista Previa (.md)**. 
 Revisá el texto final antes de compartirlo, especialmente si agregaste contenido a mano. Una crónica escrita sirve para leer la historia; para recuperar una campaña usá su exportación de seguridad.
 
 <a id="guardar"></a>
+
 ## Guardar, exportar y recuperar
 
 ### Respaldos Completos Autónomos (.vpbackup)
@@ -757,6 +802,7 @@ En la barra de emergencia, **Blackout** requiere tocar una vez y luego **¿Confi
 El control **Mute Total** se ofrece para silenciar y cambia a **Reactivar**. En esta revisión solo se confirmó en código su cambio sobre el audio ambiental; está pendiente verificar que detenga todos los canales y efectos. Para efectos en curso, revisá también **SFX Pad → Detener SFX**.
 
 <a id="problemas"></a>
+
 ## Problemas habituales
 
 | Qué pasa | Qué revisar |
@@ -788,6 +834,8 @@ En el compositor, debajo de la vista previa, encontrás tres botones: **JRPG**, 
 - **Mapa:** reduce las figuras y las reparte sobre una cuadrícula regular. Elegí primero el mapa como **Cambiar Fondo** y usá retratos o PNG transparentes como miniaturas/tokens. Activá **Cuadrícula** para proyectarla también; podés elegir **Cuadrada** o **Hexagonal**. Con la cuadrícula activa, el editor usa un lienzo táctico: tocá un token para seleccionarlo y arrastralo; al soltarlo se alinea a la celda más cercana. Un token bloqueado no se puede mover. Al seleccionar un token, aparece la distancia en celdas hasta el enemigo de equipo distinto más cercano; es una ayuda de posicionamiento y no aplica daño ni movimiento automáticamente.
 
 Después de aplicar una plantilla, revisá el encuadre y tocá **Guardar Composición** si querés reutilizarla. En **Cambios en directo**, la distribución aparece automáticamente en la Mesa mientras editás y **Listo** solo cierra el compositor. En **Preparación**, la distribución permanece en el borrador hasta que la publiques. Ninguna plantilla modifica puntos de golpe, iniciativa ni el combate activo.
+
+Al cargar una **Composición Guardada**, Visual Player intenta recuperar de **Mi Biblioteca** la versión original de sus retratos y props antiguos cuando está disponible. Los objetos de **Biblioteca de Campaña** también usan la imagen original disponible al agregarlos al lienzo.
 
 Podés colocar y dirigir a tus personajes directamente sobre la pantalla de previsualización sin entrar a ventanas complejas:
 
@@ -831,11 +879,13 @@ Podés colocar y dirigir a tus personajes directamente sobre la pantalla de prev
 ### Diagnóstico y recuperación de la Mesa
 
 Si sospechás que la pantalla de los jugadores se quedó congelada o desincronizada, tocá la pastilla de estado de conexión en la barra superior para abrir la ventana de **Diagnóstico de Conexión y Sincronización**:
+
 - **Comprobar Mesa:** Envía una consulta no destructiva que no altera la partida. Muestra en pantalla el dispositivo conectado, la resolución exacta, los recursos descargados y el estado del audio.
 - **Resincronizar Mesa:** Si la Mesa no refleja la escena actual, esta acción reenvía la instantánea pública completa. Restaura de forma limpia el estado visual **sin repetir efectos sonoros, truenos pasados ni reiniciar los cronómetros de combate**.
 - **Copiar Diagnóstico:** Genera un informe técnico completo en el portapapeles con datos de red, latencia y telemetría de pantalla. Está completamente saneado: no incluye notas privadas del director, textos secretos ni contraseñas.
 
 <a id="glosario"></a>
+
 ## Palabras que aparecen en la app
 
 | Palabra | Qué significa |

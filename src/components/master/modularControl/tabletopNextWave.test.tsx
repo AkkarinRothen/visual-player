@@ -590,4 +590,81 @@ describe('Next-Wave Tabletop Features (Ping, Map Fog of War, Spotlight, Force Re
     fireEvent.click(screen.getByTestId('quick-map-pin-s2'));
     expect(screen.getByTestId('quick-map-pin-s2').getAttribute('aria-pressed')).toBe('true');
   });
+
+  it('SceneEditModal exposes valid Weather/Lighting options, captures live display state, and creates variants', () => {
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <SceneEditModal
+        isOpen={true}
+        sceneToEdit={null}
+        currentDisplayState={{
+          currentSceneId: 's1',
+          sceneName: 'Taberna Viva',
+          backgroundUrl: '/tavern-live.jpg',
+          fitMode: 'contain',
+          characters: [
+            {
+              id: 'c1',
+              name: 'Elara',
+              avatarUrl: '/elara.png',
+              position: 'center-left',
+              isSpeaking: false,
+            },
+          ],
+          props: [
+            {
+              id: 'p1',
+              name: 'Candelabro',
+              assetUrl: '/candle.png',
+              normalizedX: 50,
+              normalizedY: 70,
+              scale: 1,
+              zIndex: 15,
+            },
+          ],
+          weather: 'fireflies',
+          weatherIntensity: 0.7,
+          lighting: 'torch_flicker',
+          locationBanner: { text: 'Taberna Viva', subtitle: 'Piso 2', visible: true },
+          isBlackout: false,
+          shakeTrigger: 0,
+          lightningTrigger: 0,
+          ambientAudioUrl: '',
+          ambientPlaying: false,
+          ambientVolume: 0.5,
+          lastSfx: null,
+          combatState: { isActive: false, round: 1, currentTurnIndex: 0, combatants: [] },
+        }}
+        onSave={onSave}
+        onClose={onClose}
+      />
+    );
+
+    const weatherSelect = screen.getByTestId('scene-edit-weather-select') as HTMLSelectElement;
+    const lightingSelect = screen.getByTestId('scene-edit-lighting-select') as HTMLSelectElement;
+    expect(Array.from(weatherSelect.options).some((o) => o.value === 'fireflies')).toBe(true);
+    expect(Array.from(lightingSelect.options).some((o) => o.value === 'torch_flicker')).toBe(true);
+    expect(Array.from(lightingSelect.options).some((o) => o.value === 'mystic_violet')).toBe(true);
+
+    // Capturar estado actual de la mesa en 1 toque
+    fireEvent.click(screen.getByTestId('scene-edit-capture-live-btn'));
+    expect(weatherSelect.value).toBe('fireflies');
+    expect(lightingSelect.value).toBe('torch_flicker');
+
+    // Agregar una variante en la pestaña Variantes
+    fireEvent.click(screen.getByTestId('scene-edit-tab-variants'));
+    fireEvent.click(screen.getByTestId('scene-edit-add-variant-btn'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear Escena' }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    const savedArg = onSave.mock.calls[0][0];
+    expect(savedArg.fitMode).toBe('contain');
+    expect(savedArg.weather).toBe('fireflies');
+    expect(savedArg.lighting).toBe('torch_flicker');
+    expect(savedArg.props).toHaveLength(1);
+    expect(savedArg.activeCharacters).toHaveLength(1);
+    expect(savedArg.variants).toHaveLength(1);
+  });
 });
