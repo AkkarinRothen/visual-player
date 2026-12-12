@@ -32,3 +32,8 @@ dist-ssr
 /tablet_*.png
 /test_*.png
 /scratch_*
+
+# Packs de recursos (.vppack): pesan >100 MB y contienen arte de terceros.
+# Se generan con `npm run pack:create` y se distribuyen fuera del repositorio.
+/packs/
+*.vppack

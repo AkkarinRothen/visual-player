@@ -2,6 +2,14 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-198: Packs `.vppack` fuera del repositorio
+
+- **Cambio:** se dejó de versionar la carpeta `packs/` (13 archivos `.vppack`, unos 108 MB con arte de terceros). `.gitignore` ignora `/packs/` y `*.vppack`. El generador `npm run pack:create` sigue escribiendo en `packs/` y copiando a `I:\TTRPG\Visuales\Packs_VP\` y a Google Drive; nada más cambia.
+- **Comprobación de uso:** ni la app, ni el build de Vite, ni Capacitor (`webDir: dist`), ni el CI leen `packs/`. Los packs se instalan eligiendo el archivo en el gestor **Packs**, sin descargas automáticas.
+- **Manual:** actualizado el apartado de la herramienta de creación de packs con dónde quedan los archivos y cómo pasarlos a otro dispositivo.
+- **Pendiente:** los packs siguen en el historial de Git, así que una clonación completa todavía los descarga hasta que se reescriba el historial (decisión aparte del usuario).
+- **Resultado:** actualizado.
+
 ## 2026-12-10 — MAN-197: Endurecimiento WebRTC y Ciclo de Vida Android (Detección ICE `failed`, Respaldo tras Suspensión/Doze, Hook Nativo `appStateChange` y Salida Limpia de Reintentos)
 
 - **Walkthrough y entorno:** segunda auditoría de conexión enfocada en cortes silenciosos y suspensión en Android; ampliación de `src/services/connectionReliability.test.ts` (13/13 casos) y ejecución de las 10 suites de conexión/protocolo/cabecera (**54/54 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build`, `cap sync android`, compilación `gradlew assembleProdDebug` (`BUILD SUCCESSFUL`), push a GitHub y actualización del APK en Google Drive. Prueba de campo en celular y tablet físicos pendiente de confirmación del usuario tras instalar este APK en ambos dispositivos.
