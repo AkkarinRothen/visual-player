@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import type { Scene, SceneProp, SceneVariant } from '../../../types';
 import { triggerHaptic } from '../../../utils/haptics';
+import { ConfirmTapButton } from '../../common/ConfirmTapButton';
 
 export interface ModularSceneCardProps {
   currentScene?: Scene | null;
@@ -180,9 +181,16 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
             </button>
           )}
           {currentScene && onResetSceneVisibility && (
-            <button type="button" className="stage-fx-pill" onClick={onResetSceneVisibility} title="Volver a la visibilidad preparada de esta escena">
+            <ConfirmTapButton
+              key={currentScene.id}
+              className="stage-fx-pill"
+              data-testid="modular-reset-visibility-btn"
+              onConfirm={onResetSceneVisibility}
+              title="Volver a la visibilidad preparada de esta escena (pide confirmar)"
+              confirmTitle="Confirmar: volver a la visibilidad preparada de esta escena"
+            >
               <EyeOff size={13} /><span>Restablecer</span>
-            </button>
+            </ConfirmTapButton>
           )}
           {onToggleFitMode && (
             <button

@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import type { Scene, SceneProp } from '../../../types';
 import { AssetPickerModal, type SelectedAssetResult } from '../../common/AssetPickerModal';
+import { ConfirmTapButton } from '../../common/ConfirmTapButton';
 import { optimizeImage } from '../../../utils/imageOptimizer';
 import { registerImmutableAsset, registerOptimizedAsset } from '../../../db';
 
@@ -208,9 +209,15 @@ export const ClassicMapImagesSection: React.FC<ClassicMapImagesSectionProps> = (
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           {onResetSceneVisibility && currentScene && (
-            <button type="button" className="btn-secondary-sm" onClick={onResetSceneVisibility} title="Volver a la visibilidad preparada de la escena">
+            <ConfirmTapButton
+              key={currentScene.id}
+              className="btn-secondary-sm"
+              onConfirm={onResetSceneVisibility}
+              title="Volver a la visibilidad preparada de la escena (pide confirmar)"
+              confirmTitle="Confirmar: volver a la visibilidad preparada de la escena"
+            >
               <EyeOff size={13} /><span>Restablecer</span>
-            </button>
+            </ConfirmTapButton>
           )}
           {(nextHiddenProp || hasHiddenCharacters) && (
             <button

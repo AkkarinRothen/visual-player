@@ -2,6 +2,21 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-203: Control desde el celular: barra rápida abajo, herramientas del mapa agrupadas y confirmación en Restablecer
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) con vista de celular `360×740`, `411×890`, `640×360` y `914×387`, en Modo Simple y Completo, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos:** el Motorola no estaba conectado.
+- **Cambios de uso:**
+  1. La barra rápida (**Cartel**, **Efectos**…) pasó abajo. En vertical queda entre las tarjetas y la barra de emergencia; en horizontal, al pie de la columna del mapa. No flota, así que no tapa la lista. En pantallas de hasta 780 px de alto y en horizontal es una sola fila deslizable. El panel **Efectos** se abre hacia arriba.
+  2. Los botones sobre el mapa se agrupan detrás de una llave inglesa. Los menús de formaciones y áreas de efecto se abren sobre el resto de la pantalla.
+  3. Los botones de la cabecera y de la fila de sesión miden al menos 44 px de alto. En vertical la cabecera pasó de 93 a 120 px.
+  4. **Restablecer** pide un segundo toque (**¿Confirmar?**) en el Panel Modular y en la Vista Clásica.
+- **Comprobado en los cuatro tamaños:** ningún botón tapado por otro, herramientas completas dentro del mapa, ping, efectos hasta el último botón, primer y segundo toque de **Restablecer**, **Blackout** y cartel recibido en la Mesa. Resuelve la superposición a `640×360` pendiente de MAN-202.
+- **Pruebas automáticas:** 740 de 740 unitarias y 10 de 10 de Master + Mesa.
+- **Solo revisado en código:** **Restablecer** en la Vista Clásica.
+- **Manual:** actualizado *Adaptación a celulares y tablets*; agregados *Herramientas del mapa en el celular* y *Restablecer pide confirmación*.
+- **Pendiente:** probar en celular y tablet físicos, con el teclado real de Android (aquí se simuló reduciendo el alto). La **×** del título y las pestañas **FX** y **Mesa** siguen midiendo 36 px de ancho. A `640×360`, en la tarjeta **Mapa y escena**, el texto «Mapa activo en mesa» queda en parte debajo de **Guardar**; ya pasaba antes.
+- **Resultado:** actualizado.
+
 ## 2026-12-12 — MAN-202: Control desde el celular: barra de emergencia en horizontal, aviso «Sin Mesa» y botones más grandes
 
 - **Walkthrough y entorno:** navegador (Chromium sin ventana) con vista de celular `360×740`, `411×890`, `914×387`, `740×360` y `640×360`, en Modo Simple y Completo, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos:** no había ninguno conectado.

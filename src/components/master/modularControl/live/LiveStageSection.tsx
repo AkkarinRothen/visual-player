@@ -28,6 +28,7 @@ import {
   Undo2,
   Monitor,
   Link2,
+  Wrench,
 } from 'lucide-react';
 import type { AoeTemplate, DisplayState, MapFogState, Scene, SceneProp } from '../../../../types';
 import { PROP_ZONES, snapPropToZoneHint } from '../../../../domain/display/propZones';
@@ -120,6 +121,8 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
   const [tapToMoveEnabled, setTapToMoveEnabled] = useState(false);
   const [tapToPlacePropEnabled, setTapToPlacePropEnabled] = useState(false);
   const [pingModeEnabled, setPingModeEnabled] = useState(false);
+  // Phones only: the map tools are folded behind one button (see mobileControlArea.css)
+  const [areToolsOpen, setAreToolsOpen] = useState(false);
   const [pingColor, setPingColor] = useState<string>('#fbbf24');
   const [fogModeEnabled, setFogModeEnabled] = useState(false);
   const [fogBrushAction, setFogBrushAction] = useState<'reveal' | 'cover'>('reveal');
@@ -535,6 +538,7 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
     >
       {/* Live indicator pill + Quick Map Cycle HUD */}
       <div
+        className="modular-stage-top-hud"
         style={{
           position: 'absolute',
           top: '10px',
@@ -620,7 +624,31 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
       </div>
 
       {/* Floating actions */}
-      <div className="modular-stage-floating-actions">
+      <div
+        className={`modular-stage-floating-actions ${areToolsOpen ? 'is-tools-open' : ''}`}
+        onClick={(e) => {
+          // Fold after picking a tool; formations and AoE keep their own menu open
+          const button = (e.target as HTMLElement).closest('button');
+          if (button?.parentElement === e.currentTarget && !button.matches('.modular-stage-tools-toggle')) {
+            setAreToolsOpen(false);
+          }
+        }}
+      >
+        <button
+          type="button"
+          data-testid="stage-tools-toggle"
+          className="modular-stage-btn modular-stage-tools-toggle"
+          onClick={() => {
+            triggerHaptic('light');
+            setAreToolsOpen((prev) => !prev);
+          }}
+          aria-expanded={areToolsOpen}
+          aria-label={areToolsOpen ? 'Cerrar herramientas del mapa' : 'Abrir herramientas del mapa'}
+          title="Herramientas del mapa"
+        >
+          {areToolsOpen ? <X size={20} /> : <Wrench size={20} />}
+        </button>
+
         <button
           type="button"
           data-testid="stage-player-mirror-btn"

@@ -63,6 +63,36 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
+/* Only phones fold the map tools behind this button */
+.modular-stage-btn.modular-stage-tools-toggle {
+  display: none;
+}
+
+/* Two-tap buttons: both labels overlap in one cell, so arming never resizes them */
+button.confirm-tap-btn.confirm-tap-btn {
+  display: inline-grid;
+  place-items: center;
+}
+
+.confirm-tap-label,
+.confirm-tap-question {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.confirm-tap-btn:not(.is-armed) .confirm-tap-question,
+.confirm-tap-btn.is-armed .confirm-tap-label {
+  visibility: hidden;
+}
+
+.confirm-tap-btn.is-armed {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.3);
+  color: #fef3c7;
+}
+
 .modular-stage-btn:hover {
   background: rgba(30, 41, 59, 0.9);
   border-color: #fbbf24;

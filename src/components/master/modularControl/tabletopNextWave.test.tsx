@@ -92,6 +92,32 @@ describe('Next-Wave Tabletop Features (Ping, Map Fog of War, Spotlight, Force Re
     expect(screen.getByTestId('stage-map-fog-layer').getAttribute('data-fog-mode')).toBe('dm');
   });
 
+  it('LiveStageSection opens the map tools and folds them after picking one', () => {
+    render(
+      <LiveStageSection
+        liveState={baseState}
+        isConnected={true}
+        isTacticalModeActive={false}
+        setIsTacticalModeActive={vi.fn()}
+        selectedCharId={null}
+        setSelectedCharId={vi.fn()}
+        onMoveCharacter={vi.fn()}
+        onTriggerPing={vi.fn()}
+        onChangeMapFog={vi.fn()}
+      />
+    );
+    const toggle = screen.getByTestId('stage-tools-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(screen.getByTestId('stage-ping-mode-btn'));
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    // Phones keep the tool in use visible through this attribute
+    expect(screen.getByTestId('stage-ping-mode-btn').getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('LiveStageSection triggers Ping, reveals Map Fog of War, and toggles Character Spotlight', () => {
     const onTriggerPing = vi.fn();
     const onChangeMapFog = vi.fn();
