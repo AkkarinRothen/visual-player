@@ -3,7 +3,8 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { TransferSceneModal } from './TransferSceneModal';
 import type { Scene } from '../../../types';
 
-const { mockSession, mockCampaign } = vi.hoisted(() => ({
+const { mockSession, mockCampaign, mockLibraryAssets } = vi.hoisted(() => ({
+  mockLibraryAssets: [] as { type: string; dataUrl: string; thumbnailUrl?: string; originalDataUrl?: string }[],
   mockSession: {
     id: 'sess-1',
     name: 'Sesión Principal',
@@ -66,6 +67,16 @@ vi.mock('../../../db/sessionDb', () => ({
 
 vi.mock('../../../db', () => ({
   db: {
+    // Image library: queried to recover full-quality images before transferring.
+    assets: {
+      where: () => ({
+        equals: (type: string) => ({
+          filter: (match: (asset: (typeof mockLibraryAssets)[number]) => boolean) => ({
+            toArray: async () => mockLibraryAssets.filter((asset) => asset.type === type && match(asset)),
+          }),
+        }),
+      }),
+    },
     sessions: {
       get: vi.fn().mockResolvedValue(mockSession),
       update: vi.fn().mockResolvedValue(1),

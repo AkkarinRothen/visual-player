@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { StageViewport } from '../../display/StageViewport';
 import { LiveStageSection } from './live/LiveStageSection';
@@ -591,7 +591,7 @@ describe('Next-Wave Tabletop Features (Ping, Map Fog of War, Spotlight, Force Re
     expect(screen.getByTestId('quick-map-pin-s2').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('SceneEditModal exposes valid Weather/Lighting options, captures live display state, and creates variants', () => {
+  it('SceneEditModal exposes valid Weather/Lighting options, captures live display state, and creates variants', async () => {
     const onSave = vi.fn();
     const onClose = vi.fn();
 
@@ -649,7 +649,10 @@ describe('Next-Wave Tabletop Features (Ping, Map Fog of War, Spotlight, Force Re
     expect(Array.from(lightingSelect.options).some((o) => o.value === 'mystic_violet')).toBe(true);
 
     // Capturar estado actual de la mesa en 1 toque
-    fireEvent.click(screen.getByTestId('scene-edit-capture-live-btn'));
+    // (el botón se habilita cuando termina de cargar el borrador)
+    const captureBtn = screen.getByTestId('scene-edit-capture-live-btn') as HTMLButtonElement;
+    await waitFor(() => expect(captureBtn.disabled).toBe(false));
+    fireEvent.click(captureBtn);
     expect(weatherSelect.value).toBe('fireflies');
     expect(lightingSelect.value).toBe('torch_flicker');
 
