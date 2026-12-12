@@ -176,6 +176,7 @@ export interface SessionPanelProps {
   onEditScene?: (scene: Scene) => void;
   onSavePropsToScene?: () => void;
   onSaveFullSceneState?: () => void;
+  onRestorePreparedScene?: () => void;
   previousScene?: Scene | null;
   onReturnToPreviousScene?: () => void;
   onSaveAtmosphereToScene?: () => void;
@@ -281,6 +282,7 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
   onEditScene,
   onSavePropsToScene,
   onSaveFullSceneState,
+  onRestorePreparedScene,
   previousScene,
   onReturnToPreviousScene,
   onSaveAtmosphereToScene,
@@ -580,6 +582,7 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
             onEditScene={onEditScene}
             onSavePropsToScene={onSavePropsToScene}
             onSaveFullSceneState={onSaveFullSceneState}
+            onRestorePreparedScene={onRestorePreparedScene}
             previousScene={previousScene}
             onReturnToPreviousScene={onReturnToPreviousScene}
             onSaveAtmosphereToScene={onSaveAtmosphereToScene}

@@ -506,6 +506,7 @@ export const SceneCanvasComposer: React.FC<SceneCanvasComposerProps> = ({
   // Construir objeto Scene completo actual, conservando lo que el lienzo no edita (imágenes, cámara, variantes…)
   const buildCurrentSceneData = (): Scene => ({
     ...initialScene,
+    preparedState: undefined, // Saved on purpose: this is the new preparation
     id: sceneId,
     name: sceneName.trim() || 'Escena sin título',
     backgroundUrl,

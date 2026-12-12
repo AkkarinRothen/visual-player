@@ -38,6 +38,8 @@ import {
 } from '../../../domain/display/sceneImageSources';
 import { WorkshopNewCampaignModal } from './WorkshopNewCampaignModal';
 import { Capacitor } from '@capacitor/core';
+import { toast } from 'sonner';
+import { reinsertScene, restorePreparedScene } from '../../../domain/display/preparedScene';
 import { Preferences } from '@capacitor/preferences';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { getPlatformBridge } from '../../../platform';
@@ -53,6 +55,8 @@ export interface WorkshopViewProps {
 export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpenPreparation }) => {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
+  const activeCampaignRef = useRef(activeCampaign);
+  activeCampaignRef.current = activeCampaign;
   const [lowResolutionImageIssues, setLowResolutionImageIssues] = useState<Record<string, { count: number; references: string[] }>>({});
   const [isCheckingSceneImageQuality, setIsCheckingSceneImageQuality] = useState(false);
   const analyzedCampaignId = useRef<string | null>(null);
@@ -278,6 +282,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
     const savedScene = {
       ...(sceneToEdit || {}),
       ...sceneData,
+      preparedState: undefined, // Saved on purpose: this is the new preparation
       id: sceneId,
       name: sceneData.name.trim(),
       backgroundUrl: sceneData.backgroundUrl,
@@ -369,12 +374,51 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
         confirmLabel: 'Eliminar',
       })
     ) {
+      const deletedIndex = activeCampaign.scenes.findIndex((s) => s.id === sceneId);
+      const deletedScene = activeCampaign.scenes[deletedIndex];
       const updatedScenes = activeCampaign.scenes.filter((s) => s.id !== sceneId);
       const updatedCamp = { ...activeCampaign, scenes: updatedScenes, updatedAt: Date.now() };
       await updateCampaign(updatedCamp);
       setActiveCampaign(updatedCamp);
       await loadCampaigns();
+      toast(`Escena "${sceneName}" eliminada`, {
+        action: {
+          label: 'Deshacer',
+          onClick: () => {
+            void updateScenes((scenes) => reinsertScene(scenes, deletedScene, deletedIndex)).then((saved) => {
+              if (saved) toast.success(`Escena "${sceneName}" recuperada`);
+            });
+          },
+        },
+      });
     }
+  };
+
+  /** Scene change made from a toast, over the campaign as it is at that moment. */
+  const updateScenes = async (change: (scenes: Scene[]) => Scene[]) => {
+    const current = activeCampaignRef.current;
+    if (!current) return false;
+    const updated = { ...current, scenes: change(current.scenes), updatedAt: Date.now() };
+    activeCampaignRef.current = updated;
+    setActiveCampaign(updated);
+    setCampaigns((previous) => previous.map((item) => (item.id === updated.id ? updated : item)));
+    try {
+      await updateCampaign(updated);
+      return true;
+    } catch {
+      toast.error('No se pudo guardar el cambio.');
+      return false;
+    }
+  };
+
+  const replaceWorkshopScene = (scene: Scene) =>
+    updateScenes((scenes) => scenes.map((item) => (item.id === scene.id ? scene : item)));
+
+  const handleRestorePreparedScene = async (scene: Scene) => {
+    if (!(await replaceWorkshopScene(restorePreparedScene(scene)))) return;
+    toast.success(`"${scene.name}" volvió a lo preparado`, {
+      action: { label: 'Deshacer', onClick: () => void replaceWorkshopScene(scene) },
+    });
   };
 
   const handleReorderScenes = async (updatedScenes: Scene[]) => {
@@ -652,6 +696,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
                 onDuplicateScene={(sc) => void handleDuplicateScene(sc)}
             onTransferScene={(sc) => setSceneToTransfer(sc)}
             onDeleteScene={handleDeleteScene}
+            onRestorePreparedScene={handleRestorePreparedScene}
             onOpenBackupModal={() => setShowBackupModal(true)}
             onReorderScenes={handleReorderScenes}
           />

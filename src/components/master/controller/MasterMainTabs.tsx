@@ -46,6 +46,7 @@ import {
   Search,
   LayoutGrid,
 } from 'lucide-react';
+import { reinsertScene } from '../../../domain/display/preparedScene';
 import { ToggleSwitch } from '../../ui/ToggleSwitch';
 import { ClassicMapImagesSection } from './ClassicMapImagesSection';
 
@@ -54,6 +55,8 @@ export interface MasterMainTabsProps {
   sessionViewMode: 'session' | 'classic';
   setActiveTab: (tab: 'live' | 'moments' | 'combat' | 'notes' | 'library') => void;
   campaign: Campaign | null;
+  /** Latest campaign, for toast buttons pressed after this view changed */
+  campaignRef: React.MutableRefObject<Campaign | null>;
   setCampaign: React.Dispatch<React.SetStateAction<Campaign | null>>;
   currentScene: Scene | null;
   activeDisplay: DisplayState;
@@ -109,6 +112,7 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
   sessionViewMode,
   setActiveTab,
   campaign,
+  campaignRef,
   setCampaign,
   currentScene,
   activeDisplay,
@@ -919,10 +923,24 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
                             confirmLabel: 'Eliminar',
                           })
                         ) {
+                          const deletedIndex = campaign.scenes.findIndex((s) => s.id === sc.id);
                           const updatedScenes = campaign.scenes.filter((s) => s.id !== sc.id);
                           const updatedCamp = { ...campaign, scenes: updatedScenes };
                           await updateCampaign(updatedCamp);
                           setCampaign(updatedCamp);
+                          toast(`Escenario "${sc.name}" eliminado`, {
+                            action: {
+                              label: 'Deshacer',
+                              onClick: () => {
+                                const current = campaignRef.current;
+                                if (!current || current.id !== campaign.id) return;
+                                const restored = { ...current, scenes: reinsertScene(current.scenes, sc, deletedIndex) };
+                                campaignRef.current = restored;
+                                setCampaign(restored);
+                                updateCampaign(restored).catch(() => toast.error('No se pudo recuperar el escenario.'));
+                              },
+                            },
+                          });
                         }
                       }}
                       title="Eliminar Escenario"

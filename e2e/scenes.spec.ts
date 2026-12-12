@@ -92,4 +92,43 @@ test.describe('Escenas preparadas', () => {
     await page.getByRole('button', { name: 'Abrir Preparación' }).click();
     await expect(page.getByText('Preparación abierta desde el Taller').first()).toBeVisible();
   });
+
+  test('lo cambiado en la partida se recuerda y se puede volver a lo preparado', async ({ browser }) => {
+    const master = await openPage(browser);
+    const mesa = await connect(browser, master);
+    await expect(figures(mesa)).toHaveCount(2);
+    const changed = master.getByTestId('modular-scene-changed');
+    await expect(changed).toBeHidden();
+
+    await master.getByRole('button', { name: 'Llenar' }).first().click();
+    await expect(changed).toBeVisible();
+    await master.getByRole('button', { name: 'Mapa siguiente' }).first().click();
+    await expect(master.getByText(/quedó como la jugaste/)).toBeVisible();
+    await master.getByRole('button', { name: 'Mapa anterior' }).first().click();
+    await expect(master.getByRole('button', { name: 'Mapa entero' }).first()).toBeVisible();
+
+    await changed.getByRole('button').click();
+    await changed.getByRole('button').click();
+    await expect(master.getByRole('button', { name: 'Llenar' }).first()).toBeVisible();
+    await expect(changed).toBeHidden();
+    await expect(figures(mesa)).toHaveCount(2);
+
+    await master.getByRole('button', { name: 'Deshacer', exact: true }).last().click();
+    await expect(changed).toBeVisible();
+  });
+
+  test('una escena eliminada se recupera en su lugar', async ({ browser }) => {
+    const page = await openPage(browser);
+    await openWorkshop(page);
+    await sceneAction(page, 'Bosque de los Susurros', 'Eliminar escena');
+    await page.getByRole('button', { name: 'Eliminar', exact: true }).click();
+    const card = page.getByRole('button', { name: 'Preparar escena Bosque de los Susurros' });
+    await expect(card).toBeHidden();
+    await page.getByRole('button', { name: 'Deshacer', exact: true }).click();
+    await expect(card).toBeVisible();
+    await expect(page.getByText(/recuperada/)).toBeVisible();
+    await page.reload();
+    await page.getByRole('button', { name: /Abrir Taller/ }).click();
+    await expect(page.getByRole('button', { name: /^Preparar escena/ }).nth(1)).toHaveAccessibleName(/Bosque/);
+  });
 });

@@ -1550,6 +1550,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
   const handleCaptureLiveState = () => {
     if (!isSceneDraftReady || !currentDisplayState) return;
     const snapshot = captureSceneConditionsFromDisplay(currentDisplayState, sceneToEdit);
+    const formBeforeCapture = form;
     setForm((prev) => ({
       ...prev,
       name: prev.name || currentDisplayState.sceneName || 'Escena Capturada',
@@ -1576,6 +1577,10 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
       activeVariantId: snapshot.activeVariantId || prev.activeVariantId,
     }));
     triggerHaptic('confirm');
+    toast.success('Se copió la mesa actual a esta escena', {
+      description: 'Reemplazó fondo, ambiente, imágenes y personajes del formulario.',
+      action: { label: 'Deshacer', onClick: () => setForm(formBeforeCapture) },
+    });
   };
 
   const openVisualEditor = (variantId: string | null = null) => {

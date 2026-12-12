@@ -44,6 +44,7 @@ export interface LiveModularControlPanelProps {
   onEditScene?: (scene: Scene) => void;
   onSavePropsToScene?: () => void;
   onSaveFullSceneState?: () => void;
+  onRestorePreparedScene?: () => void;
   onRevealNextSceneCue?: () => void;
   onUndoLastSceneReveal?: () => void;
   lastSceneRevealLabel?: string;
@@ -627,6 +628,7 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
           onRemoveProp={handleRemoveProp}
           onSavePropsToScene={onSavePropsToScene}
           onSaveFullSceneState={onSaveFullSceneState}
+          onRestorePreparedScene={props.onRestorePreparedScene}
           onRevealNextSceneCue={onRevealNextSceneCue}
           onUndoLastSceneReveal={onUndoLastSceneReveal}
           lastSceneRevealLabel={lastSceneRevealLabel}

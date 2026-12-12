@@ -491,6 +491,7 @@ const MasterPrimaryModalsContent: React.FC<MasterPrimaryModalsProps> = (props) =
                 id: editingScene.id,
                 name: sceneData.name,
                 backgroundUrl: sceneData.backgroundUrl,
+                preparedState: undefined, // Saved on purpose: this is the new preparation
               };
               const updatedScenes = campaign.scenes.map((s) => (s.id === updatedScene.id ? updatedScene : s));
               const updatedCamp = { ...campaign, scenes: updatedScenes };

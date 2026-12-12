@@ -633,6 +633,8 @@ export async function calculateStorageAudit(): Promise<import('../types').Storag
       variant.props?.forEach((prop) => addPropAssets(prop, targetSet, targetAssetIds));
       variant.activeCharacters?.forEach((character) => addOnScreenCharacterAssets(character, targetSet));
     });
+    // Images only used by the prepared version must survive a storage clean-up.
+    if (scene.preparedState) addSceneAssetUrls(scene.preparedState.values as Scene, targetSet, targetAssetIds);
   };
   const addPresetAssets = (preset: SceneCompositionPreset, targetUrls: Set<string>, targetAssetIds: Set<string>) => {
     if (preset.thumbnailUrl) targetUrls.add(preset.thumbnailUrl);

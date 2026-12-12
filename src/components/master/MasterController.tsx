@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense, lazy } from 'react';
 import type {
   Campaign,
   Character,
@@ -14,6 +14,14 @@ import {
   applySceneConditionsToDisplay,
   mergeDisplayIntoScene,
 } from '../../domain/display/sceneStateSnapshot';
+import {
+  commitSceneFields,
+  commitWholeScene,
+  getPreparedStage,
+  isSameStage,
+  rememberPlayedScene,
+  restorePreparedScene,
+} from '../../domain/display/preparedScene';
 import {
   recoverCampaignImageSources,
   recoverDisplayStateImageSources,
@@ -184,6 +192,8 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   // Campaigns & DB State
   const [campaignList, setCampaignList] = useState<Campaign[]>([]);
   const [campaign, setCampaign] = useState<Campaign | null>(null);
+  const campaignRef = useRef(campaign);
+  campaignRef.current = campaign;
   const [encountersList, setEncountersList] = useState<SavedEncounter[]>([]);
 
   // Forms & Edit State
@@ -580,6 +590,48 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   };
 
   const [previousSceneId, setPreviousSceneId] = useState<string | null>(null);
+  // Stage exactly as the current scene opened it, to know whether the game changed something prepared
+  const [enteredStage, setEnteredStage] = useState<DisplayState | null>(null);
+
+  const replaceScene = useCallback(async (scene: Scene) => {
+    const current = campaignRef.current;
+    if (!current) return;
+    const updated: Campaign = { ...current, scenes: current.scenes.map((sc) => (sc.id === scene.id ? scene : sc)) };
+    campaignRef.current = updated;
+    setCampaign(updated);
+    await updateCampaign(updated);
+  }, []);
+
+  /** Saves on purpose over a prepared scene, always offering the way back. */
+  const saveSceneWithUndo = useCallback(async (
+    before: Scene,
+    after: Scene,
+    nextEnteredStage: DisplayState,
+    message: string,
+    errorMessage: string
+  ) => {
+    try {
+      await replaceScene(after);
+      setEnteredStage(nextEnteredStage);
+      toast.success(message, {
+        action: {
+          label: 'Deshacer',
+          onClick: () => {
+            setEnteredStage(null);
+            replaceScene(before)
+              .then(() => toast.success(`"${before.name}" volvió a como estaba guardada`))
+              .catch(() => toast.error('No se pudo deshacer el guardado.'));
+          },
+        },
+      });
+    } catch {
+      toast.error(errorMessage);
+    }
+  }, [replaceScene]);
+
+  // Toast buttons act later, on the stage of that moment
+  const stageRef = useRef({ display: activeDisplay, entered: enteredStage });
+  stageRef.current = { display: activeDisplay, entered: enteredStage };
 
   // Scene Selection (auto-snapshots outgoing scene & restores target scene's full conditions)
   const selectScene = (scene: Scene, options?: { skipOutgoingSnapshot?: boolean }) => {
@@ -613,11 +665,23 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     if (!options?.skipOutgoingSnapshot && campaign && outgoingSceneId && outgoingSceneId !== scene.id) {
       const outgoingScene = campaign.scenes.find((s) => s.id === outgoingSceneId);
       if (outgoingScene) {
-        const snapshottedOutgoing = mergeDisplayIntoScene(outgoingScene, activeDisplay);
+        const { scene: snapshottedOutgoing, startedToDiffer } = rememberPlayedScene(
+          outgoingScene,
+          activeDisplay,
+          enteredStage,
+          campaign.characters || []
+        );
+        if (startedToDiffer) {
+          toast(`"${outgoingScene.name}" quedó como la jugaste`, {
+            description: 'Lo que habías preparado se conserva.',
+            action: { label: 'Volver a lo preparado', onClick: () => handleRestorePreparedScene(outgoingScene.id) },
+          });
+        }
         const updatedScenes = campaign.scenes.map((sc) =>
           sc.id === outgoingSceneId ? snapshottedOutgoing : sc
         );
         const updatedCamp: Campaign = { ...campaign, scenes: updatedScenes };
+        campaignRef.current = updatedCamp;
         setCampaign(updatedCamp);
         void updateCampaign(updatedCamp).catch(() => {});
         resolvedTargetScene = updatedScenes.find((sc) => sc.id === scene.id) || scene;
@@ -630,6 +694,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       campaign?.characters || [],
       { fallbackFog: restoredFog }
     );
+    setEnteredStage(nextDisplayPreview);
 
     updateDisplay(
       (prev) =>
@@ -648,6 +713,43 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       );
     }
   };
+
+  /** Brings back what was prepared before the game changed it; if the scene is on stage, the stage too. */
+  const handleRestorePreparedScene = (sceneId: string) => {
+    const before = campaignRef.current?.scenes.find((sc) => sc.id === sceneId);
+    if (!before) return;
+    const prepared = restorePreparedScene(before);
+    const { display: displayBefore, entered: enteredBefore } = stageRef.current;
+    const isOnStage = displayBefore.currentSceneId === sceneId;
+    replaceScene(prepared).catch(() => toast.error('No se pudo guardar la escena.'));
+    if (isOnStage) {
+      const restoredStage = applySceneConditionsToDisplay(displayBefore, prepared, campaignRef.current?.characters || []);
+      setEnteredStage(restoredStage);
+      updateDisplay(() => restoredStage, `Volver a lo preparado en "${prepared.name}"`);
+    }
+    toast.success(`"${prepared.name}" volvió a lo preparado`, {
+      action: {
+        label: 'Deshacer',
+        onClick: () => {
+          replaceScene(before).catch(() => toast.error('No se pudo deshacer.'));
+          if (isOnStage && stageRef.current.display.currentSceneId === sceneId) {
+            setEnteredStage(enteredBefore);
+            updateDisplay(() => displayBefore, `Deshacer: volver a lo preparado en "${prepared.name}"`);
+          }
+        },
+      },
+    });
+  };
+
+  const activeScene = campaign?.scenes.find((sc) => sc.id === activeDisplay.currentSceneId);
+  const canRestorePreparedScene = useMemo(() => {
+    if (!activeScene) return false;
+    if (activeScene.preparedState) return true;
+    const entered = enteredStage?.currentSceneId === activeScene.id
+      ? enteredStage
+      : getPreparedStage(activeScene, activeDisplay, campaign?.characters || []);
+    return !isSameStage(entered, activeDisplay);
+  }, [activeScene, activeDisplay, enteredStage, campaign?.characters]);
 
   // Cycle previous / next map with Alt+ArrowLeft / Alt+ArrowRight
   const cycleCampaignScene = useCallback(
@@ -869,30 +971,22 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     const targetScene = campaign.scenes.find((s) => s.id === activeDisplay.currentSceneId);
     if (!targetScene) return;
 
-    const updatedScenes = campaign.scenes.map((sc) =>
-      sc.id === targetScene.id
-        ? {
-            ...sc,
-            weather: activeDisplay.weather || 'none',
-            weatherIntensity: activeDisplay.weatherIntensity ?? 0.5,
-            lighting: activeDisplay.lighting || 'normal',
-          }
-        : sc
+    const atmosphere = {
+      weather: activeDisplay.weather || 'none',
+      weatherIntensity: activeDisplay.weatherIntensity ?? 0.5,
+      lighting: activeDisplay.lighting || 'normal',
+    };
+    const isClean = atmosphere.weather === 'none' && atmosphere.lighting === 'normal';
+    await saveSceneWithUndo(
+      targetScene,
+      commitSceneFields(targetScene, atmosphere),
+      { ...(enteredStage?.currentSceneId === targetScene.id ? enteredStage : getPreparedStage(targetScene, activeDisplay, campaign.characters || [])), ...atmosphere },
+      isClean
+        ? `Mapa "${targetScene.name}" guardado sin efectos`
+        : `Efectos guardados en "${targetScene.name}"`,
+      'No se pudieron guardar los efectos en el mapa.'
     );
-    const updatedCampaign: Campaign = { ...campaign, scenes: updatedScenes };
-    setCampaign(updatedCampaign);
-    try {
-      await updateCampaign(updatedCampaign);
-      const isClean = (activeDisplay.weather || 'none') === 'none' && (activeDisplay.lighting || 'normal') === 'normal';
-      toast.success(
-        isClean
-          ? `Mapa "${targetScene.name}" guardado sin efectos`
-          : `Efectos guardados en "${targetScene.name}"`
-      );
-    } catch {
-      toast.error('No se pudieron guardar los efectos en el mapa.');
-    }
-  }, [campaign, activeDisplay.currentSceneId, activeDisplay.weather, activeDisplay.weatherIntensity, activeDisplay.lighting]);
+  }, [campaign, activeDisplay, enteredStage, saveSceneWithUndo]);
 
   // Persist currently placed map images (props) onto the active campaign scene
   const handleSavePropsToCurrentScene = useCallback(async () => {
@@ -900,18 +994,15 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     const targetScene = campaign.scenes.find((s) => s.id === activeDisplay.currentSceneId);
     if (!targetScene) return;
 
-    const updatedScenes = campaign.scenes.map((sc) =>
-      sc.id === targetScene.id ? { ...sc, props: activeDisplay.props || [] } : sc
+    const props = activeDisplay.props || [];
+    await saveSceneWithUndo(
+      targetScene,
+      commitSceneFields(targetScene, { props }),
+      { ...(enteredStage?.currentSceneId === targetScene.id ? enteredStage : getPreparedStage(targetScene, activeDisplay, campaign.characters || [])), props },
+      `Imágenes guardadas en "${targetScene.name}"`,
+      'No se pudieron guardar las imágenes en el mapa.'
     );
-    const updatedCampaign: Campaign = { ...campaign, scenes: updatedScenes };
-    setCampaign(updatedCampaign);
-    try {
-      await updateCampaign(updatedCampaign);
-      toast.success(`Imágenes guardadas en "${targetScene.name}"`);
-    } catch {
-      toast.error('No se pudieron guardar las imágenes en el mapa.');
-    }
-  }, [campaign, activeDisplay.currentSceneId, activeDisplay.props]);
+  }, [campaign, activeDisplay, enteredStage, saveSceneWithUndo]);
 
   // Persist complete live stage state (background, fitMode, camera, props, characters, weather, lighting, grid, fog, audio) onto active scene
   const handleSaveFullSceneState = useCallback(async () => {
@@ -919,19 +1010,14 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     const targetScene = campaign.scenes.find((s) => s.id === activeDisplay.currentSceneId);
     if (!targetScene) return;
 
-    const updatedScene = mergeDisplayIntoScene(targetScene, activeDisplay);
-    const updatedScenes = campaign.scenes.map((sc) =>
-      sc.id === targetScene.id ? updatedScene : sc
+    await saveSceneWithUndo(
+      targetScene,
+      commitWholeScene(mergeDisplayIntoScene(targetScene, activeDisplay)),
+      activeDisplay,
+      `Escenario "${targetScene.name}" guardado completo`,
+      'No se pudo guardar el escenario completo.'
     );
-    const updatedCampaign: Campaign = { ...campaign, scenes: updatedScenes };
-    setCampaign(updatedCampaign);
-    try {
-      await updateCampaign(updatedCampaign);
-      toast.success(`Escenario "${targetScene.name}" guardado completo`);
-    } catch {
-      toast.error('No se pudo guardar el escenario completo.');
-    }
-  }, [campaign, activeDisplay]);
+  }, [campaign, activeDisplay, saveSceneWithUndo]);
 
   // Macro Execution
   const handleExecuteMacro = (macro: CinematicMacro) => {
@@ -1463,6 +1549,9 @@ export const MasterController: React.FC<MasterControllerProps> = ({
             onSaveFullSceneState={() => {
               void handleSaveFullSceneState();
             }}
+            onRestorePreparedScene={
+              canRestorePreparedScene && activeScene ? () => handleRestorePreparedScene(activeScene.id) : undefined
+            }
             previousScene={previousScene}
             onReturnToPreviousScene={previousScene ? handleReturnToPreviousScene : undefined}
             onSaveAtmosphereToScene={() => {
@@ -1476,6 +1565,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
           sessionViewMode={sessionViewMode}
           setActiveTab={setActiveTab}
           campaign={campaign}
+          campaignRef={campaignRef}
           setCampaign={setCampaign}
           currentScene={currentScene}
           activeDisplay={activeDisplay}

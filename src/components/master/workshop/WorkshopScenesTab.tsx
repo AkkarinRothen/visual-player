@@ -15,6 +15,7 @@ import {
   X,
   MoreHorizontal,
   BookOpen,
+  Undo2,
 } from 'lucide-react';
 import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
@@ -39,6 +40,7 @@ export interface WorkshopScenesTabProps {
   onDuplicateScene: (scene: Scene) => void;
   onTransferScene: (scene: Scene) => void;
   onDeleteScene: (sceneId: string, sceneName: string) => void;
+  onRestorePreparedScene?: (scene: Scene) => void;
   onOpenBackupModal: () => void;
   onReorderScenes: (scenes: Scene[]) => void;
 }
@@ -242,6 +244,7 @@ interface SortableSceneCardProps {
   onDuplicateScene: (scene: Scene) => void;
   onTransferScene: (scene: Scene) => void;
   onDeleteScene: (sceneId: string, sceneName: string) => void;
+  onRestorePreparedScene?: (scene: Scene) => void;
 }
 
 const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
@@ -257,6 +260,7 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
   onDuplicateScene,
   onTransferScene,
   onDeleteScene,
+  onRestorePreparedScene,
 }) => {
   const { ref, handleRef, isDragging } = useSortable({ id: scene.id, index });
   const [showMoreActions, setShowMoreActions] = useState(false);
@@ -340,6 +344,9 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
             <span style={sceneMetaStyle}>{scene.variants?.length || 0} variantes</span>
             <span title="Imágenes de la escena base y sus variantes" style={sceneMetaStyle}>{getSceneImageCount(scene)} imágenes</span>
             <span title="Personajes únicos de la escena base y sus variantes" style={sceneMetaStyle}>{getSceneCharacterCount(scene)} personajes</span>
+            {scene.preparedState && (
+              <span title="La partida cambió esta escena. «Volver a lo preparado», en Más acciones, la deja como estaba." style={{ ...sceneMetaStyle, color: '#7dd3fc' }}>Cambió en la partida</span>
+            )}
             {(() => {
               const total = getSceneHiddenElementCount(scene);
               return total > 0 ? <span title="Elementos ocultos en la escena base o en sus variantes" style={{ ...sceneMetaStyle, color: '#fcd34d' }}>{total} ocultos</span> : null;
@@ -426,6 +433,11 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
               <button type="button" onClick={() => runMenuAction(() => onTransferScene(scene))} style={menuActionStyle}>
                 <Send size={14} /> Llevar a sesión preparada
               </button>
+              {scene.preparedState && onRestorePreparedScene && (
+                <button type="button" onClick={() => runMenuAction(() => onRestorePreparedScene(scene))} style={menuActionStyle}>
+                  <Undo2 size={14} /> Volver a lo preparado
+                </button>
+              )}
               <button type="button" onClick={() => runMenuAction(() => onDeleteScene(scene.id, scene.name))} style={{ ...menuActionStyle, color: '#fca5a5' }}>
                 <Trash2 size={14} /> Eliminar escena
               </button>
@@ -450,6 +462,7 @@ export const WorkshopScenesTab: React.FC<WorkshopScenesTabProps> = ({
   onDuplicateScene,
   onTransferScene,
   onDeleteScene,
+  onRestorePreparedScene,
   onOpenBackupModal,
   onReorderScenes,
 }) => {
@@ -727,6 +740,7 @@ export const WorkshopScenesTab: React.FC<WorkshopScenesTabProps> = ({
               onDuplicateScene={onDuplicateScene}
               onTransferScene={onTransferScene}
               onDeleteScene={onDeleteScene}
+              onRestorePreparedScene={onRestorePreparedScene}
             />
           ))}
           </DragDropProvider>

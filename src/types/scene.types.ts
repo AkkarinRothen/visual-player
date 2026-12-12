@@ -247,6 +247,12 @@ export interface SceneCompositionPreset {
   updatedAt?: number;
 }
 
+/** Values of the prepared scene that the game replaced, so they can be restored. */
+export interface PreparedSceneState {
+  values: Partial<Omit<Scene, 'id' | 'preparedState'>>;
+  unset: string[]; // Fields that had no value when the scene was prepared
+}
+
 export interface Scene {
   id: string;
   name: string;
@@ -297,6 +303,7 @@ export interface Scene {
   characterRevealSettings?: Record<string, SceneCharacterRevealSetting>;
   visibilityBaseline?: SceneVisibilityBaseline;
   presentationCueSettings?: Record<string, ScenePresentationCueSettings>;
+  preparedState?: PreparedSceneState;
 }
 
 export interface RevealedRegionRect {

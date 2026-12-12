@@ -176,7 +176,7 @@ export async function saveSceneAsReusableTemplate(
   name: string,
   description?: string
 ): Promise<SceneCompositionPreset> {
-  const sceneSnapshot: Scene = JSON.parse(JSON.stringify({ ...scene, dmNotes: undefined }));
+  const sceneSnapshot: Scene = JSON.parse(JSON.stringify({ ...scene, dmNotes: undefined, preparedState: undefined }));
   const now = Date.now();
   const template: SceneCompositionPreset = {
     id: generateId('scp'),

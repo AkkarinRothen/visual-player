@@ -2,6 +2,22 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-205: Escenas: volver a lo preparado y deshacer
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) en `1366×768`, `411×890` y `914×387`, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos.**
+- **Cambios de uso:**
+  1. Lo jugado ya no reemplaza lo preparado sin aviso. La escena recuerda ambas cosas y **Volver a lo preparado** aparece en la tarjeta **Mapa y escena**, en el aviso al cambiar de mapa y en el Taller.
+  2. **Guardar**, **Guardar en mapa**, **Guardar efectos**, **Capturar mesa actual** y eliminar una escena muestran un aviso con **Deshacer**.
+  3. Una escena sin música propia ya no adopta la que venía sonando de la anterior, y entrar y salir sin cambios deja a los personajes sugeridos como sugeridos.
+- **Comprobado con Mesa:** cambiar el ajuste del mapa, salir, volver, restaurar y deshacer; las figuras siguen en la Mesa. En el Taller, eliminar una escena y recuperarla en su lugar, también después de recargar.
+- **Comprobado sin Mesa:** **Deshacer** en **Guardar** y en **Capturar mesa actual**.
+- **Solo con pruebas automáticas:** varias partidas seguidas, variantes, exportación y guardado parcial de efectos.
+- **Solo revisado en código:** **Deshacer** en **Guardar en mapa** y **Guardar efectos**, y eliminar desde la pestaña **Campañas**.
+- **Límite:** lo que se haya reemplazado antes de esta versión no se puede recuperar.
+- **Manual:** agregado *Volver a lo preparado*; actualizados *Deshacer y puntos de restauración* y el Estudio de Escena.
+- **Pendiente:** celular y tablet físicos.
+- **Resultado:** actualizado.
+
 ## 2026-12-12 — MAN-204: Escenas: el lienzo táctil coincide con la Mesa y las escenas llegan completas
 
 - **Walkthrough y entorno:** navegador (Chromium sin ventana) en escritorio `1366×768` con una Mesa conectada en la misma máquina, y vistas de celular `411×890` y `914×387` para el lienzo y su menú, sin Mesa. **No se probó en un celular ni en una tablet físicos.**

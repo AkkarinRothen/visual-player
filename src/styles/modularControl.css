@@ -238,6 +238,30 @@ button.confirm-tap-btn.confirm-tap-btn {
   gap: 12px;
 }
 
+.modular-scene-changed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  color: #bae6fd;
+  font-size: 0.74rem;
+}
+
+.modular-scene-changed .stage-fx-pill {
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  color: #e0f2fe;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 .modular-scene-thumb {
   width: 68px;
   height: 48px;

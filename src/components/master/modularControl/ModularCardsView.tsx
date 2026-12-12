@@ -44,6 +44,7 @@ export interface ModularCardsViewProps {
   onRemoveProp?: (id: string) => void;
   onSavePropsToScene?: () => void;
   onSaveFullSceneState?: () => void;
+  onRestorePreparedScene?: () => void;
   onRevealNextSceneCue?: () => void;
   onUndoLastSceneReveal?: () => void;
   lastSceneRevealLabel?: string;
@@ -129,6 +130,7 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
   onRemoveProp,
   onSavePropsToScene,
   onSaveFullSceneState,
+  onRestorePreparedScene,
   onRevealNextSceneCue,
   onUndoLastSceneReveal,
   lastSceneRevealLabel,
@@ -326,6 +328,7 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
             onRemoveProp={onRemoveProp}
             onSavePropsToScene={onSavePropsToScene}
             onSaveFullSceneState={onSaveFullSceneState}
+            onRestorePreparedScene={onRestorePreparedScene}
             onRevealNextSceneCue={onRevealNextSceneCue}
             onUndoLastSceneReveal={onUndoLastSceneReveal}
             lastSceneRevealLabel={lastSceneRevealLabel}

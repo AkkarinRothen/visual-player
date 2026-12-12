@@ -53,6 +53,8 @@ export interface ModularSceneCardProps {
   onRemoveProp?: (id: string) => void;
   onSavePropsToScene?: () => void;
   onSaveFullSceneState?: () => void;
+  /** Present only while the scene differs from how it was prepared */
+  onRestorePreparedScene?: () => void;
   onRevealNextSceneCue?: () => void;
   onUndoLastSceneReveal?: () => void;
   lastSceneRevealLabel?: string;
@@ -93,6 +95,7 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
   onRemoveProp,
   onSavePropsToScene,
   onSaveFullSceneState,
+  onRestorePreparedScene,
   onRevealNextSceneCue,
   onUndoLastSceneReveal,
   lastSceneRevealLabel,
@@ -334,6 +337,21 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
           </div>
         )}
       </div>
+
+      {currentScene && onRestorePreparedScene && (
+        <div className="modular-scene-changed" data-testid="modular-scene-changed">
+          <span>Cambió durante la partida</span>
+          <ConfirmTapButton
+            key={currentScene.id}
+            className="stage-fx-pill"
+            onConfirm={onRestorePreparedScene}
+            title={`Dejar "${currentScene.name}" como la habías preparado (pide confirmar)`}
+            confirmTitle={`Confirmar: volver a lo preparado en "${currentScene.name}"`}
+          >
+            <Undo2 size={13} /><span>Volver a lo preparado</span>
+          </ConfirmTapButton>
+        </div>
+      )}
 
       {/* Primary actions */}
       <div className="modular-scene-actions modular-scene-actions-grid">
