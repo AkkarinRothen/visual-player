@@ -2,6 +2,47 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-199: Prueba automática con dos pantallas reales (Master + Mesa) en CI y aviso de Master caído en la tablet
+
+- **Walkthrough y entorno:** nueva prueba de extremo a extremo con Playwright (`e2e/master-mesa.spec.ts`) que abre la Mesa (`/?role=display&room=…`) y el Master (`/?join=…`) en dos perfiles de Chromium separados, conectados por WebRTC real a través de un servidor de señalización PeerJS local (`e2e/signaling-server.mjs`). La app acepta `VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH` y `VITE_PEER_SECURE` para usar ese servidor; sin esas variables sigue usando la nube pública de PeerJS. Se ejecuta con `npm run test:e2e` y en el nuevo trabajo `e2e` de GitHub Actions.
+- **Recorridos cubiertos (5/5 aprobados en local):**
+  1. Conexión y cambio de escena: la Mesa muestra Taberna, Bosque y Ruinas a medida que el Master las elige en **Cambio rápido de mapa**.
+  2. El Master toca **Salir al Lobby** y vuelve a entrar con el mismo código: la Mesa sigue en su sala y acepta la reconexión (MAN-196).
+  3. La Mesa se recarga: el Master se reconecta solo y la Mesa recupera la escena que estaba activa.
+  4. El Master pierde Internet un momento: aparece **Sin Internet**, la Mesa sigue enlazada y responde al volver la red (MAN-197).
+  5. La app del Master se cierra de golpe (sin **Salir**): la Mesa deja de mostrar **Master Conectado** y un Master nuevo vuelve a entrar.
+- **Fallo encontrado por la prueba y corregido:** en Chromium (y por lo tanto en Android WebView), cuando el celular se cierra de golpe la conexión ICE de la tablet queda en `disconnected` y nunca pasa a `failed`, así que la detección de MAN-197 no se disparaba y la tablet mostraba **Master Conectado** indefinidamente (más de 70 s observados). Ahora la tablet da un margen de 12 s en `disconnected` y luego descarta el enlace muerto; el aviso cambia en unos 20 s. La reconexión de un Master nuevo ya funcionaba antes; el fallo era el indicador y el enlace muerto que quedaba abierto.
+- **Manual:** actualizado el apartado de reconexión automática en «Prepará los dispositivos».
+- **Evidencia:** prueba automática en navegador de escritorio (Chromium headless, misma máquina); 720/720 + 3 pruebas unitarias nuevas, `oxlint` sin errores y `npm run build` correcto. Pendiente comprobar el nuevo aviso en celular y tablet físicos: la prueba no valida Wi-Fi real, Android ni suspensión/Doze.
+- **Resultado:** actualizado.
+
+## 2026-12-12 — Prueba en Celular Real del Área de Control y Corrección de Fallas
+
+- **Walkthrough y entorno:** prueba táctil en un Motorola One Fusion (Android 11, pantalla de `411×890` en vertical y `914×387` en horizontal) con la variante `staging`, conectada a una Mesa abierta en un navegador de escritorio. **No se probó con una tablet física.** Suite completa **722/722 pruebas aprobadas**, `tsc -b` código 0 y `oxlint --quiet` 0 errores; después de esa ejecución solo se cambió una regla CSS (alto del visor en horizontal), comprobada en el celular.
+- **Comprobado en el celular:** scroll único, barra rápida deslizable, **Plegar** / **Mostrar visor**, **Cartel**, cambio de mapa con reflejo en la Mesa, aviso de desconexión con **Copiar PIN** y **Reconectar**, y reconexión automática al recargar la Mesa.
+- **Fallas encontradas y corregidas:**
+  1. El panel **Efectos** quedaba detrás de la barra de emergencia y no se llegaba a **Relámpago**, **Sacudir** ni **Guardar en mapa**. Ahora ocupa el lugar de las tarjetas y se desliza hasta el final.
+  2. En horizontal, la cabecera quedaba en parte debajo de la barra de estado de Android.
+  3. En **Modo Completo**, las pestañas **FX** y **Mesa** tapaban tarjetas y, con el teclado abierto, parte de la barra rápida. En vertical pasaron a la fila de la barra de emergencia y se ocultan al escribir. En esa fila, el estado de la Mesa se muestra solo como ícono.
+  4. En horizontal, el contenido usaba 640 px de ancho; ahora usa el ancho disponible y el mapa entra completo en altura.
+  5. Los mapas de la campaña de demostración se veían como un color liso en el visor y en la Mesa (`StageViewport.tsx`, dirección de imagen sin comillas).
+- **Pendiente:** prueba con una tablet física como Mesa. En horizontal, la barra de emergencia sigue flotando sobre la esquina inferior de las tarjetas.
+- **Manual:** actualizado `docs/manual/README.md` (punto *Adaptación a celulares y tablets*).
+- **Resultado:** actualizado.
+
+## 2026-12-12 — Área de Control en Celular: Visor Siempre Visible, Un Solo Scroll, Barra Rápida en 2 Filas y Modo Horizontal
+
+- **Walkthrough y entorno:** comprobación visual en navegador (Chromium) con vista de celular `360×740`, `360×640`, `412×915` y horizontal `800×360`, en Modo Simple y Completo, sin mesa conectada. Comparación de capturas en tablet `768×1024` y escritorio `1280×800`: sin cambios de distribución. Suite completa **720/720 pruebas aprobadas**, `tsc -b` código 0 y `oxlint --quiet` 0 errores. Prueba táctil en celular físico y con mesa conectada pendiente de confirmación del usuario.
+- **Cambios en el área de control (solo celulares, nuevo `src/styles/mobileControlArea.css`):**
+  1. Un solo scroll: cabecera, visor y barra rápida quedan fijos y solo se desplaza la lista de tarjetas (antes había dos zonas con scroll anidadas y el visor quedaba cortado arriba).
+  2. Barra rápida en 2 filas: **Cartel** + título arriba; abajo una tira deslizable con **Efectos**, herramientas extra de Modo Completo, búsqueda, **Plegar** y las píldoras de efectos activos. El botón **Plegar visor** pasó a esta tira como **Plegar**.
+  3. Cabecera más baja: título en una línea, aviso de conexión resumido (**Sin Mesa** / **Reconectando…** con **Copiar PIN** y **Reconectar**) y fila de botones deslizable para que ninguno quede fuera de pantalla. En pantallas de hasta 420 px el indicador de conexión muestra solo el ícono.
+  4. Botones del visor en 2 columnas cuando el visor es bajo, para que no queden ocultos debajo del mapa.
+  5. Modo horizontal: visor a la izquierda y tarjetas a la derecha con toda la altura; barra de emergencia y **Modo mesa** compactos en las esquinas.
+  6. **Modo mesa** se ubica en la fila de la barra de emergencia y las pestañas laterales **FX / Mesa** bajan para no tapar la barra rápida.
+- **Manual:** actualizado `docs/manual/README.md` (punto *Adaptación a celulares y tablets*).
+- **Resultado:** actualizado.
+
 # 2026-12-12 — Contar apariciones ocultas en el Taller
 
 - **Alcance:** contador de elementos ocultos en las tarjetas de escenas del Taller.
@@ -563,7 +604,7 @@ Este registro documenta la revisión del manual. No reemplaza el historial de ca
 - **Pendiente:** comprobar en escritorio y pantalla táctil grupos mixtos, orden, Deshacer, restablecimiento por variante, fundido y Vista Jugador; después verificar el resultado en una Mesa conectada.
 - **Resultado:** manual actualizado con revisión de código; comprobación visual y recorrido completo pendientes.
 
-## 2026-12-10 — MAN-199: Plantillas globales de escena y revelado gradual de imágenes
+## 2026-12-10 — MAN-201: Plantillas globales de escena y revelado gradual de imágenes
 
 - **Alcance:** implementación sobre el trabajo local MAN-198; plantillas reutilizables entre campañas y visibilidad/secuencia de imágenes preparadas.
 - **Cambios de uso documentados:** **Guardar como plantilla** y **Crear desde plantilla** en el Estudio de Escena; flechas para ordenar imágenes y **Revelar siguiente** en las listas de imágenes del escenario.

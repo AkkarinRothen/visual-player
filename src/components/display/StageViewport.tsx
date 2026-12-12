@@ -9,6 +9,7 @@ import { CinematicDialogueLayer } from './CinematicDialogueLayer';
 import { InitiativeRibbon } from './InitiativeRibbon';
 import { AoeTemplatesLayer } from './AoeTemplatesLayer';
 import { computeDialogueGeometry } from '../../domain/display/dialogueGeometry';
+import { toCssUrl } from '../../domain/display/cssUrl';
 
 export interface StageViewportProps {
   state: DisplayState;
@@ -215,7 +216,7 @@ export const StageViewport: React.FC<StageViewportProps> = ({
           <div
             className="display-bg prev-bg"
             style={{
-              backgroundImage: `url(${prevBg})`,
+              backgroundImage: toCssUrl(prevBg),
               backgroundSize: state.fitMode === 'contain' ? 'contain' : 'cover',
               backgroundRepeat: 'no-repeat',
               backgroundPosition: 'center',
@@ -227,7 +228,7 @@ export const StageViewport: React.FC<StageViewportProps> = ({
           data-transition-style={state.sceneTransitionStyle || 'fade'}
           className={`display-bg active-bg ${isCrossfading ? 'fade-in' : ''}`}
           style={{
-            backgroundImage: `url(${state.videoConfig?.videoPosterUrl || activeBg})`,
+            backgroundImage: toCssUrl(state.videoConfig?.videoPosterUrl || activeBg),
             backgroundSize: state.fitMode === 'contain' ? 'contain' : 'cover',
             backgroundRepeat: 'no-repeat',
             backgroundPosition: 'center',

@@ -215,7 +215,7 @@ export const TransportStatusChip: React.FC<TransportStatusChipProps> = ({
         <span style={{ animation: isSyncing || isSwitching || isConnecting ? 'spin 1.2s linear infinite' : undefined }}>
           {config.icon}
         </span>
-        <span>{displayLabel}</span>
+        <span className="transport-status-label">{displayLabel}</span>
         {latencyMs !== undefined && latencyMs > 0 && !isSwitching && !isConnecting && (
           <span
             data-testid="transport-latency-badge"
