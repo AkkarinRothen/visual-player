@@ -145,25 +145,10 @@
     display: grid;
   }
 
-  .master-controller-root {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-  }
-
   /* Compact header for mobile one-hand reach */
   .master-header .header-top {
     flex-wrap: wrap;
-    gap: 5px 8px;
     padding: 6px 10px;
-    margin-bottom: 4px;
-  }
-
-  .master-header .app-title {
-    font-size: 0.92rem;
-    letter-spacing: 0.04em;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .master-header .header-controls {
@@ -186,8 +171,8 @@
   .master-header .header-top {
     flex-wrap: nowrap;
     padding: 4px 10px;
-    margin-bottom: 0;
     min-height: 38px;
+    margin-bottom: 0 !important;
   }
 
   .master-header .app-title {
@@ -308,6 +293,7 @@
 }
 
 .now-next-dot.live { background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.7); }
+
 .now-next-dot.staged { background: #c084fc; }
 
 .now-next-content {
@@ -377,6 +363,7 @@
 }
 
 .now-next-publish { border: 1px solid rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+
 .now-next-discard { border: 1px solid rgba(244, 63, 94, 0.3); background: transparent; color: #fda4af; }
 
 @media (max-width: 640px) {
@@ -400,7 +387,11 @@
   }
 }
 
-/* ==========================================================================\n+   ANDROID PHONE HARDENING\n+   Keeps the director surface inside the viewport and avoids duplicated\n+   desktop controls competing with the mobile session panel.\n+   ========================================================================== */
+/* ==========================================================================
+   ANDROID PHONE HARDENING
+   Keeps the director surface inside the viewport and avoids duplicated
+   desktop controls competing with the mobile session panel.
+   ========================================================================== */
 @media (max-width: 767px) {
   html,
   body,
@@ -410,22 +401,11 @@
     overflow: hidden;
   }
 
-  .master-controller-root {
-    min-width: 0;
-    padding-bottom: calc(76px + var(--sab));
-  }
-
-  .master-header {
-    padding: calc(6px + var(--sat)) 8px 6px;
-    max-width: 100vw;
-    overflow: hidden;
-  }
-
   .master-header .header-top {
     min-width: 0;
     align-items: center;
     gap: 7px;
-    margin-bottom: 5px;
+    margin-bottom: 0 !important;
   }
 
   .master-header .brand-group {
@@ -435,13 +415,10 @@
   }
 
   .master-header .app-title {
-    min-width: 0;
-    max-width: 100%;
-    font-size: clamp(0.82rem, 4vw, 1.05rem);
-    line-height: 1.08;
     letter-spacing: 0.4px;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    max-width: calc(100vw - 175px);
+    min-width: 0;
+    line-height: 1.08;
   }
 
   .master-header .app-badge {
@@ -451,23 +428,11 @@
   }
 
   .master-header .connection-group {
-    min-width: 0;
     flex: 0 0 auto;
     gap: 3px !important;
   }
 
-  .master-header .connection-group .icon-action-btn,
-  .master-header .connection-group .status-chip {
-    min-width: 36px;
-    min-height: 36px;
-    padding: 6px;
-  }
-
   .master-header .connection-group .icon-action-btn:disabled {
-    display: none;
-  }
-
-  .master-header .connection-group .icon-action-btn:nth-child(n + 4) {
     display: none;
   }
 
@@ -484,19 +449,13 @@
   }
 
   .master-header .mini-preview-header {
-    padding: 5px 7px;
     gap: 4px;
+    padding: 5px 7px;
   }
 
   .master-header .preview-mode-tabs {
     min-width: 0;
     overflow: hidden;
-  }
-
-  .master-header .preview-tab-btn {
-    min-height: 34px;
-    padding: 4px 7px;
-    font-size: 0.68rem;
   }
 
   .master-header .preview-header-actions {
@@ -505,10 +464,6 @@
 
   .master-header .preview-header-actions button:not(:first-child) {
     display: none;
-  }
-
-  .master-header .mini-preview-viewport {
-    height: 156px !important;
   }
 
   .master-header .mini-preview-viewport:has(.director-overlay) {
@@ -531,22 +486,11 @@
   }
 
   .master-content {
-    min-width: 0;
-    padding: 8px 8px 0;
     gap: 10px;
-  }
-
-  .session-panel-root {
-    min-width: 0;
-    width: 100%;
-    gap: 10px;
-    padding: 0 0 calc(118px + var(--sab));
   }
 
   .session-status-header {
     flex-wrap: wrap;
-    padding: 7px 8px;
-    gap: 7px;
   }
 
   .session-status-left,
@@ -556,24 +500,14 @@
 
   .session-mode-pill {
     min-height: 42px;
-    padding: 7px 9px;
-    font-size: 0.68rem;
   }
 
   .btn-classic-toggle {
     min-height: 38px;
-    padding: 6px 9px;
-    font-size: 0.68rem;
-  }
-
-  .session-draft-alert-banner {
-    align-items: stretch;
-    padding: 9px 10px;
   }
 
   .draft-alert-actions {
     width: 100%;
-    display: grid;
     grid-template-columns: 1.2fr 1fr 1fr;
   }
 
@@ -598,21 +532,6 @@
     max-width: 31vw;
   }
 
-  .live-quick-console {
-    padding: 8px;
-  }
-
-  .live-quick-action {
-    min-height: 52px;
-    font-size: 0.66rem;
-  }
-
-  .session-card {
-    min-width: 0;
-    padding: 10px;
-    border-radius: 12px;
-  }
-
   .session-card .card-header-bar {
     flex-wrap: wrap;
     gap: 6px;
@@ -634,35 +553,10 @@
   .victory-modal-overlay,
   .diagnostics-modal-overlay {
     inset: 0;
-    width: 100%;
-    height: 100dvh;
     min-height: 0;
-    align-items: flex-end;
-    padding: var(--sat) 8px var(--sab);
-    overflow: hidden;
     background: rgba(8, 12, 20, 0.92) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-  }
-
-  .modal-content,
-  .preview-modal-shell,
-  .preview-submodal,
-  .encounters-modal,
-  .launch-dialog,
-  .victory-modal,
-  .diagnostics-modal,
-  .macro-editor-modal,
-  .selective-publish-modal,
-  .encounter-editor-modal {
-    width: 100%;
-    max-width: 100%;
-    max-height: calc(100dvh - var(--sat) - var(--sab) - 8px);
-    min-height: 0;
-    border-radius: 16px 16px 10px 10px;
-    padding: 14px;
-    overflow-x: hidden;
-    overflow-y: auto;
   }
 
   .modal-header,
@@ -678,12 +572,6 @@
     max-width: calc(100vw - 82px);
     font-size: 1rem;
     line-height: 1.2;
-  }
-
-  .modal-close,
-  .preview-modal-header button {
-    min-width: 44px;
-    min-height: 44px;
   }
 
   .input-with-upload,
@@ -1191,6 +1079,7 @@
 }
 
 .timeline-mode-dot.live { background: #34d399; }
+
 .timeline-mode-dot.staging { background: #c084fc; }
 
 @media (max-width: 640px) {
@@ -1249,6 +1138,7 @@
 
 @keyframes partyMenuIn {
   from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -1345,7 +1235,6 @@
 @media (max-width: 520px) {
   .party-mode-control {
     top: auto;
-    bottom: calc(var(--vp-bottom-nav-height, 64px) + var(--vp-emergency-dock-height, 58px) + 12px + var(--sab));
     right: calc(10px + var(--sar));
   }
 
@@ -1354,8 +1243,6 @@
   }
 
   .party-mode-trigger {
-    width: 38px;
-    height: 38px;
     min-height: 38px;
     justify-content: center;
     padding: 7px;
@@ -1443,6 +1330,7 @@
   from {
     transform: translateY(100%);
   }
+
   to {
     transform: translateY(0);
   }
@@ -1640,9 +1528,12 @@
 }
 
 .mobile-tools-action-copy { min-width: 0; flex: 1; }
+
 .mobile-tools-action-copy strong,
 .mobile-tools-action-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .mobile-tools-action-copy strong { font-size: 0.76rem; }
+
 .mobile-tools-action-copy small { margin-top: 2px; color: #94a3b8; font-size: 0.64rem; }
 
 .mobile-tools-mode-toggle {
@@ -1663,6 +1554,7 @@
 }
 
 .mobile-tools-mode-toggle button.active.live { border-color: #10b981; color: #34d399; background: rgba(6, 78, 59, 0.45); }
+
 .mobile-tools-mode-toggle button.active.staging { border-color: #f59e0b; color: #fbbf24; background: rgba(120, 53, 15, 0.4); }
 
 .mobile-tools-pending-row {
@@ -1677,16 +1569,18 @@
 }
 
 .mobile-tools-pending-row div { display: flex; gap: 5px; }
+
 .mobile-tools-pending-row button { min-height: 34px; padding: 4px 8px; font-size: 0.68rem; }
+
 .mobile-tools-pending-row button:first-child { border-color: #10b981; color: #34d399; }
+
 .mobile-tools-pending-row button:last-child { color: #fda4af; }
 
 @media (max-width: 420px) {
   .mobile-tools-drawer { padding-left: 10px; padding-right: 10px; }
+
   .mobile-tools-grid { grid-template-columns: 1fr; }
 }
-
-
 
 /* Coordinated bottom clearance for EmergencyDock + MasterBottomNav on mobile */
 @media (max-width: 767px) {
@@ -1696,6 +1590,7 @@
   }
 
   .master-controller-root {
+    min-width: 0;
     padding-bottom: calc(var(--vp-bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + 4px);
   }
 
@@ -1707,10 +1602,6 @@
 
   .visual-keyboard-open .master-controller-root > .emergency-dock-container {
     display: none;
-  }
-
-  .modular-control-scroll-area {
-    padding-bottom: calc(var(--vp-emergency-dock-height, 58px) + 28px);
   }
 }
 

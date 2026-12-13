@@ -155,6 +155,7 @@ button.confirm-tap-btn.confirm-tap-btn {
 .modular-control-scroll-area::-webkit-scrollbar {
   width: 5px;
 }
+
 .modular-control-scroll-area::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.15);
   border-radius: 4px;
@@ -168,6 +169,7 @@ button.confirm-tap-btn.confirm-tap-btn {
     opacity: 0;
     transform: translateY(4px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -351,6 +353,7 @@ button.confirm-tap-btn.confirm-tap-btn {
 .modular-chars-carousel::-webkit-scrollbar {
   height: 4px;
 }
+
 .modular-chars-carousel::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.12);
   border-radius: 4px;
@@ -728,6 +731,7 @@ button.confirm-tap-btn.confirm-tap-btn {
 
 @keyframes slide-up-inspector {
   from { opacity: 0; transform: translateY(12px); }
+
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -1218,6 +1222,7 @@ button.confirm-tap-btn.confirm-tap-btn {
 .modular-combat-conditions-row::-webkit-scrollbar {
   height: 3px;
 }
+
 .modular-combat-conditions-row::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.1);
   border-radius: 3px;
@@ -1413,6 +1418,7 @@ button.confirm-tap-btn.confirm-tap-btn {
 
 @keyframes drawerFadeIn {
   from { opacity: 0; }
+
   to { opacity: 1; }
 }
 
@@ -1446,11 +1452,13 @@ button.confirm-tap-btn.confirm-tap-btn {
 
 @keyframes slideInLeft {
   from { transform: translateX(-100%); }
+
   to { transform: translateX(0); }
 }
 
 @keyframes slideInRight {
   from { transform: translateX(100%); }
+
   to { transform: translateX(0); }
 }
 
@@ -2043,7 +2051,6 @@ button.confirm-tap-btn.confirm-tap-btn {
   background: rgba(51, 65, 85, 0.9);
 }
 
-
 /* ==========================================================================
    STAGE QUICK CONTROLS BAR (BELOW 16:9 STAGE)
    ========================================================================== */
@@ -2213,7 +2220,6 @@ button.confirm-tap-btn.confirm-tap-btn {
   }
 }
 
-
 /* ==========================================================================
    RIGHT-COLUMN STICKY SECTION FILTER PILLS & THIN HORIZONTAL SCROLLBARS
    ========================================================================== */
@@ -2242,16 +2248,16 @@ button.confirm-tap-btn.confirm-tap-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 9px;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.18);
   background: rgba(30, 41, 59, 0.65);
   color: #cbd5e1;
-  font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s ease;
+  padding: 3px 7px;
+  font-size: 0.7rem;
 }
 
 .modular-filter-pill:hover {
@@ -2312,14 +2318,9 @@ button.confirm-tap-btn.confirm-tap-btn {
   display: none;
 }
 
-
 /* ==========================================================================
    MOBILE & TABLET ERGONOMICS POLISH (390px, 768px, 1024px)
    ========================================================================== */
-.modular-filter-pill {
-  padding: 3px 7px;
-  font-size: 0.7rem;
-}
 
 @media (max-width: 1180px) {
   .stage-quick-actions-group {
@@ -2338,68 +2339,9 @@ button.confirm-tap-btn.confirm-tap-btn {
   }
 }
 
-@media (max-width: 767px) {
-  .stage-quick-controls-bar {
-    margin: 0 8px;
-    padding: 7px 8px;
-    gap: 6px;
-  }
-
-  .stage-quick-kbd-label {
-    display: none;
-  }
-
-  .modular-stage-floating-actions {
-    top: 6px;
-    right: 6px;
-    gap: 4px;
-  }
-
-  .modular-stage-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 7px;
-  }
-
-  .modular-stage-wrapper .cinematic-banner {
-    padding: 6px 12px;
-    max-width: 78%;
-    gap: 8px;
-  }
-
-  .modular-stage-wrapper .banner-title {
-    font-size: clamp(0.8rem, 3.8cqw, 1.1rem);
-    line-height: 1.15;
-  }
-
-  .modular-stage-wrapper .banner-subtitle {
-    font-size: clamp(0.62rem, 2.4cqw, 0.8rem);
-    margin-top: 2px;
-  }
-
-  .modular-stage-wrapper .banner-rune-left,
-  .modular-stage-wrapper .banner-rune-right {
-    font-size: 0.75rem;
-  }
-}
-
-@media (max-width: 520px) {
-  .modular-scene-actions-grid {
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-    gap: 6px;
-  }
-
-  .modular-scene-actions-grid .modular-btn-action {
-    height: 38px;
-    font-size: 0.78rem;
-  }
-}
-
-
 /* ==========================================================================
-   REAL ANDROID PHONE FIXES (< 960px & < 768px)
-   Ensures all modular cards remain visible & scrollable, edge flaps never
-   cover stage AoE/Fullscreen/Zoom buttons, and mobile stage HUD has room.
+   BELOW 960px: one column that scrolls with the page
+   Phone-only rules live in mobileControlArea.css, which loads after this file.
    ========================================================================== */
 @media (max-width: 959px) {
   .modular-control-container {
@@ -2412,7 +2354,7 @@ button.confirm-tap-btn.confirm-tap-btn {
     overflow-y: visible;
     height: auto;
     max-height: none;
-    padding: 8px 10px calc(var(--vp-bottom-nav-height, 68px) + var(--vp-emergency-dock-height, 58px) + 28px);
+    padding: 8px 10px calc(var(--vp-bottom-nav-height, 64px) + 86px);
   }
 
   .mobile-edge-pull-tab {
@@ -2422,219 +2364,11 @@ button.confirm-tap-btn.confirm-tap-btn {
   }
 }
 
-@media (max-width: 767px) {
-  .modular-stage-wrapper {
-    border-radius: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  }
-
-  .modular-stage-live-pill {
-    padding: 4px 6px;
-  }
-
-  .modular-stage-live-pill span:last-child {
-    display: none;
-  }
-
-  .modular-stage-wrapper .cinematic-banner-container {
-    top: 44px;
-  }
-
-  .modular-stage-wrapper .cinematic-banner {
-    max-width: 76%;
-    padding: 4px 10px;
-    border-radius: 10px;
-  }
-
-  .modular-stage-wrapper .cinematic-banner-title {
-    font-size: 0.78rem !important;
-    line-height: 1.15;
-  }
-
-  .modular-stage-wrapper .cinematic-banner-subtitle {
-    font-size: 0.62rem !important;
-    line-height: 1.2;
-  }
-
-  .modular-card {
-    border-radius: 16px;
-    padding: 12px;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      0 6px 20px rgba(0, 0, 0, 0.32);
-  }
-
-  .modular-chars-carousel {
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .modular-char-chip {
-    scroll-snap-align: start;
-  }
-
-  .modular-inspector-header {
-    position: sticky;
-    top: 0;
-    z-index: 12;
-    background: rgba(15, 23, 42, 0.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-radius: 12px;
-    padding: 6px 8px;
-    margin: -4px -4px 4px;
-  }
-
-  /* Sticky 16:9 stage on mobile portrait so map stays visible while using cards below */
-  .modular-stage-column {
-    position: sticky;
-    top: 0;
-    z-index: 22;
-    background: var(--vp-surface-0, #050814);
-    padding-bottom: 4px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-  }
-
-  .modular-mobile-simple-tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    margin-bottom: 8px;
-    padding: 3px;
-    border-radius: 12px;
-    background: rgba(15, 23, 42, 0.82);
-    border: 1px solid rgba(148, 163, 184, 0.18);
-  }
-
-  .modular-mobile-simple-tab {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 36px;
-    border-radius: 9px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: #94a3b8;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.16s ease;
-  }
-
-  .modular-mobile-simple-tab.active {
-    background: rgba(245, 158, 11, 0.18);
-    border-color: rgba(245, 158, 11, 0.48);
-    color: #fde68a;
-  }
-
-  .modular-simple-pane.is-mobile-inactive {
-    display: none;
-  }
-
-  .modular-mobile-collapse-stage-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    margin: 5px auto 0;
-    min-height: 34px;
-    padding: 5px 14px;
-    border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    background: rgba(15, 23, 42, 0.78);
-    color: #cbd5e1;
-    font-size: 0.72rem;
-    font-weight: 600;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-    transition: transform 0.1s ease;
-  }
-
-  .modular-mobile-collapse-stage-pill:active,
-  .modular-collapsed-stage-btn:active,
-  .modular-mobile-simple-tab:active {
-    transform: scale(0.95);
-  }
-
-  .modular-mobile-collapsed-stage-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 7px 12px;
-    border-radius: 12px;
-    background: rgba(15, 23, 42, 0.92);
-    border: 1px solid rgba(245, 158, 11, 0.35);
-  }
-
-  .modular-collapsed-stage-name {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #f8fafc;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .modular-collapsed-stage-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    background: rgba(245, 158, 11, 0.16);
-    color: #fde68a;
-    font-size: 0.72rem;
-    font-weight: 700;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-}
-
 /* Desktop/tablet >= 768px: hide mobile-only switcher & collapse controls */
 @media (min-width: 768px) {
   .modular-mobile-simple-tabs,
   .modular-mobile-collapse-stage-pill,
   .modular-mobile-collapsed-stage-bar {
-    display: none !important;
-  }
-}
-
-/* ==========================================================================
-   MOBILE LANDSCAPE 2-COLUMN SPLIT (Rotated Phones <= 520px tall)
-   Turns a rotated phone into a tactical mini-tablet with 100% map height.
-   ========================================================================== */
-@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
-  .modular-control-container {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1.25fr) minmax(240px, 1fr);
-    gap: 10px;
-    height: calc(100dvh - 46px);
-    overflow: hidden;
-    padding: 4px 8px;
-  }
-
-  .modular-stage-column {
-    position: static;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    box-shadow: none;
-    padding-bottom: 0;
-  }
-
-  .modular-control-scroll-area {
-    height: 100%;
-    overflow-y: auto;
-    padding: 2px 4px 56px;
-  }
-
-  .modular-mobile-collapse-stage-pill {
     display: none !important;
   }
 }
@@ -2823,11 +2557,6 @@ button.confirm-tap-btn.confirm-tap-btn {
     min-height: 42px;
   }
 
-  .modular-collapsed-stage-btn {
-    min-height: 36px;
-    padding: 6px 12px;
-  }
-
   .modular-range-slider {
     height: 8px;
     margin: 8px 0;
@@ -2857,11 +2586,5 @@ button.confirm-tap-btn.confirm-tap-btn {
     border: 2px solid #fef3c7;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
     cursor: pointer;
-  }
-}
-
-@media (max-width: 959px) {
-  .modular-control-scroll-area {
-    padding-bottom: calc(var(--vp-bottom-nav-height, 64px) + 86px);
   }
 }

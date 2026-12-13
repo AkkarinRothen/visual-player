@@ -2,6 +2,17 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-13 — MAN-212: Orden interno de los estilos del celular
+
+- **Sin cambios de uso; manual revisado.** No cambian botones, ubicaciones, tamaños ni pasos.
+- **Detalle técnico:** las reglas del área de control que son solo para celular quedaron en `src/styles/mobileControlArea.css`. Cada tipo de pantalla aparece una sola vez, de lo general a lo específico. `modularControl.css` conserva el aspecto base, tablet y escritorio. En esos dos archivos y en `sessionPanel.css`, `mobile.css` y `modals.css` se quitaron valores que otra regla ya reemplazaba y se juntaron reglas repetidas.
+- **Comprobado en el código:** un programa comparó el resultado de cada regla antes y después en 360 combinaciones de ancho, alto, orientación y tipo de puntero. Las diferencias que quedaron se revisaron una por una y no afectan controles visibles.
+- **Comprobado visualmente:** navegador (Chrome sin ventana), con el Master sin Mesa conectada, en `360×740`, `411×890`, `320×568`, `740×360`, `640×360`, `914×412`, `768×1024`, `1024×768` y `1366×768`. 133 pantallas (Lobby, Taller, Estudio, Control en Simple y Completo, efectos, herramientas del mapa, Modo mesa, selector y Campañas) sin diferencias de estilo entre antes y después. Las animaciones y transiciones se revisaron solo en el código.
+- **Pruebas automáticas:** 796 de 796 unitarias y 21 de 21 de navegador con Master y Mesa.
+- **Límites:** no se probó en un celular ni en una tablet físicos. El compositor de escenas anterior (`compositor-*`) no se abrió en pantalla; se revisó solo en el código.
+- **Próxima comprobación:** abrir el área de control en un celular real, vertical y horizontal, en **Simple** y **Completo**.
+- **Resultado:** sin cambios de uso.
+
 ## 2026-12-13 — MAN-211: Nombres legibles en el lienzo y tarjeta del mapa en pantallas chicas
 
 - **Walkthrough y entorno:** navegador (Chrome sin ventana) en la computadora. Lienzo táctil en `1280×720`, `411×890` y `640×360`; tarjeta **Mapa y escena** con una Mesa conectada en la misma máquina, en `640×360`, `740×360`, `360×740`, `914×387` y `1280×720`. **No se probó en un celular ni en una tablet físicos.**
