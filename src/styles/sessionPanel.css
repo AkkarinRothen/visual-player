@@ -1192,6 +1192,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .anim-enter-fade,
+  .anim-exit-fade {
+    animation-duration: 1ms !important;
+  }
   .anim-enter-slide-left,
   .anim-enter-slide-right,
   .anim-enter-slide-up {

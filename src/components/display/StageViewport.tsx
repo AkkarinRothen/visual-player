@@ -10,6 +10,7 @@ import { InitiativeRibbon } from './InitiativeRibbon';
 import { AoeTemplatesLayer } from './AoeTemplatesLayer';
 import { computeDialogueGeometry } from '../../domain/display/dialogueGeometry';
 import { toCssUrl } from '../../domain/display/cssUrl';
+import { backgroundOffsetTransform } from '../../domain/display/stageCoordinates';
 
 export interface StageViewportProps {
   state: DisplayState;
@@ -96,6 +97,19 @@ export const StageViewport: React.FC<StageViewportProps> = ({
   const activeBg = state.backgroundUrl || internalActiveBg;
   const prevBg = propPrevBg !== undefined ? propPrevBg : internalPrevBg;
   const isCrossfading = propIsCrossfading !== undefined ? propIsCrossfading : internalIsCrossfading;
+
+  // The outgoing background keeps its own adjustment while it fades out.
+  const activeBgTransform = backgroundOffsetTransform(state.backgroundOffset, state.fitMode);
+  // The fade-in animation also sets transform, so it reads the adjustment from this variable.
+  const activeBgStyle = activeBgTransform
+    ? ({ transform: activeBgTransform, '--bg-adjust': activeBgTransform } as React.CSSProperties)
+    : undefined;
+  const shownBgRef = useRef<{ url: string; transform?: string }>({ url: activeBg, transform: activeBgTransform });
+  const [outgoingBg, setOutgoingBg] = useState<{ url: string; transform?: string } | null>(null);
+  useEffect(() => {
+    if (shownBgRef.current.url !== activeBg) setOutgoingBg(shownBgRef.current);
+    shownBgRef.current = { url: activeBg, transform: activeBgTransform };
+  }, [activeBg, activeBgTransform]);
 
   // ── Video Background Subsystem ──
   const isVideoBackground =
@@ -217,6 +231,7 @@ export const StageViewport: React.FC<StageViewportProps> = ({
             className="display-bg prev-bg"
             style={{
               backgroundImage: toCssUrl(prevBg),
+              transform: outgoingBg?.url === prevBg ? outgoingBg.transform : undefined,
               backgroundSize: state.fitMode === 'contain' ? 'contain' : 'cover',
               backgroundRepeat: 'no-repeat',
               backgroundPosition: 'center',
@@ -229,6 +244,7 @@ export const StageViewport: React.FC<StageViewportProps> = ({
           className={`display-bg active-bg ${isCrossfading ? 'fade-in' : ''}`}
           style={{
             backgroundImage: toCssUrl(state.videoConfig?.videoPosterUrl || activeBg),
+            ...activeBgStyle,
             backgroundSize: state.fitMode === 'contain' ? 'contain' : 'cover',
             backgroundRepeat: 'no-repeat',
             backgroundPosition: 'center',
@@ -265,6 +281,7 @@ export const StageViewport: React.FC<StageViewportProps> = ({
               objectFit: state.fitMode || 'cover',
               position: 'absolute',
               inset: 0,
+              ...activeBgStyle,
               opacity: isVideoPlaying ? 1 : 0,
               transition: 'opacity 0.4s ease-in-out',
             }}

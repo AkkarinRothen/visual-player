@@ -16,6 +16,7 @@ import { CompositorHeader } from '../compositor/CompositorHeader';
 import { CompositorFooter } from '../compositor/CompositorFooter';
 import { useCompositorEntities } from '../compositor/useCompositorEntities';
 import { AssetPickerModal } from '../../common/AssetPickerModal';
+import { recoverSceneCompositionPresetImageSources } from '../../../domain/display/sceneImageSources';
 import {
   applySceneLayoutTemplate,
   DEFAULT_TACTICAL_GRID,
@@ -41,6 +42,7 @@ export interface SceneCompositorModalProps {
     tacticalGrid?: TacticalGridConfig
   ) => Promise<void> | void;
   onSaveCompositionPreset?: (preset: SceneCompositionPreset) => Promise<void>;
+  sceneEditing?: boolean;
   onClose: () => void;
 }
 
@@ -51,6 +53,7 @@ export const SceneCompositorModal: React.FC<SceneCompositorModalProps> = ({
   onSaveState,
   onPreviewState,
   onSaveCompositionPreset,
+  sceneEditing = false,
   onClose,
 }) => {
   const {
@@ -231,11 +234,17 @@ export const SceneCompositorModal: React.FC<SceneCompositorModalProps> = ({
     setPresetDesc('');
   };
 
-  const handleApplyPreset = (preset: SceneCompositionPreset) => {
+  const handleApplyPreset = async (preset: SceneCompositionPreset) => {
+    let resolvedPreset = preset;
+    try {
+      resolvedPreset = await recoverSceneCompositionPresetImageSources(preset);
+    } catch (error) {
+      console.warn('No se pudieron resolver las imágenes de la composición guardada:', error);
+    }
     pushHistory();
-    if (preset.characters) {
+    if (resolvedPreset.characters) {
       setCharacters(
-        preset.characters.map((c) => ({
+        resolvedPreset.characters.map((c) => ({
           id: c.id,
           characterId: c.characterId,
           name: c.name,
@@ -251,10 +260,10 @@ export const SceneCompositorModal: React.FC<SceneCompositorModalProps> = ({
         }))
       );
     }
-    if (preset.props) {
-      setPropsList(JSON.parse(JSON.stringify(preset.props)));
+    if (resolvedPreset.props) {
+      setPropsList(JSON.parse(JSON.stringify(resolvedPreset.props)));
     }
-    if (preset.tacticalGrid) setTacticalGrid(preset.tacticalGrid);
+    if (resolvedPreset.tacticalGrid) setTacticalGrid(resolvedPreset.tacticalGrid);
     setShowLoadPresetModal(false);
   };
 
@@ -315,6 +324,7 @@ export const SceneCompositorModal: React.FC<SceneCompositorModalProps> = ({
             <Dialog.Title className="sr-only">Compositor de Escena</Dialog.Title>
         <CompositorHeader
           operationMode={operationMode}
+          sceneEditing={sceneEditing}
           aspectGuide={aspectGuide}
           onSelectAspectGuide={setAspectGuide}
           onClose={handleClose}
@@ -341,6 +351,7 @@ export const SceneCompositorModal: React.FC<SceneCompositorModalProps> = ({
             campaign={campaign}
             canSavePreset={Boolean(onSaveCompositionPreset)}
             backgroundUrl={backgroundUrl}
+            showHiddenEntities={sceneEditing}
             onOpenBackgroundPicker={() => setShowBackgroundPicker(true)}
             onApplyLayoutTemplate={handleApplyLayoutTemplate}
             tacticalGrid={tacticalGrid}
@@ -376,6 +387,7 @@ export const SceneCompositorModal: React.FC<SceneCompositorModalProps> = ({
             onAddCharacter={handleAddCharacter}
             setTacticalTeam={setTacticalTeam}
             operationMode={operationMode}
+            sceneEditing={sceneEditing}
           />
         </div>
 
@@ -386,6 +398,7 @@ export const SceneCompositorModal: React.FC<SceneCompositorModalProps> = ({
           onUndo={handleUndo}
           onCancel={handleClose}
           onSave={handleSave}
+          saveLabel={sceneEditing ? 'Aplicar a escena' : undefined}
         />
       </div>
         </Dialog.Content>

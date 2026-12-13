@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { Character } from '../../../types';
+import { registerImmutableAsset, registerOptimizedAsset } from '../../../db';
 import { AssetPickerModal } from '../../common/AssetPickerModal';
 import { TokenCreatorModal } from '../../common/TokenCreatorModal';
 import { ModalErrorBoundary } from '../../common/ModalErrorBoundary';
@@ -14,6 +15,7 @@ import { triggerHaptic } from '../../../utils/haptics';
 interface CharacterEditModalProps {
   isOpen: boolean;
   charToEdit: Character | null;
+  linkedSceneNames?: string[];
   onSave: (charData: Partial<Character>) => void;
   onClose: () => void;
 }
@@ -39,12 +41,15 @@ const emptyCharacterForm: CharacterFormValues = {
 export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
   isOpen,
   charToEdit,
+  linkedSceneNames = [],
   onSave,
   onClose,
 }) => {
   const [showAssetPicker, setShowAssetPicker] = useState(false);
   const [showTokenCreator, setShowTokenCreator] = useState(false);
   const [isOptimizingGallery, setIsOptimizingGallery] = useState(false);
+  const [keepGalleryOriginal, setKeepGalleryOriginal] = useState(true);
+  const [galleryImportInfo, setGalleryImportInfo] = useState<{ message: string; warning: boolean } | null>(null);
   const quickGalleryRef = useRef<HTMLInputElement>(null);
   const {
     register,
@@ -61,6 +66,8 @@ export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
   const avatarUrl = watch('defaultAvatarUrl');
 
   useEffect(() => {
+    setKeepGalleryOriginal(true);
+    setGalleryImportInfo(null);
     if (charToEdit) {
       reset({
         name: charToEdit.name,
@@ -80,9 +87,50 @@ export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
     setIsOptimizingGallery(true);
     const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
     try {
-      const optimized = await optimizeUploadedImage(file, 'character');
+      const optimized = await optimizeUploadedImage(file, 'character', { keepOriginal: keepGalleryOriginal });
       if (optimized?.dataUrl) {
-        setValue('defaultAvatarUrl', optimized.dataUrl, { shouldValidate: true });
+        const wasDownscaled = Math.max(optimized.sourceDimensions.width, optimized.sourceDimensions.height)
+          > Math.max(optimized.width, optimized.height);
+        let stored: Awaited<ReturnType<typeof registerOptimizedAsset>> | null = null;
+        try {
+          stored = await registerOptimizedAsset({
+            name: cleanName || watch('name') || 'Retrato de personaje',
+            type: 'image',
+            dataUrl: optimized.dataUrl,
+            thumbnailUrl: optimized.thumbnailUrl,
+            originalDataUrl: keepGalleryOriginal ? optimized.originalDataUrl : undefined,
+            isOriginalFile: optimized.isOriginalFile,
+            originalSize: optimized.originalSize,
+            optimizedSize: optimized.optimizedSize,
+            sourceDimensions: optimized.sourceDimensions,
+            sha256: optimized.sha256,
+            dimensions: { width: optimized.width, height: optimized.height },
+          });
+        } catch (error) {
+          console.warn('No se pudo guardar el retrato en Mi Biblioteca:', error);
+        }
+        const selectedUrl = stored?.originalDataUrl
+          || (stored?.isOriginalFile ? stored.dataUrl : undefined)
+          || (keepGalleryOriginal ? optimized.originalDataUrl : undefined)
+          || optimized.dataUrl;
+        const originalWillBeUsed = Boolean(stored?.originalDataUrl || stored?.isOriginalFile || (keepGalleryOriginal && optimized.originalDataUrl) || optimized.isOriginalFile);
+        const requestedOriginalWasNotKept = keepGalleryOriginal && !originalWillBeUsed;
+        setValue(
+          'defaultAvatarUrl',
+          selectedUrl,
+          { shouldValidate: true }
+        );
+        const qualityMessage = requestedOriginalWasNotKept
+          ? `No se pudo conservar la fuente completa. El retrato usará la versión guardada a ${optimized.width}×${optimized.height} px.`
+          : wasDownscaled && !originalWillBeUsed
+          ? `El retrato se usará a ${optimized.width}×${optimized.height} px. Para usar la fuente completa, activá «Usar y conservar original completo» antes de cargarlo.`
+          : originalWillBeUsed
+          ? `El personaje usará la fuente completa (${optimized.sourceDimensions.width}×${optimized.sourceDimensions.height} px).`
+          : `Retrato cargado a ${optimized.width}×${optimized.height} px.`;
+        setGalleryImportInfo({
+          warning: !stored || requestedOriginalWasNotKept || (wasDownscaled && !originalWillBeUsed),
+          message: `${qualityMessage} ${stored ? 'Disponible en Mi Biblioteca.' : 'No se pudo guardar en Mi Biblioteca; el retrato sigue aplicado en la ficha.'}`,
+        });
         if (!watch('name') && cleanName) {
           setValue('name', cleanName, { shouldValidate: true });
         }
@@ -95,9 +143,20 @@ export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
     }
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result === 'string' && reader.result) {
-        setValue('defaultAvatarUrl', String(reader.result), { shouldValidate: true });
+        const rawDataUrl = String(reader.result);
+        let stored: Awaited<ReturnType<typeof registerImmutableAsset>> | null = null;
+        try {
+          stored = await registerImmutableAsset(cleanName || watch('name') || 'Retrato de personaje', 'image', rawDataUrl);
+        } catch (error) {
+          console.warn('No se pudo guardar el retrato en Mi Biblioteca:', error);
+        }
+        setValue('defaultAvatarUrl', stored?.dataUrl || rawDataUrl, { shouldValidate: true });
+        setGalleryImportInfo({
+          message: stored ? 'Se usó el archivo original completo y quedó disponible en Mi Biblioteca.' : 'Se usó el archivo original completo; no se pudo guardar en Mi Biblioteca.',
+          warning: !stored,
+        });
         if (!watch('name') && cleanName) {
           setValue('name', cleanName, { shouldValidate: true });
         }
@@ -126,6 +185,11 @@ export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="master-form" noValidate>
+            {charToEdit && linkedSceneNames.length > 0 && (
+              <div role="note" style={{ marginBottom: '12px', padding: '9px 11px', border: '1px solid rgba(245,158,11,0.3)', borderRadius: '8px', background: 'rgba(245,158,11,0.08)', color: '#fde68a', fontSize: '0.76rem', lineHeight: 1.45 }}>
+                Esta ficha aparece en {linkedSceneNames.length} escenas. Cada escena conserva su propia composición; los cambios de nombre o retrato no se aplican automáticamente a esas escenas.
+              </div>
+            )}
             <label>Nombre del Personaje</label>
             <input
               type="text"
@@ -267,6 +331,33 @@ export const CharacterEditModal: React.FC<CharacterEditModalProps> = ({
                 </button>
               )}
             </div>
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', margin: '-6px 0 10px', color: '#cbd5e1', fontSize: '0.72rem', lineHeight: 1.4, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={keepGalleryOriginal}
+                disabled={isOptimizingGallery}
+                onChange={(event) => setKeepGalleryOriginal(event.target.checked)}
+                style={{ marginTop: '2px', accentColor: '#38bdf8' }}
+              />
+              <span>Usar y conservar original completo al cargar desde Galería (puede ocupar más espacio).</span>
+            </label>
+            {galleryImportInfo && (
+              <div
+                role="status"
+                style={{
+                  margin: '0 0 14px',
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: galleryImportInfo.warning ? '1px solid rgba(251,191,36,0.38)' : '1px solid rgba(52,211,153,0.32)',
+                  background: galleryImportInfo.warning ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)',
+                  color: galleryImportInfo.warning ? '#fde68a' : '#a7f3d0',
+                  fontSize: '0.72rem',
+                  lineHeight: 1.45,
+                }}
+              >
+                {galleryImportInfo.message}
+              </div>
+            )}
 
             <label>Biografía o Notas</label>
             <textarea

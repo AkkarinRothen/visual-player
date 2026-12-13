@@ -649,8 +649,8 @@ class GameSessionService {
     return calculateStorageAudit();
   }
 
-  public async purgeOrphans(): Promise<{ purgedCount: number; reclaimedBytes: number }> {
-    return purgeOrphanAssets();
+  public async purgeOrphans(assetIds?: string[]): Promise<{ purgedCount: number; reclaimedBytes: number }> {
+    return purgeOrphanAssets(assetIds);
   }
 
   public async importAsAuditCopy(pkg: GameSessionPackage): Promise<AuditRestoreReport> {

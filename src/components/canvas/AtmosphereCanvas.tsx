@@ -32,11 +32,13 @@ export const AtmosphereCanvas: React.FC<AtmosphereCanvasProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const flashAlphaRef = useRef<number>(0);
   const torchFlickerRef = useRef<number>(1);
+  const wakeRef = useRef<(() => void) | null>(null);
 
   // Trigger flash on lightning trigger prop change
   useEffect(() => {
     if (lightningTrigger > 0) {
       flashAlphaRef.current = 0.95;
+      wakeRef.current?.();
     }
   }, [lightningTrigger]);
 
@@ -46,7 +48,9 @@ export const AtmosphereCanvas: React.FC<AtmosphereCanvasProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationFrameId: number;
+    let animationFrameId = 0;
+    // Without weather, torch or flash every frame is identical: draw it once and rest
+    const isAlwaysMoving = weather !== 'none' || lighting === 'torch_flicker';
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
@@ -54,6 +58,7 @@ export const AtmosphereCanvas: React.FC<AtmosphereCanvasProps> = ({
       if (!canvas) return;
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
+      wake(); // Resizing clears the canvas
     };
     window.addEventListener('resize', handleResize);
 
@@ -290,13 +295,18 @@ export const AtmosphereCanvas: React.FC<AtmosphereCanvasProps> = ({
         flashAlphaRef.current *= 0.84; // Fast decay
       }
 
-      animationFrameId = requestAnimationFrame(render);
+      animationFrameId = isAlwaysMoving || flashAlphaRef.current > 0.01 ? requestAnimationFrame(render) : 0;
     };
 
-    animationFrameId = requestAnimationFrame(render);
+    const wake = () => {
+      if (!animationFrameId) animationFrameId = requestAnimationFrame(render);
+    };
+    wakeRef.current = wake;
+    wake();
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      wakeRef.current = null;
       window.removeEventListener('resize', handleResize);
     };
   }, [weather, intensity, lighting]);

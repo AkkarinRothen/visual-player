@@ -32,6 +32,7 @@ import { SessionIdentityHeader } from './sessionPanel/SessionIdentityHeader';
 import { SessionClassicConsoleView } from './sessionPanel/SessionClassicConsoleView';
 import { OverwriteStagingModal } from './sessionPanel/OverwriteStagingModal';
 import { calculateRemainingTimerSeconds } from '../../domain/combat/combatTimerCoordinator';
+import { ScenePickerDialog } from './ScenePickerDialog';
 import { LiveModularControlPanel } from './modularControl/LiveModularControlPanel';
 import { ComposerDialogueQuickModal } from './composer/ComposerDialogueQuickModal';
 import { LiveQuickSessionView } from './LiveQuickSessionView';
@@ -66,6 +67,11 @@ export interface SessionPanelProps {
   // Compositor & Variants
   onOpenCompositor?: () => void;
   onSelectSceneVariant?: (variant: SceneVariant) => void;
+  onRevealNextSceneCue?: () => void;
+  onUndoLastSceneReveal?: () => void;
+  lastSceneRevealLabel?: string;
+  presentationStep?: { label: string; index: number; total: number; elements?: string[] };
+  onResetSceneVisibility?: () => void;
   // Combat shortcuts
   onNextCombatTurn?: () => void;
   onPrevCombatTurn?: () => void;
@@ -168,7 +174,10 @@ export interface SessionPanelProps {
   onSaveManualCheckpoint?: () => void;
   onOpenCheckpoints?: () => void;
   onCreateNewScene?: () => void;
+  onEditScene?: (scene: Scene) => void;
   onSavePropsToScene?: () => void;
+  onSaveFullSceneState?: () => void;
+  onRestorePreparedScene?: () => void;
   previousScene?: Scene | null;
   onReturnToPreviousScene?: () => void;
   onSaveAtmosphereToScene?: () => void;
@@ -214,6 +223,11 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
   onToggleClassicView,
   onOpenCompositor,
   onSelectSceneVariant,
+  onRevealNextSceneCue,
+  onUndoLastSceneReveal,
+  lastSceneRevealLabel,
+  presentationStep,
+  onResetSceneVisibility,
   onNextCombatTurn,
   onPrevCombatTurn,
   onPublishDialogue,
@@ -266,7 +280,10 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
   onSaveManualCheckpoint,
   onOpenCheckpoints,
   onCreateNewScene,
+  onEditScene,
   onSavePropsToScene,
+  onSaveFullSceneState,
+  onRestorePreparedScene,
   previousScene,
   onReturnToPreviousScene,
   onSaveAtmosphereToScene,
@@ -423,6 +440,7 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
     if (initialViewMode) return initialViewMode;
     return 'modular';
   });
+  const [showScenePicker, setShowScenePicker] = useState(false);
   const [quickDialogueChar, setQuickDialogueChar] = useState<CharacterOnScreen | null>(null);
 
   useEffect(() => {
@@ -555,9 +573,18 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
             onUpdateCharacter={onUpdateCharacter}
             onUpdateDisplayField={onUpdateDisplayField}
             onSelectScene={onSelectScene}
-            onOpenScenePicker={() => onSwitchToTab('library')}
+            onSelectSceneVariant={onSelectSceneVariant}
+            onRevealNextSceneCue={onRevealNextSceneCue}
+            onUndoLastSceneReveal={onUndoLastSceneReveal}
+            lastSceneRevealLabel={lastSceneRevealLabel}
+            presentationStep={presentationStep}
+            onResetSceneVisibility={onResetSceneVisibility}
+            onOpenScenePicker={() => setShowScenePicker(true)}
             onCreateNewScene={onCreateNewScene}
+            onEditScene={onEditScene}
             onSavePropsToScene={onSavePropsToScene}
+            onSaveFullSceneState={onSaveFullSceneState}
+            onRestorePreparedScene={onRestorePreparedScene}
             previousScene={previousScene}
             onReturnToPreviousScene={onReturnToPreviousScene}
             onSaveAtmosphereToScene={onSaveAtmosphereToScene}
@@ -691,6 +718,20 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
           onOpenManageFavorites={onOpenManageFavorites}
         />
       )}
+
+      <ScenePickerDialog
+        open={showScenePicker}
+        onOpenChange={setShowScenePicker}
+        scenes={allScenes}
+        campaignCharacters={campaign?.characters}
+        campaignPropAssets={campaign?.propAssets}
+        activeSceneId={(operationMode === 'staging' ? stagedState : liveState).currentSceneId}
+        isStaging={operationMode === 'staging'}
+        onLaunchScene={onSelectScene}
+        onPrepareScene={handlePrepareNext}
+        onCreateScene={onCreateNewScene}
+        onManageScenes={() => onSwitchToTab('library')}
+      />
 
       {/* Confirmation Dialog: Overwrite Staging */}
       <OverwriteStagingModal

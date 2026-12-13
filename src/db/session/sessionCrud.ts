@@ -4,6 +4,7 @@ import type {
 } from '../../types';
 import { db } from '../index';
 import { generateId } from '../dbUtils';
+import { getPatchId } from '../rowPatches';
 
 /**
  * Obtiene todas las sesiones de una campaña ordenadas por fecha descendente.
@@ -68,6 +69,9 @@ export async function createGameSession(campaignId: string, name: string): Promi
   return session;
 }
 
+/** Sesiones ya guardadas enteras en este arranque: desde ahí alcanza con guardar el borrador. */
+const sessionsWithBaseline = new Set<string>();
+
 /**
  * Actualiza el borrador (Staging) de la sesión de forma transaccional.
  */
@@ -75,7 +79,18 @@ export async function updateGameSessionDraft(
   id: string,
   stagedState: DisplayState
 ): Promise<void> {
-  await db.transaction('rw', db.sessions, async () => {
+  await db.transaction('rw', [db.sessions, db.rowPatches], async () => {
+    if (sessionsWithBaseline.has(id) && (await db.sessions.where('id').equals(id).count()) > 0) {
+      const patchId = getPatchId('sessions', id, 'draft');
+      const previous = await db.rowPatches.get(patchId);
+      await db.rowPatches.put({
+        id: patchId,
+        fields: { stagedState },
+        saves: (previous?.saves || 0) + 1,
+        updatedAt: Date.now(),
+      });
+      return;
+    }
     const session = await db.sessions.get(id);
     if (!session) return;
     const initialBaselineConfig = session.initialBaselineConfig || {
@@ -91,6 +106,7 @@ export async function updateGameSessionDraft(
       updatedAt: Date.now(),
     });
   });
+  sessionsWithBaseline.add(id);
 }
 
 /**

@@ -2,6 +2,144 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — Publicación del APK 1.2.3 (build 2026.12.12.3) en Google Drive
+
+- **Alcance:** la 1.2.2 más el arreglo MAN-209. `versionName 1.2.3`, `versionCode 7`.
+- **Evidencia:** `npm run android:build` y `gradlew assembleProdDebug` finalizaron correctamente. Misma firma que los APK anteriores.
+- **Distribución:** agregado `VisualPlayer-v1.2.3-2026-12-12.apk` (10.754.694 bytes) en la carpeta `0.Visual player`, con enlace propio. Los APK anteriores se conservaron. `public/version.json` apunta al archivo nuevo.
+- **Límites:** no se instaló en un celular ni en una tablet.
+- **Antes de instalar:** hacer un respaldo desde **Respaldos** (ver *Compatibilidad* en MAN-208).
+- **Manual:** sin cambios de instrucciones de uso.
+- **Resultado:** APK publicado en Drive; prueba en dispositivos pendiente.
+
+## 2026-12-12 — MAN-209: Los avisos ya no tapan Guardar
+
+- **Fallo encontrado:** los avisos con **Deshacer** salían abajo y tapaban **Guardar Cambios** en el Estudio de Escena. Con el puntero encima no se iban, y el toque no llegaba al botón. Lo detectó la prueba automática en GitHub.
+- **Cambio de uso:** todos los avisos aparecen ahora arriba, debajo de la cabecera. Por unos segundos pueden cubrir las pestañas de esa zona; se cierran con la **X** del aviso.
+- **Comprobado:** prueba automática y capturas del Taller y del Estudio en el navegador; **Guardar Cambios** responde con un aviso a la vista en `1280×720`, `411×890`, `360×740` y `914×387`.
+- **Alcance pendiente:** el APK 1.2.2 publicado en Drive es anterior a este arreglo, que se incluye desde la 1.2.3. Sin probar en celular ni tablet reales.
+- **Manual:** sin cambios; no indicaba la posición de los avisos.
+- **Resultado:** corregido.
+
+## 2026-12-12 — Publicación del APK 1.2.2 (build 2026.12.12.2) en Google Drive
+
+- **Alcance:** compilación Android con los cambios MAN-202 a MAN-208. `versionName 1.2.2`, `versionCode 6`.
+- **Evidencia:** `npm run android:build` y `gradlew assembleProdDebug` finalizaron correctamente. El APK tiene la misma firma que el 1.2.1.
+- **Distribución:** agregado `VisualPlayer-v1.2.2-2026-12-12.apk` (10.754.646 bytes) en la carpeta `0.Visual player`. Es un archivo nuevo, con enlace propio; los APK anteriores se conservaron.
+- **Límites:** no se instaló en un celular ni en una tablet. El aviso de actualización dentro de la app lee `public/version.json` de la rama principal en GitHub, que todavía no se actualizó.
+- **Antes de instalar:** hacer un respaldo desde **Respaldos** (ver *Compatibilidad* en MAN-208).
+- **Manual:** sin cambios de instrucciones de uso.
+- **Resultado:** APK publicado en Drive; prueba en dispositivos pendiente.
+
+## 2026-12-12 — MAN-208: Velocidad en campañas grandes y copia junto a la original
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) con la compilación final, 40 escenas (23 MB), Mesa conectada, tamaño `411×890` y procesador cuatro veces más lento para imitar un celular. Dos corridas por versión. **No se midió en un celular físico.**
+- **Cambios de uso:**
+  1. La copia de una escena queda junto a la original, con aviso y **Deshacer**. Antes iba al final, sin aviso.
+  2. Las listas de escenas usan miniaturas livianas, que pueden tardar un momento la primera vez.
+- **Medición, antes → después:**
+  - abrir el Taller: 3,1–3,6 s → 1,1–1,2 s;
+  - cambiar de escena desde el Control: 0,8–1,1 s → 0,4–0,9 s;
+  - tiempo total con la pantalla ocupada en cinco cambios: 4,8 s → 2,0 s;
+  - duplicar (0,6 s) y abrir el selector (0,8–1,0 s): sin mejora apreciable.
+- **Detalle técnico:** al cambiar de escena se guarda solo la que cambió (`rowPatches`, versión 12 de la base) y no la campaña y la sesión enteras: 1,2 MB en lugar de 47 MB. Las lecturas, exportaciones y respaldos reciben la campaña completa. El lienzo de clima deja de redibujar cuando no hay nada que se mueva.
+- **Comprobado con pruebas automáticas:** abrir una base de la versión anterior, guardados que fallan o se cancelan, eliminar y volver a crear, y reinicio después de guardar.
+- **Compatibilidad:** al volver a una versión anterior de la app, pueden no verse los últimos cambios hechos con esta.
+- **Manual:** agregado *Duplicar una escena y trabajar con campañas grandes*.
+- **Pendiente:** medir en el celular y la tablet reales.
+- **Resultado:** actualizado.
+
+## 2026-12-12 — MAN-207: Taller, Estudio y lienzo cómodos en el celular
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) en `1366×768`, `411×890`, `360×740` y `914×387`. **No se probó en un celular ni en una tablet físicos.**
+- **Cambios de uso (celular, vertical y horizontal):**
+  1. La lista del Taller muestra una escena por fila. En `411×890` entran 4 escenas completas (antes, 1) y sus botones pasaron de 33 a 44 px.
+  2. El Estudio ocupa toda la pantalla, resume el progreso y el nombre aparece más arriba. El botón de guardar queda siempre a la vista; antes había que bajar hasta `1244` px. También queda fijo en escritorio.
+  3. En el lienzo, los botones son más grandes y los ajustes de una figura ya no se salen de la pantalla.
+  4. **Ocultar panel** y **Mostrar panel** en el lienzo. En escritorio, al ocultarlo, el escenario se agranda; en el celular el escenario ya ocupa el máximo, y sirve para acercar y desplazar la vista.
+  5. **Guardar como plantilla** pasó arriba del botón de guardar.
+- **Comprobado en pantalla:** las cinco secciones del Estudio sin desborde horizontal; guardar un nombre nuevo; mover, plegar y desplegar en el lienzo.
+- **Manual:** agregado *Preparar escenas desde el celular*.
+- **Pendiente:** celular y tablet físicos; teclado real abierto sobre el Estudio. En el lienzo, los nombres de figuras muy juntas todavía se pisan.
+- **Resultado:** actualizado.
+
+## 2026-12-12 — MAN-206: Selector de escenas con buscador
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) en `1366×768`, `411×890`, `360×740` y `914×387`, con 40 escenas de prueba y una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos.**
+- **Cambios de uso:**
+  1. **Escenas**, la flecha de **Mapa y escena** y el nombre del mapa sobre el visor abren **Elegir escena**. Antes llevaban a la lista de **Campañas**, que solo permitía editar o eliminar.
+  2. Buscador por escena, personaje, imagen o variante, sin distinguir acentos; favoritas compartidas con el carrusel; **Lanzar** o dejar en el borrador.
+  3. La búsqueda del Taller tampoco distingue acentos y acepta varias palabras en cualquier orden.
+  4. Preparar una escena en el borrador muestra un aviso.
+- **Comprobado con Mesa:** buscar entre 40 escenas y lanzar una en los cuatro tamaños; dejar otra en el borrador sin que la Mesa cambie. Los botones del selector miden al menos 42 px de alto.
+- **Solo con pruebas automáticas:** favoritas, texto en **Preparación** y botón **Atrás** de Android.
+- **Manual:** agregado *Elegir escena con el buscador*.
+- **Pendiente:** celular y tablet físicos, con el teclado real abierto.
+- **Resultado:** actualizado.
+
+## 2026-12-12 — MAN-205: Escenas: volver a lo preparado y deshacer
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) en `1366×768`, `411×890` y `914×387`, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos.**
+- **Cambios de uso:**
+  1. Lo jugado ya no reemplaza lo preparado sin aviso. La escena recuerda ambas cosas y **Volver a lo preparado** aparece en la tarjeta **Mapa y escena**, en el aviso al cambiar de mapa y en el Taller.
+  2. **Guardar**, **Guardar en mapa**, **Guardar efectos**, **Capturar mesa actual** y eliminar una escena muestran un aviso con **Deshacer**.
+  3. Una escena sin música propia ya no adopta la que venía sonando de la anterior, y entrar y salir sin cambios deja a los personajes sugeridos como sugeridos.
+- **Comprobado con Mesa:** cambiar el ajuste del mapa, salir, volver, restaurar y deshacer; las figuras siguen en la Mesa. En el Taller, eliminar una escena y recuperarla en su lugar, también después de recargar.
+- **Comprobado sin Mesa:** **Deshacer** en **Guardar** y en **Capturar mesa actual**.
+- **Solo con pruebas automáticas:** varias partidas seguidas, variantes, exportación y guardado parcial de efectos.
+- **Solo revisado en código:** **Deshacer** en **Guardar en mapa** y **Guardar efectos**, y eliminar desde la pestaña **Campañas**.
+- **Límite:** lo que se haya reemplazado antes de esta versión no se puede recuperar.
+- **Manual:** agregado *Volver a lo preparado*; actualizados *Deshacer y puntos de restauración* y el Estudio de Escena.
+- **Pendiente:** celular y tablet físicos.
+- **Resultado:** actualizado.
+
+## 2026-12-12 — MAN-204: Escenas: el lienzo táctil coincide con la Mesa y las escenas llegan completas
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) en escritorio `1366×768` con una Mesa conectada en la misma máquina, y vistas de celular `411×890` y `914×387` para el lienzo y su menú, sin Mesa. **No se probó en un celular ni en una tablet físicos.**
+- **Fallos corregidos:**
+  1. El lienzo táctil guardaba las posiciones en otra escala y las figuras aparecían abajo a la izquierda en la Mesa. También borraba los personajes sugeridos y perdía **Ajustar Fondo**.
+  2. La primera escena de la sesión entraba sin sus personajes sugeridos y se guardaba vacía.
+  3. **Llevar a sesión preparada** no llevaba imágenes ni personajes sugeridos al borrador, y la confirmación se cerraba antes de verse.
+  4. El menú `⋮` del lienzo quedaba debajo de la barra de modos.
+  5. Los retratos de la campaña de ejemplo no se veían en la Mesa, solo sus nombres.
+- **Escenas ya guardadas:** las posiciones del lienzo anterior se reconocen y se convierten al abrir la escena, la sesión o el borrador; la base de datos se actualiza recién al volver a guardar. Las escenas que quedaron sin personajes no se pueden distinguir de una **Escena vacía**: se recuperan a mano con **Usar sugeridos**.
+- **Comprobado con Mesa:** una figura arrastrada en el lienzo aparece en la misma posición en la Mesa; el fondo ajustado llega igual; la primera escena entra con sus dos personajes y los conserva al volver. El traslado muestra la confirmación y abre la preparación, desde la tarjeta y desde el lienzo.
+- **Solo con pruebas automáticas:** conversión de posiciones antiguas, variantes con otro fondo y contenido completo del borrador trasladado.
+- **Manual:** actualizados *Componer cómodamente con el dedo* y el traslado en *Taller de Preparación*.
+- **Pendiente:** celular y tablet físicos.
+- **Resultado:** actualizado.
+
+## 2026-12-12 — MAN-203: Control desde el celular: barra rápida abajo, herramientas del mapa agrupadas y confirmación en Restablecer
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) con vista de celular `360×740`, `411×890`, `640×360` y `914×387`, en Modo Simple y Completo, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos:** el Motorola no estaba conectado.
+- **Cambios de uso:**
+  1. La barra rápida (**Cartel**, **Efectos**…) pasó abajo. En vertical queda entre las tarjetas y la barra de emergencia; en horizontal, al pie de la columna del mapa. No flota, así que no tapa la lista. En pantallas de hasta 780 px de alto y en horizontal es una sola fila deslizable. El panel **Efectos** se abre hacia arriba.
+  2. Los botones sobre el mapa se agrupan detrás de una llave inglesa. Los menús de formaciones y áreas de efecto se abren sobre el resto de la pantalla.
+  3. Los botones de la cabecera y de la fila de sesión miden al menos 44 px de alto. En vertical la cabecera pasó de 93 a 120 px.
+  4. **Restablecer** pide un segundo toque (**¿Confirmar?**) en el Panel Modular y en la Vista Clásica.
+- **Comprobado en los cuatro tamaños:** ningún botón tapado por otro, herramientas completas dentro del mapa, ping, efectos hasta el último botón, primer y segundo toque de **Restablecer**, **Blackout** y cartel recibido en la Mesa. Resuelve la superposición a `640×360` pendiente de MAN-202.
+- **Pruebas automáticas:** 740 de 740 unitarias y 10 de 10 de Master + Mesa.
+- **Solo revisado en código:** **Restablecer** en la Vista Clásica.
+- **Manual:** actualizado *Adaptación a celulares y tablets*; agregados *Herramientas del mapa en el celular* y *Restablecer pide confirmación*.
+- **Pendiente:** probar en celular y tablet físicos, con el teclado real de Android (aquí se simuló reduciendo el alto). La **×** del título y las pestañas **FX** y **Mesa** siguen midiendo 36 px de ancho. A `640×360`, en la tarjeta **Mapa y escena**, el texto «Mapa activo en mesa» queda en parte debajo de **Guardar**; ya pasaba antes.
+- **Resultado:** actualizado.
+
+## 2026-12-12 — MAN-202: Control desde el celular: barra de emergencia en horizontal, aviso «Sin Mesa» y botones más grandes
+
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) con vista de celular `360×740`, `411×890`, `914×387`, `740×360` y `640×360`, en Modo Simple y Completo, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos:** no había ninguno conectado.
+- **Cambios de uso:**
+  1. En horizontal, la barra de emergencia es una columna en el borde izquierdo del Panel Modular y ya no tapa las tarjetas. Las pestañas **FX** y **Mesa** quedan arriba, a los costados de la fila de sesión.
+  2. El menú de **Modo mesa** entra completo en horizontal (antes se cortaba arriba) y ya no queda debajo de los botones del visor.
+  3. La barra rápida, la barra de emergencia, los filtros de sección y los botones de las tarjetas miden al menos 44 px. El alto sale de espacio vacío de la cabecera y de la fila de sesión.
+  4. El botón de **Blackout** ya no rebota mientras espera la confirmación.
+  5. **Restablecer** y la flecha de **Mapa y escena** se veían como botones blancos sin estilo; ahora siguen el diseño del panel.
+- **Aviso «Sin Mesa»:** al entrar, el control informaba «desconectado» mientras pedía el permiso de sala, antes de intentar conectarse (cerca de 1 s en un equipo lento). Ahora informa «Conectando…», y el aviso de la cabecera espera 1,5 s antes de aparecer. No se pudo reproducir el parpadeo al pasar a Modo Completo: 0 avisos en 14 cambios de modo, incluidos 8 con procesador limitado.
+- **Fallo encontrado y corregido:** un mapa elegido en los primeros instantes después de entrar se perdía, porque la sesión guardada se cargaba después y lo pisaba. Ahora los mapas aparecen cuando la sesión ya está cargada.
+- **Manual:** actualizados *Barra de emergencia en el celular*, *Conexión inteligente* y *Modo Partida*.
+- **Prueba automática Master + Mesa:** 19 de 20 en cuatro vueltas. El caso restante fue «la Mesa se reinicia y el Master se reconecta solo»; repetido 14 veces pasó siempre, igual que con el código anterior. Queda como intermitente sin causa identificada.
+- **Pendiente:** probar en celular y tablet físicos. A `640×360` los botones del visor se superponen entre sí.
+- **Resultado:** actualizado.
+
 ## 2026-12-12 — MAN-199: Prueba automática con dos pantallas reales (Master + Mesa) en CI y aviso de Master caído en la tablet
 
 - **Walkthrough y entorno:** nueva prueba de extremo a extremo con Playwright (`e2e/master-mesa.spec.ts`) que abre la Mesa (`/?role=display&room=…`) y el Master (`/?join=…`) en dos perfiles de Chromium separados, conectados por WebRTC real a través de un servidor de señalización PeerJS local (`e2e/signaling-server.mjs`). La app acepta `VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH` y `VITE_PEER_SECURE` para usar ese servidor; sin esas variables sigue usando la nube pública de PeerJS. Se ejecuta con `npm run test:e2e` y en el nuevo trabajo `e2e` de GitHub Actions.
@@ -41,6 +179,587 @@ Este registro documenta la revisión del manual. No reemplaza el historial de ca
   5. Modo horizontal: visor a la izquierda y tarjetas a la derecha con toda la altura; barra de emergencia y **Modo mesa** compactos en las esquinas.
   6. **Modo mesa** se ubica en la fila de la barra de emergencia y las pestañas laterales **FX / Mesa** bajan para no tapar la barra rápida.
 - **Manual:** actualizado `docs/manual/README.md` (punto *Adaptación a celulares y tablets*).
+- **Resultado:** actualizado.
+
+# 2026-12-12 — Contar apariciones ocultas en el Taller
+
+- **Alcance:** contador de elementos ocultos en las tarjetas de escenas del Taller.
+- **Cambios de uso:** el total incluye las apariciones ocultas de la escena base y de cada variante, siguiendo sus herencias de personajes e imágenes; excluye personajes en reserva.
+- **Manual:** aclarado qué representa el total de elementos ocultos.
+- **Revisión del código:** alineado el cálculo de la tarjeta con el resumen de visibilidad del Estudio de Escena; la vista base y cada variante cuentan los elementos que efectivamente se presentarían ocultos. `npm run android:build` y `gradlew assembleProdDebug` finalizaron correctamente; el APK registra `versionName 1.2.1` y `versionCode 5`.
+- **Distribución:** actualizado en Google Drive `VisualPlayer-v1.2.1-2026-12-12.apk` (10.737.390 bytes), conservando el mismo ID y enlace de descarga.
+- **Comprobación visual y recorrido:** pendientes. No se hizo prueba completa con mesa conectada.
+- **Próxima comprobación:** preparar un NPC oculto en escena base, heredado por una variante y duplicado en otra; comprobar los totales y que los personajes en reserva no sumen.
+
+# 2026-12-12 — Asociar transiciones al tipo de elemento
+
+- **Alcance:** aplicación de animaciones por elemento al revelar grupos con imágenes y personajes.
+- **Cambios de uso:** sin cambios de uso; cada imagen y personaje mantiene la animación y velocidad configuradas.
+- **Manual:** sin cambios de uso; la guía ya indica que un grupo aparece junto y cada elemento admite animación propia.
+- **Revisión del código:** la capa ahora identifica transiciones y salidas por tipo e ID, evitando que IDs coincidentes entre una imagen y un personaje mezclen o dedupliquen sus animaciones. `npm run build` finalizó con código 0; Vite mostró el aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes. No se hizo prueba completa con mesa conectada.
+- **Próxima comprobación:** revelar y retroceder un grupo con una imagen y un personaje que tengan el mismo ID y distintas animaciones.
+
+# 2026-12-12 — Corregir visibilidad al retroceder en la simulación
+
+- **Alcance:** visibilidad y transiciones de salida de personajes e imágenes al usar **Anterior** en la simulación de escena.
+- **Cambios de uso:** los elementos ocultos y los personajes en reserva no aparecen en la vista activa; al retroceder, los elementos que salen se ven durante su transición.
+- **Manual:** aclarado el comportamiento de **Vista de entrada**, **Simular presentación** y **Anterior**.
+- **Revisión del código:** la capa activa filtra personajes ocultos/en reserva e imágenes ocultas, y detecta elementos salientes desde el conjunto visible anterior para conservar su transición. `npm run build` finalizó con código 0; Vite mostró el aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes. No se hizo prueba completa con mesa conectada.
+- **Próxima comprobación:** simular una escena con personaje oculto, personaje en reserva e imagen oculta; luego ocultar un personaje y una imagen visibles y usar **Anterior** para comprobar sus transiciones.
+
+# 2026-12-12 — Desactivar acciones de visibilidad sin cambios aplicables
+
+- **Alcance:** acciones filtradas de mostrar u ocultar personajes y NPCs sugeridos en la escena base y sus variantes.
+- **Cambios de uso:** **Mostrar filtrados** y **Ocultar filtrados** se desactivan cuando no hay coincidencias que necesiten ese cambio; los filtros y los estados guardados permanecen intactos.
+- **Manual:** aclarado cuándo se desactivan estas acciones.
+- **Revisión del código:** cada botón evalúa el mismo conjunto filtrado que la acción, respetando búsqueda, filtro de visibilidad y exclusión de personajes en reserva. `npm run build` finalizó con código 0; Vite mostró el aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes. No se hizo prueba completa con mesa conectada.
+- **Próxima comprobación:** filtrar personajes visibles y ocultos en base y variante; comprobar que solo se habilite la acción que cambia el estado y que el conjunto cambie después de aplicarla.
+
+# 2026-12-12 — Previsualizar el contenido del próximo momento
+
+- **Alcance:** permitir que el Director compruebe qué imágenes y personajes aparecerán antes de revelar el grupo siguiente en el Control Modular.
+- **Cambios de uso:** el panel **Mapa y escena** muestra los nombres de hasta cuatro elementos del próximo momento antes de tocar **Siguiente momento**.
+- **Manual:** actualizado el recorrido de presentación gradual.
+- **Revisión del código:** el paso de presentación deriva los nombres de los IDs de props y personajes del grupo que va a revelar; el panel los muestra con un texto accesible y limita la lista visual a cuatro nombres, indicando cuántos quedan. `npm run build` finalizó con código 0; Vite mostró el aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes. No se hizo prueba completa con mesa conectada.
+- **Próxima comprobación:** preparar un momento mixto de imágenes y personajes, confirmar que sus nombres aparecen antes de revelar, y verificar el indicador para grupos de más de cuatro elementos.
+
+# 2026-12-12 — Atajos para presentar y retroceder momentos
+
+- **Alcance:** avanzar y retroceder la secuencia de revelado de una escena desde el Control con teclado.
+- **Cambios de uso:** `Alt+R` revela el siguiente momento; `Alt+Mayús+R` oculta el último y restaura los estados previos registrados. Los atajos no se activan en campos de texto.
+- **Manual:** agregado el uso de los atajos al cierre de **Crear y preparar escenas**.
+- **Revisión del código:** los atajos reutilizan los mismos manejadores que **Siguiente momento** y **Ocultar anterior**, respetan el filtro de campos de `useHotkey` y evitan la acción predeterminada del navegador. `npm run build` finalizó con código 0; Vite mostró el aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes. No se hizo prueba completa con mesa conectada.
+- **Próxima comprobación:** revelar dos momentos con `Alt+R`, retroceder uno con `Alt+Mayús+R`, y confirmar que cámara, iluminación y visibilidad vuelvan al estado anterior; repetir mientras el foco está en un campo de texto.
+
+# 2026-12-12 — Reutilizar la imagen completa desde Mi Biblioteca
+
+- **Alcance:** revisar la calidad al volver a elegir desde la biblioteca un recurso usado como fondo, retrato o imagen de escena.
+- **Cambios de uso:** las miniaturas solo sirven para recorrer la biblioteca. Al elegir un recurso, el selector recupera el archivo almacenado y prefiere el original si existe. Si una escena antigua enlaza a una miniatura o a una versión optimizada y la biblioteca conserva una fuente más completa, el Estudio intenta recuperarla y señala que hay cambios sin guardar.
+- **Manual:** la guía de **Crear y preparar una escena** ya explica cuál versión se usa y cómo importar una mejor; no requirió cambios.
+- **Revisión del código:** la consulta de tarjetas deja vacío `dataUrl` para evitar confundir la miniatura con la fuente; el control de selección vuelve a consultar IndexedDB y usa `originalDataUrl || dataUrl`. Se conserva `isOriginalFile` en los metadatos de la tarjeta. `npm run build` finalizó con código 0; Vite mostró el aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes. No se probó la imagen reportada ni se hizo prueba completa con mesa conectada.
+- **Próxima comprobación:** elegir en el Estudio una imagen con original, usarla como fondo y como prop, guardar y reabrir; repetir con un recurso que solo tenga versión optimizada y confirmar que el aviso permita importar una mejor.
+
+# 2026-12-12 — Aplicar visibilidad solo a personajes filtrados
+
+- **Alcance:** mostrar u ocultar en bloque apariciones preparadas y NPCs sugeridos en la escena base y sus variantes.
+- **Cambios de uso:** **Mostrar filtrados** y **Ocultar filtrados** afectan solo a los personajes que coinciden con búsqueda y filtro de visibilidad. Las acciones ofrecen **Deshacer** y no incluyen personajes en reserva. En variantes, los cambios de visibilidad de NPCs sugeridos se guardan como ajustes propios de esa variante.
+- **Manual:** actualizadas las instrucciones de **Personajes** y **Variantes**.
+- **Revisión del código:** los controles derivan los IDs del conjunto visible en el filtro y guardan el estado anterior para deshacer; los ajustes restantes del personaje se conservan. `npm run build` finalizó con código 0; Vite mostró el aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes. No se hizo prueba completa con mesa conectada.
+- **Próxima comprobación:** buscar y filtrar personajes ocultos en la escena base, aplicar **Mostrar filtrados** y **Deshacer**; repetir con NPCs sugeridos y una variante para confirmar que los estados ajenos al filtro no cambien.
+
+# 2026-12-11 — Aplicar visibilidad solo a imágenes filtradas
+
+- **Alcance:** cambiar en bloque la visibilidad de un subconjunto de imágenes por nombre y estado actual.
+- **Cambios de uso:** en la escena base y en cada variante con lista propia, **Mostrar filtradas** y **Ocultar filtradas** actúan solo sobre las imágenes que coinciden con búsqueda y filtro de visibilidad. Las acciones tienen **Deshacer**; los controles globales siguen aplicándose a todas.
+- **Manual:** documentado el filtro por nombre y el alcance de las acciones en base y variantes.
+- **Revisión del código:** las acciones usan IDs de las filas filtradas y restauran el valor anterior por ID al deshacer; no alteran orden, grupos ni animación. `npm run build` finalizó con código 0; Vite mostró el aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** buscar imágenes de nombres distintos, filtrar ocultas y mostrar las filtradas; verificar que las demás no cambien y usar **Deshacer**. Repetir en una variante.
+
+# 2026-12-11 — Respetar Reducir movimiento al revelar
+
+- **Alcance:** aplicar la preferencia de accesibilidad del dispositivo a las animaciones por elemento y al retirar elementos en la simulación.
+- **Cambios de uso:** cuando el dispositivo pide reducir movimiento, **Revelar siguiente** y el retroceso de la simulación muestran u ocultan los elementos sin deslizamientos ni fundidos prolongados.
+- **Manual:** documentada la preferencia junto a **Entrada** y **Velocidad**.
+- **Revisión del código:** la capa unificada de personajes e imágenes omite las clases de animación y los elementos de salida temporales cuando `prefers-reduced-motion: reduce` está activo; la velocidad configurada sigue aplicándose normalmente cuando la preferencia está desactivada. `npm run build` finalizó con código 0; Vite mostró el aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** ensayar revelar y retroceder con preferencia normal y reducida en un grupo que mezcle una imagen y un personaje.
+
+# 2026-12-11 — Agregar apariciones individuales a una secuencia existente
+
+- **Alcance:** seguir armando la secuencia después de agregar imágenes o personajes a una preparación con momentos ya creados.
+- **Cambios de uso:** si quedan elementos visibles, **Momentos** permite ocultarlos y agregar un momento individual por elemento al final, conservando la secuencia y sus ajustes existentes.
+- **Manual:** actualizado el recorrido de preparación de momentos.
+- **Revisión del código:** el control solo opera sobre elementos visibles disponibles; no reemplaza momentos anteriores, no cambia los grupos/orden existentes y excluye personajes en reserva.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** crear dos momentos, añadir una imagen y un personaje visibles y agregarlos individualmente; verificar en simulación que los dos momentos originales mantienen orden y ajustes y que los nuevos aparecen al final.
+
+# 2026-12-11 — Sugerencias para grupos de revelado
+
+- **Alcance:** reutilizar nombres de grupo al preparar imágenes y personajes para que puedan aparecer juntos.
+- **Cambios de uso:** los campos **Grupo** sugieren los nombres ya usados en la escena base y sus variantes; también aceptan un nombre nuevo.
+- **Manual:** documentada la sugerencia de grupos en el paso de preparación de imágenes.
+- **Revisión del código:** la lista se deriva de los grupos actuales de imágenes, personajes y ajustes de NPC sugeridos, los normaliza sin distinguir mayúsculas y no guarda cambios por sí sola. Comprobación visual pendiente.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** crear y reutilizar un grupo entre una imagen y un personaje, elegir otro grupo existente y comprobar que la lista no aplica cambios hasta editar y guardar cada campo.
+
+# 2026-12-11 — Filtrar contenido por visibilidad en variantes
+
+- **Alcance:** facilitar la revisión de imágenes y personajes preparados en variantes.
+- **Cambios de uso:** cada variante con imágenes o personajes permite buscar por nombre y filtrar **Visibilidad al entrar** entre todos, ocultos o visibles. Cambiar los filtros no modifica los ajustes; las apariciones en reserva no cuentan como visibles u ocultas.
+- **Manual:** actualizado el recorrido de preparación de imágenes y personajes en variantes.
+- **Revisión del código:** los filtros solo cambian estado local del formulario y afectan las filas renderizadas; conservan el índice original para que orden, botones de movimiento y secuencia no cambien. En NPCs sugeridos, se evalúa la visibilidad efectiva considerando primero el ajuste de la variante y después el de base. Las reservas quedan excluidas de los filtros de visibles/ocultos. Comprobación visual pendiente.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** filtrar imágenes y personajes por nombre y visibilidad en una variante, cambiar ajustes en una fila filtrada y guardar; verificar que la lista completa conserva el orden y que los NPCs sugeridos respetan el ajuste heredado.
+
+# 2026-12-11 — Navegar la simulación con el teclado
+
+- **Alcance:** acelerar el ensayo de la secuencia en la vista previa de escena.
+- **Cambios de uso:** durante la simulación, flecha derecha o espacio avanzan; flecha izquierda oculta el último momento y retrocede. Los campos y selectores conservan sus flechas y barra espaciadora habituales.
+- **Manual:** documentadas las teclas de navegación junto a los controles de la vista previa.
+- **Revisión del código:** el listener está acotado al componente de vista previa, ignora campos editables y botones y no modifica ni publica datos fuera de la simulación. `npm run build` finalizó con código 0; Vite mostró el aviso de paquetes JavaScript mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** usar las teclas en la etapa de la vista previa y comprobar que no interceptan el selector de variantes ni los botones; revisar una secuencia con entrada y retroceso.
+
+# 2026-12-11 — Mostrar u ocultar todos los personajes de base y variantes
+
+- **Alcance:** preparar la visibilidad inicial de muchos personajes de la escena base y de sus variantes sin cambiar uno por uno sus ajustes.
+- **Cambios de uso:** en **Personajes** y en las listas de personajes propios o NPCs sugeridos de cada variante, **Mostrar todos** y **Ocultar todos** cambian la visibilidad de la preparación seleccionada. Excluyen personajes en reserva y ofrecen **Deshacer** para recuperar los valores previos.
+- **Manual:** documentados los controles masivos para base y variante, el alcance y la exclusión de reserva.
+- **Revisión del código:** solo se actualiza `isHidden`; los NPCs sugeridos reciben overrides dentro de la variante y el undo restaura o quita esos overrides según existieran antes. No cambia posiciones, orden, grupo ni animación. `npm run build` finalizó con código 0; Vite mostró el aviso de paquetes JavaScript mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** aplicar los dos controles con personajes exactos, NPCs sugeridos y uno en reserva en base y una variante; probar **Deshacer** y revisar que posiciones y ajustes de revelado se mantengan.
+
+# 2026-12-11 — Mostrar u ocultar todas las imágenes de una preparación
+
+- **Alcance:** cambiar la visibilidad inicial de varias imágenes sin borrar su secuencia preparada.
+- **Cambios de uso:** los botones de ojo en **Imágenes** y en la lista propia de cada variante permiten mostrar u ocultar todas las imágenes al entrar. El aviso ofrece **Deshacer** para restaurar los estados anteriores.
+- **Manual:** documentados los controles masivos y que conservan grupo, orden y animación.
+- **Revisión del código:** la acción solo modifica `visible`; el undo restaura el valor previo por ID y no cambia grupos, orden ni ajustes de animación. `npm run build` finalizó con código 0; Vite mostró el aviso de paquetes JavaScript mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** aplicar mostrar/ocultar a una escena base y una variante con estados mixtos; comprobar Deshacer y revisar que secuencia, grupo, orden y animación sigan iguales.
+
+# 2026-12-11 — Deshacer al quitar imágenes de escena
+
+- **Alcance:** recuperar imágenes base o propias de una variante quitadas por error durante la preparación.
+- **Cambios de uso:** al quitar una imagen, el aviso ofrece **Deshacer** y la devuelve al mismo lugar de la lista; si la variante correspondiente ya no existe, la acción no la recrea ni cambia otras variantes.
+- **Manual:** explicado **Deshacer** en las listas **Imágenes** y las imágenes propias de **Variantes**.
+- **Revisión del código:** se conserva una copia de los datos visuales de la imagen y su índice antes de actualizar el formulario. `npm run build` finalizó con código 0; Vite mostró el aviso de paquetes JavaScript mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** quitar y deshacer una imagen base y una imagen propia de variante; revisar orden, visibilidad, grupo, animación y posición en lienzo.
+
+# 2026-12-11 — Deshacer la eliminación de una variante
+
+- **Alcance:** reducir la pérdida accidental de una variante ya preparada.
+- **Cambios de uso:** al quitar una variante, el aviso ofrece **Deshacer**. La recuperación devuelve la variante en su posición anterior y restaura su condición de **Inicial** si lo era y no se eligió otra después.
+- **Manual:** documentado **Deshacer** junto al control de papelera de **Variantes**.
+- **Revisión del código:** se guarda una copia independiente de la variante antes de eliminarla; la acción de deshacer evita duplicados y no reemplaza una elección de variante inicial hecha después. `npm run build` finalizó con código 0; Vite mostró el aviso de paquetes JavaScript mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** quitar una variante intermedia y la inicial, probar **Deshacer** y revisar orden, fondo, imágenes, ajustes y variante inicial.
+
+# 2026-12-11 — Retroceder un momento en la vista previa
+
+- **Alcance:** permitir revisar la secuencia de presentación en ambos sentidos sin reiniciar desde el principio.
+- **Cambios de uso:** durante **Simular presentación**, **Anterior** oculta el último momento y restaura los efectos de iluminación y cámara de los pasos que siguen visibles. Al volver al inicio, el botón queda desactivado.
+- **Manual:** documentado el nuevo control en **Crear y preparar una escena**.
+- **Revisión del código:** se reutiliza `createHideTransitions` con los mismos ajustes de cada elemento; la simulación sigue siendo local y no publica cambios ni reproduce sonidos. `npm run build` finalizó con código 0; Vite mostró el aviso de paquetes JavaScript mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** avanzar varios pasos en una secuencia con animaciones y efectos de cámara/iluminación, retroceder de a uno y confirmar capas, encuadre y contador.
+
+# 2026-12-11 — Previsualizar plantillas antes de aplicarlas
+
+- **Alcance:** revisar una composición guardada sin reemplazar el formulario de escena en preparación.
+- **Cambios de uso:** cada plantilla ofrece **Vista previa**. El Estudio resuelve primero sus imágenes y abre la ventana grande; recién al tocar **Usar esta plantilla** se reemplaza el formulario. La vista previa no guarda cambios.
+- **Manual:** documentado el control nuevo en **Crear y preparar una escena**.
+- **Revisión del código:** se usa el visor de escenas existente con una copia recuperada de los enlaces de imagen; no se llama a `setForm` ni se publica la escena. La selección de plantilla permanece desactivada mientras se carga la vista previa. `npm run build` finalizó con código 0; Vite mostró el aviso de paquetes JavaScript mayores a 500 kB.
+- **Comprobación visual y recorrido:** bloqueados en este intento: CUA no pudo iniciar («failed to write kernel assets: El sistema no puede encontrar la ruta especificada»); no se abrió la app ni se verificó la vista previa en pantalla.
+- **Próxima comprobación:** abrir la vista previa de una plantilla, cerrarla sin aplicarla y confirmar que el borrador sigue igual; después cargar otra plantilla y revisar variante y secuencia.
+
+# 2026-12-11 — Proteger el editor mientras se prepara una plantilla
+
+- **Alcance:** evitar selecciones repetidas o ediciones concurrentes mientras se carga una composición y se resuelven sus imágenes.
+- **Cambios de uso:** tras elegir una plantilla, el Estudio muestra **Preparando la plantilla e imágenes…**, indica **Preparando…** en la plantilla elegida y bloquea la edición, el cierre y otras selecciones hasta completar el proceso.
+- **Manual:** añadido el aviso de esperar a que termine la preparación antes de continuar.
+- **Revisión del código:** el estado de carga desactiva el formulario, las pestañas, la captura de mesa, la vista previa, guardar y cerrar; también pausa el guardado automático local mientras se reemplaza el formulario. `npm run build` finalizó con código 0; Vite mostró el aviso de paquetes JavaScript mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** seleccionar una plantilla con imágenes pesadas, comprobar el indicador/bloqueo, verificar que no se aceptan dobles selecciones y confirmar que al terminar se puede editar y guardar.
+
+# 2026-12-11 — Identificar el próximo momento en la vista previa
+
+- **Alcance:** hacer más fácil revisar el orden de aparición antes de presentar la escena.
+- **Cambios de uso:** al simular una presentación, la vista previa muestra el nombre del siguiente momento y las imágenes/personajes que aparecerán; al terminar, informa que ya no quedan momentos. Si no hay elementos ocultos, lo indica.
+- **Manual:** ampliado el paso de **Vista previa** dentro de **Crear y preparar una escena**.
+- **Revisión del código:** los nombres se resuelven desde la misma secuencia que usa **Siguiente momento**, distinguiendo imágenes y personajes; no altera la escena ni publica cambios. Revisión de código realizada; compilación completada; comprobación visual pendiente.
+- **Próxima comprobación:** simular una escena con un grupo mixto de imagen y personaje, avanzar hasta el final y revisar también una escena sin elementos ocultos.
+
+# 2026-12-11 — Recuperar calidad al insertar plantillas en el Estudio
+
+- **Alcance:** evitar que las imágenes de una plantilla reutilizada en el Estudio queden en la versión reducida cuando la biblioteca aún conserva una copia completa.
+- **Cambios de uso:** al insertar una plantilla, el Estudio resuelve los enlaces a miniaturas o versiones optimizadas hacia el original o archivo completo disponible antes de preparar la copia.
+- **Manual:** aclarado que también se intenta recuperar la imagen al insertar una escena como plantilla.
+- **Revisión del código:** la ruta de selección de plantilla pasa por el mismo resolvedor usado al abrir una escena y aplica los enlaces recuperados a fondos, props, personajes y variantes. Revisión de código realizada; compilación, comprobación visual y recorrido con una plantilla real pendientes.
+- **Próxima comprobación:** insertar una plantilla con una imagen que tenga miniatura, versión optimizada y original; comprobar la nitidez en la vista previa, guardar la escena y volver a abrirla.
+
+# 2026-12-11 — Recuperar originales también desde referencias optimizadas
+
+- **Alcance:** corregir la reutilización de imágenes en escenas antiguas cuyo enlace guardado apunta a la versión optimizada completa en vez de a la miniatura.
+- **Cambios de uso:** al abrir una escena, el Estudio ahora busca la fuente completa vinculada tanto por la miniatura como por la versión optimizada. Si existe un original conservado, lo prefiere; guardá la escena cuando aparezca **Hay cambios sin guardar**.
+- **Manual:** ampliada la explicación en **Crear y preparar una escena**.
+- **Revisión del código:** la recuperación comprueba coincidencias exactas con `thumbnailUrl` y `dataUrl` en escena base, variantes, props, personajes y borradores. Mantiene la protección ante referencias ambiguas a fuentes distintas. Revisión de código realizada; compilación, comprobación visual y recorrido con archivos reales pendientes.
+- **Próxima comprobación:** abrir escenas que referencien miniatura y versión optimizada, confirmar que ambas recuperen el original conservado y guardar/reabrir; incluir referencias ambiguas para comprobar que no se reemplazan.
+
+## 2026-12-11 — Informar fallos al guardar el borrador del Estudio
+
+- **Alcance:** evitar que la persona crea que los cambios recientes están protegidos cuando falla el guardado local automático.
+- **Cambios de uso:** el Estudio confirma **Cambios protegidos en este dispositivo** solo cuando guardó la versión actual del formulario. Si falla, muestra **Borrador sin proteger** y permite **Reintentar** sin hacer otro cambio; si vuelve a fallar, pide guardar la escena antes de cerrar. Mientras aparece **Protegiendo cambios…**, bloquea guardar y cerrar para que la escritura no compita con esas acciones.
+- **Manual:** aclarado cómo se informa el estado del borrador local y qué hacer si falla.
+- **Revisión del código:** el estado protegido y el error se vinculan a la instancia actual del formulario; los errores limpian la confirmación y aparecen en pantalla solo mientras el formulario siga igual al que falló. **Reintentar** reutiliza la misma escritura del borrador, y guardar/cerrar se bloquean mientras esa escritura está en curso. Recuperar un borrador espera la escritura automática antes de mostrarlo como protegido.
+- **Compilación:** `npm run build` finalizó con código 0; Vite mostró el aviso habitual por paquetes de más de 500 kB. `git diff --check` no reportó errores.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** provocar una escritura local fallida, tocar **Reintentar**, confirmar el aviso y revisar que una escritura posterior exitosa lo quite.
+
+## 2026-12-11 — Recuperar imágenes completas en escenas antiguas
+
+- **Alcance:** corregir en el Estudio referencias de escenas guardadas que apuntan exactamente a miniaturas de imágenes de **Mi Biblioteca**.
+- **Cambios de uso:** al abrir una escena, el formulario muestra enseguida la escena elegida y presenta **Cargando escena y revisando imágenes…** mientras confirma los recursos; durante ese momento los controles quedan desactivados. Si encuentra una versión completa vinculada a una miniatura usada como fondo, imagen o retrato, la muestra, marca **Hay cambios sin guardar** y la protege en el borrador local; guardá la escena para conservar la corrección.
+- **Manual:** explicado el intento de recuperación en **Crear y preparar una escena**.
+- **Revisión del código:** el formulario se inicializa desde la escena elegida antes de resolver el almacenamiento; se desactivan los controles hasta terminar la consulta de borrador y recursos. La recuperación solo se ejecuta al abrir el Estudio y consulta recursos de imagen cuyo `thumbnailUrl` coincide exactamente con una URL usada por la escena. Solo reemplaza si la miniatura lleva a un único archivo completo; si hay fuentes distintas para la misma miniatura, la deja intacta. Se prefiere `originalDataUrl` y luego `dataUrl`. Se contempla base, variantes, personajes y borrador local. La recuperación se compara con la escena persistida, activa el indicador de cambios pendientes y queda en el borrador tras 650 ms; al guardar, el borrador se elimina. `npm run build` finalizó con código 0; Vite mostró su aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** bloqueados en este intento. Chrome tenía una sesión personal abierta; el navegador aislado no pudo inicializarse con CUA y las capturas de una ventana nueva tampoco funcionaron. No se llegó al Estudio ni se verificó la recuperación, el guardado o la reapertura en pantalla.
+- **Próxima comprobación:** abrir la app local en una ventana aislada y probar una escena con una prop guardada usando miniatura; confirmar que recupera la fuente, muestra **Hay cambios sin guardar** y que al guardar/reabrir se conserva. Comprobar también una coincidencia sin fuente completa y que no cambia.
+
+## 2026-12-11 — Administrar imágenes propias de una variante
+
+- **Alcance:** preparar imágenes que aparezcan solo en una condición o variante de la escena.
+- **Cambios de uso:** en cada variante se puede agregar una imagen desde el dispositivo o **Mi Biblioteca** sin abrir el lienzo. Al agregarla se crea una lista propia, inicialmente basada en las imágenes de la escena; sus elementos se pueden duplicar, reordenar, configurar para revelado o quitar desde la misma pestaña.
+- **Manual:** añadidos los controles de imagen específicos de una variante a **Crear y preparar una escena**.
+- **Revisión del código:** al agregar una imagen, se copia la lista base si la variante la heredaba y se crea una capa visible con posición, capa y orden posteriores a las existentes. `npm run build` finalizó con código 0; Vite mostró su aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** agregar una imagen propia a una variante que hereda la base y otra que ya tiene lista propia; confirmar herencia, posiciones, revelado y guardado.
+
+## 2026-12-11 — Duplicar personajes al preparar escenas
+
+- **Alcance:** crear varias instancias del mismo personaje en la escena base o en una variante.
+- **Cambios de uso:** el botón de copia crea IDs e instancias únicos, numera el nombre, separa levemente la posición y conserva avatar, visibilidad, grupo, orden y animación. Si el personaje venía de NPCs sugeridos, la preparación pasa a posiciones exactas para guardar copias independientes.
+- **Manual:** documentados los botones y el cambio a posiciones exactas en **Crear y preparar una escena**.
+- **Revisión del código:** las copias exactas y las derivadas de NPCs sugeridos se guardan como instancias de escena; cada una recibe ID e `instanceId` propios. `npm run build` finalizó con código 0; Vite mostró su aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** duplicar un personaje sugerido y uno ya colocado en base y variante; confirmar posiciones, visibilidad y reabrir escena guardada.
+
+## 2026-12-11 — Duplicar imágenes preparadas en una escena
+
+- **Alcance:** reutilizar la configuración de una capa al preparar copias de objetos o pistas visuales.
+- **Cambios de uso:** las pestañas **Imágenes** y las imágenes propias de cada **Variante** tienen **Duplicar**. La copia conserva URL y ajustes visuales/revelado, recibe un ID nuevo y se desplaza levemente para distinguirla.
+- **Manual:** documentada la acción en el paso de imágenes de **Crear y preparar una escena**.
+- **Revisión del código:** cada copia recibe un ID nuevo, conserva los datos de configuración y cambia posición normalizada y capa para distinguirla. `npm run build` finalizó con código 0; Vite mostró su aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** duplicar una imagen visible y otra oculta en base y variante; comprobar posición, grupo, orden, animación y persistencia tras guardar.
+
+## 2026-12-11 — Filtrar imágenes por visibilidad al entrar
+
+- **Alcance:** agilizar el control de capas visibles y ocultas durante la preparación de una escena.
+- **Cambios de uso:** la pestaña **Imágenes** permite mostrar todas, solo las ocultas al entrar o solo las visibles. Los conteos se actualizan con la edición y el filtro no cambia el estado de los elementos.
+- **Manual:** añadido el selector **Mostrar** a los pasos de preparación de imágenes.
+- **Revisión del código:** el selector filtra la lista de presentación sin cambiar `visible`; los conteos se derivan del estado actual. `npm run build` finalizó con código 0; Vite mostró su aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** alternar los tres filtros, ocultar y mostrar imágenes y confirmar que el filtro solo modifica la lista visible.
+
+## 2026-12-11 — Avisar sobre imágenes con poca resolución al importarlas al Estudio
+
+- **Alcance:** ayudar a detectar desde el momento de carga una fuente que puede perder nitidez al ampliar el fondo o una imagen en la Mesa.
+- **Cambios de uso:** el resumen posterior a la carga marca fuentes de menos de 1200 px de lado mayor para fondos y 700 px para imágenes insertadas, incluso si el optimizador usa la ruta de respaldo. El archivo no se modifica por este aviso.
+- **Manual:** añadido el aviso de resolución a la guía **Crear y preparar una escena**.
+- **Revisión del código:** el aviso compara el lado mayor de la fuente con el umbral según el uso; el respaldo del optimizador mide el DataURL original antes de mostrar el mensaje. `npm run build` finalizó con código 0; Vite mostró su aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** cargar fondos y props por encima y debajo de esos límites, incluyendo el respaldo del optimizador, y confirmar el resumen y la fuente aplicada.
+
+## 2026-12-11 — Buscar personajes en la preparación de escena
+
+- **Alcance:** acelerar la selección de NPCs y el ajuste de sus apariciones en campañas grandes.
+- **Cambios de uso:** **Personajes** filtra por nombre los sugeridos, las posiciones guardadas y los ajustes de revelado. Los elementos fuera del resultado conservan su selección y configuración.
+- **Manual:** aclarada la búsqueda en **Crear y preparar una escena**.
+- **Revisión del código:** el filtro se aplica a los nombres de personajes sugeridos y posiciones preparadas; los cambios de selección y revelado siguen apuntando a sus IDs originales. `npm run build` finalizó con código 0; Vite mostró su aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** filtrar por un nombre parcial, editar un NPC y limpiar la búsqueda; confirmar que selección, posición y revelado sigan guardados.
+
+## 2026-12-11 — Buscar elementos al preparar momentos
+
+- **Alcance:** acelerar la selección de imágenes y personajes para una aparición en la secuencia.
+- **Cambios de uso:** **Momentos** incluye **Buscar imagen o personaje**; filtra por nombre o tipo y conserva marcados los elementos que quedan fuera del resultado temporalmente.
+- **Manual:** actualizado el paso de creación de momentos en **Crear y preparar una escena**.
+- **Revisión del código:** el filtro compara el nombre y el tipo; las selecciones se mantienen y solo se eliminan si el elemento deja de estar disponible en la preparación. `npm run build` finalizó con código 0; Vite mostró su aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** buscar nombres parciales, tipos de elemento y confirmar que una selección permanece marcada al cambiar y limpiar el filtro.
+
+## 2026-12-11 — Alinear las flechas de imágenes con el orden de revelado
+
+- **Alcance:** corregir la organización de imágenes ocultas en la escena base y en las variantes.
+- **Cambios de uso:** la lista de imágenes ahora sigue el orden efectivo de aparición. Las flechas **Subir** y **Bajar** reorganizan también el valor **Orden**, que es el que usa la secuencia al revelar.
+- **Manual:** aclarado el comportamiento en **Crear y preparar una escena**.
+- **Revisión del código:** el orden de la lista y los movimientos actualizan `revealOrder`, que usa el generador de la secuencia de aparición. `npm run build` finalizó con código 0; Vite mostró su aviso de chunks mayores a 500 kB.
+- **Comprobación visual y recorrido:** pendientes.
+- **Próxima comprobación:** mover imágenes con orden automático y personalizado en la base y una variante; confirmar el orden en **Momentos** y en **Siguiente momento**.
+
+## 2026-12-11 — Ordenar variantes desde el Estudio
+
+- **Alcance:** permitir organizar el orden de las variantes que presenta el Control.
+- **Cambios de uso:** las flechas **Subir** y **Bajar** mueven cada variante en la lista; los botones se desactivan en los extremos. El orden preparado se guarda junto con la escena.
+- **Manual:** actualizada la guía **Crear y preparar una escena** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso existente de paquetes JavaScript mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual.
+- **Resultado:** reordenamiento de variantes añadido; falta comprobar su persistencia y orden en el Control.
+
+## 2026-12-11 — Duplicar variantes en el Estudio de Escena
+
+- **Alcance:** permitir preparar una alternativa reutilizando la composición de una variante existente.
+- **Cambios de uso:** **Duplicar** crea una variante independiente con fondo, condiciones, encuadre, imágenes y personajes copiados; se puede renombrar y ajustar sin reconstruir esos elementos.
+- **Manual:** actualizada la guía **Crear y preparar una escena** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso existente de paquetes JavaScript mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual.
+- **Resultado:** duplicación de variantes añadida; falta comprobar que la copia y los cambios posteriores se mantengan separados al guardar y volver a abrir.
+
+## 2026-12-11 — Mostrar el tamaño de las imágenes cargadas en el Estudio
+
+- **Alcance:** informar cuánto espacio ocupa cada versión cuando se importa desde Galería al Estudio de Escena.
+- **Cambios de uso:** el resumen persistente muestra tamaño y dimensiones del original y de la copia optimizada. Si no se guarda el original o falla la biblioteca, informa también cuánto pesa la fuente, qué versión se usará y si podrá reutilizarse desde la biblioteca.
+- **Manual:** actualizada la explicación de **Galería** en **Crear y preparar una escena** de `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró los avisos existentes de paquetes JavaScript mayores a 500 kB y tiempos de hooks de plugins. No se ejecutaron pruebas automatizadas ni comprobación visual.
+- **Resultado:** los resúmenes de importación incluyen tamaños; falta comprobar el texto en pantalla con archivos de tamaños distintos.
+
+## 2026-12-11 — Estimar el espacio de los originales en packs
+
+- **Alcance:** hacer visible el tamaño total de los archivos fuente antes de generar un pack con `--keep-original`.
+- **Cambios de uso:** el generador suma los tamaños de los originales encontrados y avisa que el paquete resultante será algo mayor por JSON y miniaturas.
+- **Manual:** aclarada la opción `--keep-original` en **Packs de Recursos Visuales Instalables**.
+- **Evidencia:** revisión de código, `node --check scripts/create-vppack.mjs` finalizado con código 0 y `git diff --check` sin errores. No se generó un pack real.
+- **Resultado:** estimación previa añadida; falta revisar el mensaje con un pack de muestra.
+
+## 2026-12-11 — Identificar originales en Recursos del panel
+
+- **Alcance:** indicar en el acceso rápido de packs cuándo un recurso tiene fuente completa y será esa la que se use al colocarlo.
+- **Cambios de uso:** en **Mesa / Recursos**, los recursos con `Original completo` tienen una etiqueta verde debajo del nombre del pack. Al usarlos, el Control aplica esa fuente; los packs sin la fuente completa conservan su comportamiento anterior.
+- **Manual:** aclarada la selección rápida de recursos en **Packs de Recursos Visuales Instalables** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0; Vite mostró el aviso existente de paquetes JavaScript mayores a 500 kB. La comprobación visual se intentó, pero el helper de Computer Use no pudo iniciar porque no encontró la ruta para escribir sus archivos de kernel (error del sistema operativo 3); no se inspeccionó la etiqueta en pantalla pequeña. No se ejecutaron pruebas automatizadas.
+- **Resultado:** la calidad del recurso ahora se reconoce antes de colocarlo; pendiente la revisión visual en pantalla pequeña.
+
+## 2026-12-11 — Alinear la vista previa con la versión elegida
+
+- **Alcance:** asegurar que la vista previa de una imagen cargada desde el dispositivo muestre la misma versión que se usará al confirmar.
+- **Cambios de uso:** al conservar el original, la vista previa cambia a esa fuente; al desactivar la opción, vuelve a la versión optimizada.
+- **Manual:** sin cambios de uso; revisada la sección **Mi Biblioteca**.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso existente de paquetes JavaScript mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual.
+- **Resultado:** vista previa enlazada a la versión seleccionada; falta comprobar visualmente ambas opciones con una imagen que se reduzca.
+
+## 2026-12-11 — Conservar originales opcionalmente en Packs de Recursos
+
+- **Alcance:** hacer posible conservar la calidad fuente al compartir e instalar recursos empaquetados.
+- **Cambios de uso:** el generador acepta `--keep-original` para incluir la fuente completa además de la imagen WebP optimizada. Al instalar un pack nuevo con ese dato, Mi Biblioteca y las acciones rápidas del panel usan el original; los packs antiguos siguen usando su imagen principal.
+- **Manual:** documentada la opción en **Packs de Recursos Visuales Instalables** de `docs/manual/README.md`.
+- **Evidencia:** revisión de código, `node --check scripts/create-vppack.mjs` y `npm run build` finalizados con código 0. Vite mostró el aviso existente de paquetes JavaScript mayores a 500 kB. No se ejecutaron pruebas automatizadas ni se creó un pack real.
+- **Resultado:** formato de pack extendido de manera opcional y compatible; falta validar generar, instalar y usar un pack con original conservado.
+
+## 2026-12-11 — Conservar calidad en cargas rápidas del mapa
+
+- **Alcance:** completar la conservación de originales en las cargas rápidas de fondo y en las imágenes que se arrastran al escenario.
+- **Cambios de uso:** **Galería** aplica el fondo con la fuente completa y registra también la imagen en **Mi Biblioteca** con sus metadatos. Arrastrar una imagen al escenario conserva y aplica el original, y registra el recurso para reutilizarlo; si el optimizador no está disponible, intenta guardar igualmente el archivo original y avisa si no pudo hacerlo.
+- **Manual:** aclarados el arrastre de imágenes, **+ Imagen** y **Galería** en la sección **Panel de Control Modular e Inspector** de `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso existente de paquetes JavaScript mayores a 500 kB. No se ejecutaron pruebas automatizadas; comprobación visual y recorrido completo con Mesa conectada pendientes.
+- **Resultado:** se ampliaron a las cargas rápidas del mapa las reglas de conservación de calidad; pendiente comprobar las dos rutas con archivos reales.
+
+## 2026-12-11 — Mantener originales al integrar imágenes y handouts
+
+- **Alcance:** cerrar los flujos de arrastre del Control Clásico y la importación de imágenes en la biblioteca de handouts.
+- **Cambios de uso:** las imágenes arrastradas al mapa usan el archivo completo y se guardan en **Mi Biblioteca**, incluso si no está disponible el optimizador. Los handouts de imagen guardan y proyectan el original completo.
+- **Manual:** actualizados los recorridos de imágenes del Control Modular, Vista Clásica y handouts.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso existente de paquetes JavaScript mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual.
+- **Resultado:** conservación extendida a ambos flujos; falta comprobar la carga y proyección de imágenes reales.
+
+## 2026-12-11 — Conservar originales al importar desde el selector
+
+- **Alcance:** reducir pérdidas de calidad al reutilizar imágenes importadas desde el selector, la Galería del Estudio y la carga rápida de retratos.
+- **Cambios de uso:** **Usar y conservar original completo** aparece activado al abrir el selector, al cargar un retrato desde Galería y al abrir el Estudio. Se puede desactivar para ahorrar espacio; la vista previa del selector informa el tamaño adicional antes de confirmar.
+- **Manual:** actualizadas las secciones **Mi Biblioteca**, **Personajes** y **Estudio de Escena** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código de las tres rutas; comprobación visual y recorrido con Mesa conectada pendientes. No se ejecutaron pruebas automatizadas.
+- **Resultado:** las tres rutas priorizan conservar la resolución fuente al importar; pendiente comprobar controles, guardado y reutilización real en la aplicación.
+
+## 2026-12-11 — Momentos Configurables para Presentar Escenas
+
+- **Alcance:** integrar una secuencia de revelado con efectos por momento, su simulación de vista de jugadores y la posibilidad de volver a ocultar el último grupo.
+- **Cambios de uso:** la pestaña **Momentos** configura nombre, iluminación, efecto de sonido y encuadre para cada grupo ordenado. **Siguiente momento** ejecuta el próximo grupo; **Ocultar anterior** lo repliega y restaura iluminación/cámara; **Restablecer** reinicia la presentación. **Vista previa** permite elegir **Vista de entrada** o **Simular presentación** sin enviar comandos a la Mesa ni reproducir sonidos.
+- **Manual:** ampliado el recorrido **Crear y preparar una escena** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso existente de chunks mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Actualización de Escenas del Taller desde Control
+
+- **Alcance:** permitir revisar y actualizar las copias de escenas de una preparación desde la Biblioteca de Sesiones.
+- **Cambios de uso:** las tarjetas indican cuántas copias difieren de la versión actual en la campaña. En **Más acciones**, **Actualizar escenas desde el Taller** pide confirmación y reemplaza esas copias, incluso si tienen cambios locales. El borrador y el estado publicado en la Mesa se conservan; las escenas propias de la preparación que no tienen una equivalente en la campaña se mantienen.
+- **Manual:** ampliada la sección **Biblioteca de Sesiones y Partidas** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso de chunks mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Estado de Escenas Trasladadas al Taller
+
+- **Alcance:** hacer visible en el traslado desde el Taller si una preparación todavía no tiene la escena, ya tiene su versión actual o conserva una copia anterior.
+- **Cambios de uso:** el selector marca **escena nueva**, **escena al día** o **escena desactualizada**. Volver a trasladar actualiza la copia congelada; con **Repertorio**, el borrador actual no se modifica.
+- **Manual:** ampliada la guía de **Escenas** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso de chunks mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Animaciones Configurables para Revelar Imágenes y Personajes
+
+- **Alcance:** permitir elegir la animación y velocidad de entrada de cada imagen y personaje preparado en una escena o variante.
+- **Cambios de uso:** **Entrada** ofrece aparición instantánea, fundido y deslizamientos; **Velocidad** ofrece cuatro duraciones. **Revelar siguiente** respeta los ajustes individuales incluso cuando varios elementos comparten grupo. Las escenas antiguas conservan el fundido rápido de 300 ms. Al cambiar de escena o variante no se reproducen animaciones de revelado anteriores.
+- **Manual:** actualizada la guía de **Escenas** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso existente de chunks mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Apertura Directa de Preparaciones Trasladadas
+
+- **Alcance:** cerrar el flujo entre el Taller y Control al trasladar una escena a una sesión preparada.
+- **Cambios de uso:** **Abrir Preparación** lleva a Control, carga la sesión elegida y coloca la escena trasladada en el borrador, tanto si se había agregado al repertorio como si se había enviado a staging. No publica cambios a la Mesa.
+- **Manual:** actualizado el paso de traslado de escenas en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso existente de chunks mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Pendientes de Preparación Visibles en el Taller
+
+- **Alcance:** facilitar la revisión de varias escenas sin tener que abrir el Estudio de cada una para descubrir que falta el nombre o un fondo obligatorio.
+- **Cambios de uso:** cada tarjeta informa si nombre, fondo base y fondos de variantes están listos. El aviso se puede tocar para abrir el Estudio; el filtro **Con preparación pendiente** reúne escenas con alguno de esos datos faltantes.
+- **Manual:** actualizado el flujo de **Escenas** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso existente de chunks mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Selección de Recursos Antes de Liberar Espacio
+
+- **Alcance:** permitir elegir individualmente los recursos huérfanos que se quieren quitar y proteger los recursos que hayan adquirido referencias desde la última auditoría.
+- **Cambios de uso:** cada candidato de la lista desplazable se puede marcar por separado; también se puede seleccionar toda la lista. El resumen indica cantidad y tamaño estimado. La confirmación vuelve a auditar y elimina solo los seleccionados que sigan sin referencias; los demás se conservan.
+- **Manual:** aclarado el procedimiento de **Revisar almacenamiento** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. Vite mostró el aviso existente de chunks mayores a 500 kB. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Auditoría de Referencias en Plantillas y Contenido de Campaña
+
+- **Alcance:** ampliar la protección contra borrado accidental a las referencias de medios de plantillas, presets, estados de sesión, checkpoints y recursos de campaña.
+- **Cambios de uso:** la depuración ahora conserva assets de retratos en diálogos, audio personalizado, soundboards, biomas, macros, handouts, recapitulaciones, props, presets y plantillas; también reconoce IDs de videos y posters, apariciones de combate, packs instalados y snapshots eliminados que todavía se pueden restaurar.
+- **Manual:** detallada la cobertura de **Revisar almacenamiento** en la sección **Banco de Imágenes** de `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Auditoría Segura de Retratos y Estados de Personaje
+
+- **Alcance:** impedir que la limpieza del almacenamiento trate como huérfanos los recursos referenciados por las fichas de campaña, sus expresiones/estados visuales o siluetas de aparición.
+- **Cambios de uso:** la auditoría ahora cuenta retratos, expresiones, estados visuales y siluetas; también contempla posters de video guardados en la configuración de escena. Estos recursos quedan fuera de la lista de depuración mientras alguna campaña, sesión, papelera o checkpoint los referencie.
+- **Manual:** precisada la protección de referencias en **Banco de Imágenes** dentro de `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Auditoría de Almacenamiento y Conteo de Videos
+
+- **Alcance:** dar acceso desde el Banco de Imágenes a la auditoría global del almacenamiento y separar videos de audio en el desglose.
+- **Cambios de uso:** **Revisar almacenamiento** abre el informe de recursos usados, retenidos y huérfanos con opción de liberar espacio. El desglose ahora cuenta imágenes, videos y audio en categorías independientes.
+- **Manual:** actualizada la sección **Banco de Imágenes** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Referencias y Efectos de Cambiar Personajes
+
+- **Alcance:** identificar fichas asociadas a apariciones de escena que usan un ID de campaña distinto del ID único de su instancia, y hacer explícito el impacto de editar o eliminar fichas.
+- **Cambios de uso:** los conteos y accesos del Taller resuelven el vínculo por `characterId` y consideran la base y las variantes. Al editar se avisa que las escenas guardan su propia composición; al eliminar, la confirmación enumera hasta seis escenas asociadas y aclara que sus copias permanecen.
+- **Manual:** ampliada la guía de **Personajes** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Abrir Escenas desde sus Fichas de Personaje
+
+- **Alcance:** facilitar la revisión de las escenas asociadas a un personaje sin salir de la pestaña **Personajes**.
+- **Cambios de uso:** tocá el indicador **En N escenas** para desplegar las escenas donde aparece la ficha; al elegir una, se abre en el **Estudio de Escena**.
+- **Manual:** ampliada la guía de **Personajes** en la sección **Taller de Preparación** de `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Uso de Personajes en Escenas
+
+- **Alcance:** mostrar dónde se usan las fichas de personaje de la campaña y permitir filtrar las que todavía no están asignadas.
+- **Cambios de uso:** las tarjetas indican en cuántas escenas aparece cada personaje; el texto emergente enumera sus escenas. La búsqueda también encuentra escenas por nombre y el filtro permite ver **En escenas** o **Sin escena**. Se considera la escena base y sus variantes.
+- **Manual:** actualizada la guía de **Personajes** en la sección **Taller de Preparación** de `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Importación de Recursos con Resultado Claro
+
+- **Alcance:** evitar confusiones entre explorar, seleccionar recursos existentes e importar imágenes/videos nuevos al Banco de Imágenes.
+- **Cambios de uso:** **Importar imagen o video** abre un flujo dedicado con **Desde Dispositivo** y **Por Enlace**. Si el guardado local falla, el formulario permanece abierto y muestra el error; explorar la biblioteca queda separado en su propia acción.
+- **Manual:** aclarada la sección **Taller de Preparación** de `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Conteos de Escena y Variantes
+
+- **Alcance:** alinear los conteos de imágenes, personajes y elementos ocultos de cada tarjeta con el contenido de la escena base y sus variantes.
+- **Cambios de uso:** las tarjetas cuentan imágenes configuradas en todas las variantes, personajes únicos y elementos ocultos en cualquiera de sus versiones. Los filtros de imágenes, personajes y elementos ocultos usan esos mismos cálculos.
+- **Manual:** aclarada la cobertura de los conteos en la sección **Taller de Preparación** de `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Banco de Imágenes con Inventario y Exploración Segura
+
+- **Alcance:** mostrar el inventario de imágenes/videos y abrir la biblioteca en modo de exploración, sin que tocar un recurso lo seleccione o cierre la ventana.
+- **Cambios de uso:** **Banco de Imágenes** muestra cantidades guardadas y separa **Explorar biblioteca** de **Importar imagen o video**. La biblioteca abre en la pestaña local con búsqueda/filtros y permite revisar nombre y pack; la selección queda en la galería, sin aplicar el recurso a ninguna escena.
+- **Manual:** actualizada la sección **Taller de Preparación** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Búsqueda y Filtros de Personajes
+
+- **Alcance:** encontrar fichas de personaje por nombre, rol o descripción y filtrar por rol.
+- **Cambios de uso:** en **Personajes**, usá el campo de búsqueda y el selector de rol. **Mostrar todos** limpia ambos filtros; si no hay fichas, el panel vacío ofrece **Nuevo Personaje**.
+- **Manual:** actualizada la sección **Taller de Preparación** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Acciones de Escena Agrupadas y Guardado Directo como Plantilla
+
+- **Alcance:** reducción de botones en tarjetas de escena y acceso directo a guardar una escena existente como plantilla.
+- **Cambios de uso:** las tarjetas conservan **Preparar** y **Vista previa** como acciones directas; **Más acciones** agrupa **Abrir lienzo**, **Guardar como plantilla**, **Duplicar**, **Llevar a sesión preparada** y **Eliminar**. Guardar como plantilla abre el Estudio con el formulario de plantilla listo y el nombre de la escena sugerido.
+- **Manual:** actualizada la sección **Taller de Preparación** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Búsqueda, Filtros y Orden de Escenas
+
+- **Alcance:** búsqueda de escenas por contenido, filtros por preparación y orden alfabético, conservando el orden manual por arrastre.
+- **Cambios de uso:** en **Escenas**, buscá por nombre, subtítulo, variante, imagen o personaje; filtrá por escenas con variantes, imágenes, personajes o elementos ocultos. **Nombre A–Z** ordena sin alterar el orden guardado; **Orden de campaña** permite arrastrar cuando se muestran todas las escenas.
+- **Manual:** actualizada la sección **Taller de Preparación** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** manual actualizado con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Taller: Flujo Unificado de Preparación, Resumen y Vista Previa de Escenas
+
+- **Alcance:** acceso desde el Taller de Preparación a la edición detallada del Estudio de Escena, vista previa de escenas guardadas y borradores, resumen de preparación y duplicado rápido desde las tarjetas.
+- **Cambios de uso:** **Nueva Escena** y la miniatura abren el Estudio de Escena; cada tarjeta informa variantes, imágenes, personajes y elementos ocultos, y ofrece **Preparar**, **Abrir lienzo**, **Vista previa** y **Duplicar**. En el formulario, **Progreso de preparación** señala nombre/fondo pendientes y variantes que heredan el fondo base; **Vista previa** permite revisar la escena base o una variante sin publicar los cambios.
+- **Manual:** actualizada la sección **Taller de Preparación** y la guía del **Estudio de Escena** en `docs/manual/README.md`.
+- **Evidencia:** revisión de código y `npm run build` finalizado con código 0. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Resultado:** documentación actualizada con evidencia de compilación; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — Publicación del APK 1.2.0 (build 2026.12.11.1) en Google Drive
+
+- **Alcance:** compilación Android y reemplazo del APK compartido en la carpeta `0.Visual player`.
+- **Evidencia:** `npm run android:build` completado correctamente; `gradlew assembleProdDebug` finalizó con `BUILD SUCCESSFUL`. Se actualizó el archivo de Drive conservando su ID y enlace, con el nombre `VisualPlayer-v1.2.0-2026-12-11.apk` (10.691.234 bytes).
+- **Manual:** sin cambios de instrucciones de uso; revisión registrada.
+- **Límites:** no se ejecutaron pruebas automatizadas ni comprobación visual de la app; no se verificó el APK en una Mesa conectada. El manifiesto de actualización alojado fuera de Drive no se publicó en este trabajo.
+- **Resultado:** APK actualizado en Drive; comprobación visual y de campo pendientes.
+
+## 2026-12-11 — MAN-200: Apariciones Unificadas de Imágenes y Personajes
+
+- **Alcance:** implementación de grupos y orden de aparición para imágenes, NPCs sugeridos y personajes colocados, por escena/variante; avance manual unificado; restablecimiento de visibilidad; fundido breve; indicación privada de elementos ocultos en **Vista Jugador**.
+- **Cambios del manual:** se actualizaron los pasos de preparación de imágenes, variantes y personajes, y el uso durante la partida en `docs/manual/README.md`.
+- **Evidencia:** revisión de código de tipos, editor de escenas, controles y persistencia de snapshots. No se ejecutaron pruebas automatizadas ni comprobación visual; no se verificó una Mesa conectada.
+- **Pendiente:** comprobar en escritorio y pantalla táctil grupos mixtos, orden, Deshacer, restablecimiento por variante, fundido y Vista Jugador; después verificar el resultado en una Mesa conectada.
+- **Resultado:** manual actualizado con revisión de código; comprobación visual y recorrido completo pendientes.
+
+## 2026-12-10 — MAN-201: Plantillas globales de escena y revelado gradual de imágenes
+
+- **Alcance:** implementación sobre el trabajo local MAN-198; plantillas reutilizables entre campañas y visibilidad/secuencia de imágenes preparadas.
+- **Cambios de uso documentados:** **Guardar como plantilla** y **Crear desde plantilla** en el Estudio de Escena; flechas para ordenar imágenes y **Revelar siguiente** en las listas de imágenes del escenario.
+- **Evidencia:** revisión de código de los manejadores, persistencia local y flujo de copia. No se ejecutaron pruebas automatizadas ni recorrido visual; no se comprobó una Mesa conectada.
+- **Límites y próxima comprobación:** confirmar visualmente en escritorio y celular que una plantilla abre como copia editable, que **Revelar siguiente** muestra una sola imagen en el orden guardado y que al volver se conserva el avance. La sincronización en una Mesa conectada queda pendiente.
+- **Resultado:** manual actualizado con evidencia de revisión de código; comprobación visual y recorrido completos pendientes.
+
+## 2026-12-10 — MAN-198: Estudio de Escena, Preparación de Imágenes/Variantes/Condiciones y Cambio Entre Escenarios Sin Pérdida
+
+- **Walkthrough y entorno:** implementación del plan aprobado `implementation_plan_scene_presets_prep.md`; creación de `src/domain/display/sceneStateSnapshot.ts` y su suite `src/domain/display/sceneStateSnapshot.test.ts` (4/4 casos), ampliación de `tabletopNextWave.test.tsx` (15/15) y `mapControlsAndProps.test.tsx` (15/15), más ejecución de las 6 suites de escenario y panel modular (**63/63 pruebas aprobadas**), `tsc -b` código 0, `oxlint --quiet` 0 errores (126 advertencias preexistentes) y `npm run build` (`vite build` + PWA) exitoso. Prueba de campo en mesa física pendiente.
+- **Mejoras implementadas:**
+  1. **Modelo completo y snapshot de escenarios (`src/types/scene.types.ts`, `src/domain/display/sceneStateSnapshot.ts`):** añadidos campos opcionales retrocompatibles (`locationBannerVisible`, `tacticalGrid`, `ambientVolume`, `ambientPlaying`, `mapFog`, `sceneTransitionStyle`) en `Scene` y campos completos de preparación (`props`, `activeCharacters`, `lights`, `emitters`, `tacticalGrid`, `locationBannerVisible`, `ambientAudioName`, `ambientVolume`, `ambientPlaying`) en `SceneVariant`; helpers puros `captureSceneConditionsFromDisplay`, `mergeDisplayIntoScene`, `applySceneConditionsToDisplay` y `applySceneVariantToDisplay` con aislamiento por variante sin sobrescribir la escena base.
+  2. **Estudio de Escena (`src/components/master/modals/SceneEditModal.tsx`):** corrección de selectores de Clima e Iluminación alineados con `WeatherType` y `LightingFilter` (*Luciérnagas*, *Luna de Sangre*, *Antorchas*, *Místico Violeta*); botón **Capturar mesa actual** en 1 toque; pestañas **Condiciones** (encuadre `Llenar pantalla`/`Mapa entero`, visibilidad del cartel al entrar, intensidad de clima, volumen y auto-reproducción), **Imágenes** (alta de `props` desde Galería/Biblioteca, tamaño, zona `3×3` y visibilidad inicial), **Variantes** (fondos y climas alternativos con botón **Fijar / Inicial**) y **Personajes** (NPCs sugeridos, **Escena vacía** sin arrastrar figuras anteriores o conservación de posiciones guardadas).
+  3. **Persistencia completa y transición sin pérdida (`MasterPrimaryModals.tsx`, `MasterController.tsx`, `useSessionSceneHandlers.ts`):** `selectScene` auto-guarda en campaña la escena saliente antes de cambiar y restaura todas las condiciones, imágenes, personajes, grilla, niebla, encuadre, cámara y audio de la escena destino; `handlePrepareSceneInStaging` reutiliza el mismo restaurador; nuevo botón **Guardar** (`handleSaveFullSceneState`).
+  4. **Accesos modulares y clásicos (`ModularSceneCard.tsx`, `ModularCardsView.tsx`, `LiveModularControlPanel.tsx`, `SessionPanel.tsx`, `MasterMainTabs.tsx`):** botones **Guardar** y **Editar** en **Mapa y escena**, tira táctil **Estados** para alternar entre **Base** y variantes preparadas en 1 toque, insignias de variantes/imágenes en las miniaturas del carrusel rápido y botón de edición directa en las tarjetas clásicas de escenario.
+- **Manual:** actualizado `docs/manual/README.md` (secciones *Panel de Control Modular* y *Crear y preparar una escena (Estudio de Escena)*).
+- **Evidencia:** 63/63 pruebas aprobadas en 6 archivos de test, `tsc -b` código 0, `oxlint --quiet` 0 errores, `vite build` exitoso.
 - **Resultado:** actualizado.
 
 ## 2026-12-10 — MAN-197: Endurecimiento WebRTC y Ciclo de Vida Android (Detección ICE `failed`, Respaldo tras Suspensión/Doze, Hook Nativo `appStateChange` y Salida Limpia de Reintentos)
@@ -3073,3 +3792,636 @@ Este registro documenta la revisión del manual. No reemplaza el historial de ca
 - **Cambio:** el zoom y el desplazamiento del visor modular se aplican a la vista del DM. **Mostrar encuadre en Mesa** envía el encuadre mediante el control de cámara existente.
 - **Manual:** actualizado el apartado de primeros pasos.
 - **Evidencia:** revisión del flujo de datos y de la conversión de coordenadas para imágenes y personajes. Pendiente comprobación táctil simultánea en el celular y la Mesa.
+
+## 2026-12-10 - Editor visual y revelado separado en escenas
+
+- **Alcance:** se conectó el lienzo del compositor al formulario de escenas. Puede preparar la escena base o una variante y devolver al formulario el fondo, las imágenes, sus posiciones y visibilidad, y los personajes con sus posiciones, ocultamiento inicial y orden de revelado.
+- **Cambios del manual:** ampliado el recorrido de creación de escenas con **Editar en lienzo**, **Aplicar a escena**, preparación por variante y revelado separado de imágenes y personajes.
+- **Evidencia:** revisión del código y de los manejadores que enlazan formulario, variantes, compositor y controles de revelado. No se ejecutaron pruebas automatizadas, no se hizo comprobación visual y no se realizó prueba completa con mesa conectada.
+- **Limitaciones y pendiente:** falta recorrer crear/editar en la app, comprobar que las variantes recuperan cada disposición y confirmar en una Mesa conectada que **Revelar siguiente** muestra un solo personaje por pulsación.
+- **Resultado:** cambios implementados; comprobación visual y recorrido completo pendientes.
+
+## 2026-12-10 - Transición y encuadre de entrada por escena
+
+- **Alcance:** el formulario de escena ahora guarda el efecto de entrada. Se agregó una vista previa 16:9 para ajustar la cámara inicial de la escena y de cada variante, con opción de volver al encuadre base.
+- **Cambios del manual:** ampliados los pasos de **Condiciones** y **Variantes** con los controles **Transición al entrar**, **Ajustar encuadre de entrada**, **Encuadre** y **Usar encuadre base**.
+- **Evidencia:** revisión de código del formulario, la resolución de cámara al cargar escenas y variantes, y la persistencia del estado. No se ejecutaron pruebas automatizadas, no se hizo comprobación visual y no se realizó prueba completa con mesa conectada.
+- **Limitaciones y pendiente:** falta comprobar la vista previa en escritorio y celular y probar los tres efectos con una Mesa conectada. La vista previa usa la pantalla 16:9 del jugador; el cambio de escena real debe verificarse en la Mesa.
+- **Resultado:** cambios implementados; comprobación visual y recorrido completo pendientes.
+
+## 2026-12-11 - Secuencia rápida y guardado protegido en el Estudio de Escena
+
+- **Cambios:** En **Momentos**, el botón **Ocultar todo y crear un momento por elemento** prepara imágenes y personajes de la escena base o variante seleccionada como revelados individuales. El formulario muestra si hay cambios pendientes, espera a que termine el guardado, conserva abierto el Estudio si falla y pide confirmación al cerrar con cambios sin guardar.
+- **Manual:** actualizado el flujo de **Momentos** y la explicación del estado de guardado en `README.md`.
+- **Evidencia:** revisión de manejadores de formulario y guardado en el Taller y los modales de escena. `npm run build` completado correctamente; Vite informó que algunos paquetes JS superan 500 kB.
+- **Pendiente:** no se ejecutaron pruebas automatizadas ni comprobación visual. Falta recorrer creación de momentos en escena base y variante, cancelar/cerrar con cambios y reintentar un guardado fallido.
+- **Resultado:** código y manual actualizados; validación de uso pendiente.
+
+## 2026-12-11 - Creación dirigida de momentos
+
+- **Cambios:** En **Momentos**, el director puede seleccionar imágenes y personajes visibles, ponerles un nombre y crear un grupo de revelado desde la misma pestaña. El grupo se agrega al final de la secuencia y se guarda con la escena o variante. La creación rápida de un momento individual por elemento sigue disponible.
+- **Manual:** actualizado el paso de creación de momentos en `README.md`.
+- **Evidencia:** revisión de la actualización de props y personajes de la escena base y variantes; `npm run build` terminó correctamente. Vite informó que algunos paquetes JS superan 500 kB. Sin pruebas automatizadas ni recorrido visual.
+- **Pendiente:** verificar selección mixta de imágenes y personajes, posición al final de la secuencia, cambio de variante y persistencia al guardar y volver a abrir.
+- **Resultado:** cambio implementado; validación pendiente.
+
+## 2026-12-11 - Vista y orden directo de momentos
+
+- **Cambios:** Cada tarjeta de **Momentos** lista las imágenes y personajes que incluye y permite adelantar o atrasar su posición con flechas. El cambio actualiza el orden guardado de la escena base o variante seleccionada.
+- **Manual:** actualizado el paso de secuencia de presentación en `README.md`.
+- **Evidencia:** revisión del reordenamiento de grupos mixtos y de las actualizaciones específicas a la escena base/variante; `npm run build` terminó correctamente. Vite informó que algunos paquetes JS superan 500 kB.
+- **Pendiente:** sin pruebas automatizadas ni recorrido visual. Falta comprobar con una campaña que el orden y los miembros de cada grupo se conserven después de guardar y volver a abrir.
+- **Resultado:** código y manual actualizados; validación de uso pendiente.
+
+## 2026-12-11 - Devolver elementos a la entrada de escena
+
+- **Cambios:** Cada tarjeta de **Momentos** tiene una acción para hacer que sus imágenes y personajes aparezcan desde la entrada de la escena. La acción los quita de la secuencia actual sin borrar los elementos ni afectar los ajustes compartidos con otras variantes.
+- **Manual:** ampliado el paso de **Momentos** en `README.md` para explicar el botón del ojo y que no elimina contenido.
+- **Evidencia:** revisión del cambio de visibilidad y grupos para escenas base y variantes; `npm run build` terminó correctamente. Vite informó que algunos paquetes JS superan 500 kB.
+- **Pendiente:** comprobar que los elementos vuelvan a verse al entrar, que no queden en **Revelar siguiente** y que la acción preserve la otra variante.
+- **Resultado:** cambio implementado; validación pendiente.
+
+## 2026-12-11 - Bloqueo del formulario mientras se guarda
+
+- **Cambios:** Mientras guarda una escena, el Estudio desactiva campos, pestañas, captura de mesa y vista previa. Esto evita que se edite el formulario después de crear el snapshot que se escribe en la base local.
+- **Manual:** se aclaró que los controles quedan temporalmente desactivados durante el guardado.
+- **Evidencia:** `npm run build` terminó correctamente. Vite informó que algunos paquetes JS superan 500 kB. Sin pruebas automatizadas ni comprobación visual.
+- **Pendiente:** comprobar que los controles no admitan cambios durante la espera y que vuelvan a activarse después de éxito o error.
+- **Resultado:** protección del guardado implementada; validación pendiente.
+
+## 2026-12-11 - Recuperación del borrador del Estudio de Escena
+
+- **Cambios:** El Estudio guarda automáticamente los cambios no consolidados en IndexedDB, incluso cuando la escena contiene imágenes grandes. Al volver a abrir una escena o crear una nueva, ofrece **Recuperar cambios** o **Descartar borrador**. El guardado local no publica en la Mesa; el borrador se elimina al guardar la escena o al confirmar que se descartan los cambios.
+- **Manual:** documentada la protección local y las acciones de recuperación en «Crear y preparar una escena».
+- **Evidencia:** revisión del formulario, comparación con la versión base cargada, persistencia en IndexedDB y eliminación tras guardar; sin comprobación visual ni recorrido con campaña. No se ejecutaron pruebas automatizadas.
+- **Pendiente:** comprobar recuperación tras recarga con escena base y variante, descarte del borrador, límites de almacenamiento y que la Mesa no cambie hasta publicar.
+- **Resultado:** implementación y documentación actualizadas; validación de uso pendiente.
+
+## 2026-12-11 - Reutilización de imágenes conservando la calidad
+
+- **Cambios:** Al marcar **Conservar original para futuras reediciones**, el selector lee el archivo fuente antes de permitir confirmar y mantiene la selección al cambiar de pestaña. Mientras lee, desactiva **Confirmar** y **Cambiar Foto**; al cerrar o elegir otro archivo, invalida las lecturas anteriores para que no sobrescriban la selección nueva. Las imágenes con original conservado muestran la etiqueta **Original** en la biblioteca. Al elegir desde **Mi Biblioteca**, se prioriza ese original; la miniatura queda para navegar por la biblioteca y, si no se guardó original, se usa la imagen optimizada completa. Si se vuelve a importar el mismo archivo, la deduplicación incorpora el original faltante y actualiza la copia optimizada solo si la nueva tiene más resolución.
+- **Ajustes relacionados:** corregidos en el manual los límites y controles de optimización para que coincidan con el código actual.
+- **Manual:** actualizada la sección **Selector Visual de Imágenes**.
+- **Evidencia:** revisión del importador, el almacenamiento de recursos y la selección diferida del archivo completo. La compilación de producción terminó correctamente; no se ejecutaron pruebas automatizadas ni comprobación visual.
+- **Pendiente:** probar en la app una imagen con original conservado y otra sin él, comparar dimensiones/resultados en la Mesa y confirmar el consumo de espacio mostrado.
+- **Resultado:** cambio y documentación actualizados; validación de uso pendiente.
+
+## 2026-12-11 - Referencias y tamaño de originales en la auditoría de recursos
+
+- **Cambios:** La auditoría reconoce referencias a la versión optimizada, el original conservado, la miniatura o el póster de un recurso. También incluye las distintas copias guardadas en el tamaño estimado y en los candidatos recuperables, para que un original usado por una escena no parezca huérfano ni se borre desde la biblioteca.
+- **Manual:** ampliada la descripción de la auditoría de espacio y eliminación segura.
+- **Evidencia:** inspección de la detección de referencias de campañas, escenas, sesiones y checkpoints, además del cálculo de bytes en `calculateStorageAudit`. Falta un recorrido de uso y no se ejecutaron pruebas automatizadas.
+- **Pendiente:** comprobar con un recurso que conserve original, aparezca como fondo o prop en una escena y no resulte elegible para purga; revisar que el tamaño liberable incluya todas las copias.
+- **Resultado:** código y manual actualizados; validación de uso pendiente.
+
+## 2026-12-11 - Preservar originales en paquetes de preparación
+
+- **Cambios:** Los paquetes `.vpp.json` ahora incluyen, cuando existe en la biblioteca, el original, la miniatura y los metadatos de tamaño/resolución del recurso. Si una escena referencia directamente el original, la exportación resuelve el recurso asociado y conserva también su copia optimizada. Cada recurso se incluye una sola vez aunque la escena use dos de sus versiones. La importación restaura esos campos; los paquetes anteriores siguen siendo compatibles porque los datos nuevos son opcionales.
+- **Manual:** aclarado que los originales conservados viajan en el paquete y se pueden reutilizar tras restaurarlo en otro dispositivo.
+- **Evidencia:** revisión del empaquetado por URL de dependencia, la deduplicación por ID y el registro en IndexedDB al importar. `npm run build` terminó correctamente. No se ejecutaron pruebas automatizadas ni se probó un traslado entre dispositivos.
+- **Pendiente:** exportar una sesión con un original conservado, importarla en otro perfil y confirmar que se ve la etiqueta **Original** y que la escena conserva la referencia visual.
+- **Resultado:** implementación y documentación actualizadas; validación de traslado pendiente.
+
+## 2026-12-11 - Detección de transparencia en imágenes
+
+- **Cambios:** El optimizador revisa una cuadrícula de zonas del lienzo para detectar píxeles transparentes, en lugar de mirar solo la esquina superior izquierda. Esto evita elegir JPEG y perder transparencias cuando la imagen tiene zonas opacas en esa esquina y alfa en el resto.
+- **Manual:** sin cambios de uso; se conservan los mismos controles y formatos.
+- **Evidencia:** revisión del camino de conversión a WebP/JPEG/PNG y compilación de producción correcta. No se ejecutaron pruebas automatizadas ni se comparó la imagen en navegadores distintos.
+- **Pendiente:** comprobar un PNG con transparencia fuera de la esquina superior izquierda en un navegador que no soporte salida WebP del canvas.
+- **Resultado:** ajuste implementado; validación de compatibilidad visual pendiente.
+
+## 2026-12-11 - Biblioteca compartida para Galería del Estudio
+
+- **Cambios:** Los fondos, variantes y props que se cargan desde **Galería** en el Estudio de Escena ahora se registran en **Mi Biblioteca** y se pueden reutilizar. El Estudio conserva la versión optimizada y avisa si no pudo guardarla en biblioteca; en ese caso, la imagen continúa aplicada a la escena. Para guardar también el archivo fuente sigue disponible **Conservar original para futuras reediciones** en el Selector de Imágenes.
+- **Manual:** documentado el registro automático y el uso de la opción de original.
+- **Evidencia:** revisión de los tres manejadores de Galería y de los registros optimizado/inmutable; falta comprobación visual y no se ejecutaron pruebas automatizadas.
+- **Pendiente:** cargar desde Galería fondo base, variante y prop; confirmar cada imagen en **Mi Biblioteca**, volver a seleccionarla y comprobar la copia de mayor calidad.
+- **Resultado:** código y manual actualizados; validación de uso pendiente.
+
+## 2026-12-11 - Identificar originales que no requieren optimización
+
+- **Cambios:** El optimizador informa si guardó los mismos bytes del archivo fuente. La biblioteca marca esas imágenes como **Original** aunque no haya una copia `originalDataUrl`; el selector muestra que ya están conservadas sin duplicarlas. Los paquetes de sesión y respaldos mantienen esta marca, y volver a subir el archivo fuente puede reemplazar una copia optimizada anterior.
+- **Manual:** aclarado cuándo el original se conserva sin ocupar espacio por duplicado.
+- **Evidencia:** revisión de la detección pass-through, persistencia del indicador y rutas de exportación/importación; falta comprobación visual. No se ejecutaron pruebas automatizadas.
+- **Pendiente:** subir un PNG/JPG pequeño que pase sin cambios, comprobar la etiqueta **Original** y confirmar que el tamaño no suma una copia extra.
+- **Resultado:** código y documentación actualizados; validación pendiente.
+
+## 2026-12-11 - Perfil de resolución para importar recursos genéricos
+
+- **Cambios:** El modo de importación general **all** usa el perfil de alta resolución hasta 2560 px para recursos que todavía no tienen destino asignado. Los modos específicos conservan el perfil de fondo, personaje o prop según corresponda.
+- **Manual:** aclarado que la importación general conserva el límite de alta resolución.
+- **Evidencia:** revisión de los modos del selector y de la resolución máxima por perfil; falta comprobación visual y no se ejecutaron pruebas automatizadas.
+- **Pendiente:** importar un mapa grande y un retrato desde el Taller, revisar dimensiones guardadas y reutilizarlos en escena.
+- **Resultado:** ajuste y documentación actualizados; validación pendiente.
+
+## 2026-12-11 - Mostrar resolución de origen en Mi Biblioteca
+
+- **Cambios:** El optimizador conserva en metadatos las dimensiones del archivo de origen además de las dimensiones de la versión guardada. El detalle de la biblioteca muestra ambas cuando están disponibles y muestra la resolución del original conservado cuando corresponde. Los paquetes de sesión también incluyen este dato; los paquetes anteriores siguen siendo compatibles.
+- **Manual:** explicado dónde consultar la resolución guardada y la del origen.
+- **Evidencia:** revisión del optimizador, registro de recursos, selector y empaquetado de sesiones; compilación de producción correcta. No se ejecutaron pruebas automatizadas ni se comprobó visualmente la biblioteca.
+- **Pendiente:** importar una imagen que se reduzca, otra con original conservado y un paquete antiguo; revisar los tamaños indicados en **Mi Biblioteca**.
+- **Resultado:** metadatos, presentación y manual actualizados; validación visual y de compatibilidad pendiente.
+
+## 2026-12-11 - Conservar originales desde Galería en el Estudio
+
+- **Cambios:** Se agregó una opción temporal en las condiciones de la escena para conservar también la fuente cuando se importa desde **Galería**. Se aplica a fondos, variantes y props mientras se edita esa escena, queda desactivada por defecto y usa la fuente para la primera presentación cuando está disponible. La imagen se sigue guardando en **Mi Biblioteca**; los recursos pequeños que pasan sin recomprimir no generan una copia duplicada.
+- **Manual:** documentada la ubicación, el alcance y el uso adicional de espacio de la opción.
+- **Evidencia:** revisión del flujo de importación del Estudio y del optimizador; falta comprobación visual y no se ejecutaron pruebas automatizadas.
+- **Pendiente:** probar la opción activada y desactivada con imágenes grandes para fondo, variante y prop; reabrirlas desde **Mi Biblioteca** y comprobar resolución.
+- **Resultado:** opción y manual actualizados; validación visual y funcional pendiente.
+
+## 2026-12-11 - Reparar recursos guardados solo como miniatura
+
+- **Cambios:** Al volver a importar una imagen con el mismo hash, el registro mejora también un recurso cuya versión principal coincide con su miniatura. La copia de mayor resolución reemplaza esa versión degradada sin crear otro registro duplicado.
+- **Manual:** se agregó el paso para recuperar una imagen antigua volviendo a importar el archivo fuente.
+- **Evidencia:** revisión de la deduplicación por SHA-256 y de la selección de miniaturas; falta verificar con un registro legado real. No se ejecutaron pruebas automatizadas.
+- **Pendiente:** crear o localizar un recurso donde `dataUrl` coincida con `thumbnailUrl`, reimportar el archivo fuente y comprobar que se actualiza el mismo ID con la copia de mayor calidad.
+- **Resultado:** recuperación implementada y documentada; comprobación sobre datos reales pendiente.
+
+## 2026-12-11 - Usar el original desde la primera colocación
+
+- **Cambios:** Al importar una imagen desde dispositivo y conservar el original, el selector ahora aplica esa versión al elemento de escena de inmediato, igual que al volver a elegirla desde **Mi Biblioteca**. Si ya existía una fuente completa, también se prioriza sin duplicarla. El resumen de optimización muestra las dimensiones de origen junto a las optimizadas.
+- **Manual:** aclarado que conservar el original afecta tanto la primera colocación como las reutilizaciones posteriores.
+- **Evidencia:** revisión de las rutas de importación, deduplicación y selección desde biblioteca; falta comprobar visualmente la nitidez de la primera colocación y de la reutilización. No se ejecutaron pruebas automatizadas.
+- **Pendiente:** importar una imagen grande con la opción activada; comparar la primera colocación y una selección posterior desde la biblioteca, además del modo sin conservar original.
+- **Resultado:** rutas alineadas y guía actualizada; validación visual pendiente.
+
+## 2026-12-11 - Calidad visible al elegir desde Mi Biblioteca
+
+- **Cambios:** Las tarjetas del selector muestran si se colocará el original conservado o la versión guardada, junto con el lado mayor y las dimensiones completas. El nombre accesible y la ayuda al enfocar la tarjeta detallan además la resolución del archivo de origen cuando se conoce.
+- **Manual:** actualizado para explicar las etiquetas y la información que aparece en la tarjeta.
+- **Evidencia:** revisión de la proyección de metadatos y el selector de biblioteca; compilación pendiente y sin comprobación visual.
+- **Pendiente:** comprobar tarjetas con original, imagen reducida y metadatos antiguos desconocidos en escritorio y teléfono.
+- **Resultado:** selector y manual actualizados; validación visual pendiente.
+
+## 2026-12-11 - Ordenar imágenes por calidad en Mi Biblioteca
+
+- **Cambios:** Se agregó un selector para ordenar por fecha, resolución efectiva o prioridad de originales. La resolución efectiva compara el original conservado cuando se usará ese archivo y la copia guardada en los demás casos.
+- **Manual:** documentadas las tres opciones de orden.
+- **Evidencia:** revisión de los metadatos disponibles para cada recurso y de la ordenación antes de virtualizar las tarjetas; falta comprobar el orden con bibliotecas reales. No se ejecutaron pruebas automatizadas.
+- **Pendiente:** comparar filtros de pack y búsqueda con los tres órdenes, incluyendo recursos sin resolución conocida y videos.
+- **Resultado:** selector y guía actualizados; validación de uso pendiente.
+
+## 2026-12-11 - Filtrar originales y recuperar resultados en Mi Biblioteca
+
+- **Cambios:** Se agregó **Solo con original** para mostrar recursos que tienen la fuente guardada. Si una búsqueda o combinación de filtros no devuelve resultados, ahora la biblioteca lo distingue de una colección vacía y permite limpiar búsqueda y filtros con un botón.
+- **Manual:** documentado el filtro para originales.
+- **Evidencia:** revisión del filtrado compuesto y del estado vacío; falta comprobarlo con colecciones reales y filtros combinados. No se ejecutaron pruebas automatizadas.
+- **Pendiente:** aplicar búsqueda, colección y **Solo con original** con coincidencias y sin coincidencias; confirmar que limpiar restaura la lista.
+- **Resultado:** selector y guía actualizados; validación funcional pendiente.
+
+## 2026-12-11 - Vista previa completa antes de reutilizar recursos
+
+- **Cambios:** En el selector, tocar una tarjeta ahora la marca para revisar sus datos sin insertarla todavía. **Vista previa grande** permite comparar **Original** y **Optimizada** si existen ambas, alternar entre **Ajustar** y **100 %** para revisar los píxeles, muestra dimensiones/tamaño y permite reproducir videos. El botón de confirmación indica qué versión se usará; la biblioteca de solo lectura solo permite revisar.
+- **Manual:** documentados los pasos de selección, previsualización y confirmación.
+- **Evidencia:** revisión de la carga bajo demanda desde IndexedDB, la elección de la fuente y los controles de confirmación; compilación pendiente y sin comprobación visual.
+- **Pendiente:** revisar un original conservado, una versión optimizada y un video; confirmar que cambiar entre **Ajustar** y **100 %** conserva proporción, que cancelar la vista previa no inserta nada y que el botón de uso inserta el recurso seleccionado.
+- **Resultado:** vista previa implementada y manual actualizado; validación visual y funcional pendiente.
+
+## 2026-12-11 - Recuperar recursos de baja resolución desde Mi Biblioteca
+
+- **Cambios:** Al seleccionar una imagen guardada sin original y por debajo del umbral de resolución, la biblioteca avisa que puede verse borrosa. En el selector normal ofrece **Importar mejor versión**, vuelve a **Desde Dispositivo** y conserva el nombre; volver a cargar el mismo archivo activa la deduplicación y la mejora de la copia registrada cuando corresponde. La biblioteca de solo lectura mantiene el aviso informativo y no permite importar.
+- **Manual:** documentado el aviso, el atajo de importación y la actualización de la biblioteca.
+- **Evidencia:** revisión del umbral por modo, del cambio de pestaña y de la actualización por hash existente; falta comprobar con una imagen de baja resolución y una fuente de mayor resolución.
+- **Pendiente:** confirmar el aviso en fondos y props/personajes, reimportar el mismo contenido con mayor resolución y revisar que se actualiza el mismo recurso y queda marcado con la calidad correcta.
+- **Resultado:** ayuda de recuperación y guía actualizadas; comprobación con recursos reales pendiente.
+
+## 2026-12-11 - Conservar la fuente al importar una mejor versión
+
+- **Cambios:** El atajo **Importar mejor versión** ahora marca **Usar y conservar original completo** al volver a **Desde Dispositivo**. Así, por defecto, la escena usa la fuente seleccionada y la biblioteca conserva esa fuente para reutilizarla. La opción sigue visible y se puede desmarcar para ahorrar espacio.
+- **Manual:** documentado el valor inicial de la casilla y cómo cambiarlo.
+- **Revisión del código:** el estado se activa antes de elegir el archivo; el selector pasa la preferencia al optimizador y usa el original al confirmar cuando está disponible.
+- **Comprobación visual:** pendiente.
+- **Prueba completa con mesa conectada:** pendiente; falta cargar un archivo desde el atajo, comprobar que la casilla aparezca activa y verificar la fuente usada en escena y biblioteca.
+- **Resultado:** recuperación de calidad prioriza la fuente completa; compilación de producción correcta (`npm run build`). La compilación advierte sobre algunos paquetes JavaScript mayores a 500 kB. Comprobación visual y prueba con archivo real pendientes.
+
+## 2026-12-11 - Completar dimensiones de imágenes antiguas en Mi Biblioteca
+
+- **Cambios:** Al seleccionar una imagen sin dimensiones guardadas, el selector muestra **Midiendo resolución del archivo completo…**, lee el tamaño real del archivo y registra las dimensiones encontradas. Si también hay un original conservado, lee su resolución por separado. La tarjeta se actualiza y puede mostrar el aviso de baja resolución que antes faltaba en recursos antiguos.
+- **Manual:** explicado que seleccionar imágenes antiguas puede completar y refrescar sus dimensiones.
+- **Revisión del código:** se resuelven dimensiones desde `dataUrl` y, si existe, `originalDataUrl`; no se usa la miniatura para evaluar calidad.
+- **Comprobación visual:** pendiente.
+- **Prueba completa con mesa conectada:** pendiente; falta seleccionar un recurso antiguo sin metadatos y verificar el tamaño actualizado en tarjeta y detalle.
+- **Resultado:** recuperación bajo demanda de metadatos y estado visible de lectura implementados; compilación de producción correcta (`npm run build`). La compilación advierte sobre algunos paquetes JavaScript mayores a 500 kB. Comprobación visual y prueba con recurso antiguo pendientes.
+
+## 2026-12-11 - Informar la calidad de imágenes cargadas desde Galería en el Estudio
+
+- **Cambios:** Tras importar un fondo, variante o prop por el botón **Galería**, el Estudio indica las dimensiones de origen y de la versión guardada, si se redujo la imagen y cuál se usará. El resumen queda bajo las pestañas y visible desde cualquiera de ellas. Si la carga no pudo guardarse en **Mi Biblioteca** o no pudo conservarse un original solicitado, el aviso también lo explica aunque la imagen no se haya reducido.
+- **Manual:** documentada la ubicación común del resumen.
+- **Revisión del código:** el aviso se construye con los tamaños devueltos por el optimizador y la fuente realmente almacenada; se reinicia al abrir otra edición del Estudio.
+- **Comprobación visual:** pendiente.
+- **Prueba completa con mesa conectada:** pendiente; falta importar desde Galería una imagen que se reduzca, repetir con el original conservado y comprobar fondo, variante y prop.
+- **Resultado:** feedback de resolución añadido al recorrido de Galería; compilación de producción correcta (`npm run build`). La compilación advierte sobre algunos paquetes JavaScript mayores a 500 kB. Comprobación visual y prueba con imágenes reales pendientes.
+
+## 2026-12-11 - Conservar calidad de retratos desde la ficha de personaje
+
+- **Cambios:** La carga directa desde **Galería** en la ficha de personaje ahora permite activar **Usar y conservar original completo**. El retrato queda registrado en **Mi Biblioteca** con miniatura y metadatos de resolución, para reutilizarlo en otros recursos. Tras cargar, el formulario confirma qué resolución va a usar o avisa si el retrato se redujo; si no se pudo leer el original, indica que no quedó conservado aunque la casilla estuviera activa, incluso cuando mantenga las mismas dimensiones. Si falla el guardado en biblioteca, el retrato sigue aplicado a la ficha y el aviso explica el problema.
+- **Manual:** documentada la disponibilidad en **Mi Biblioteca**, la casilla y el aviso en la sección **Personajes**.
+- **Revisión del código:** el selector guarda el archivo optimizado, la miniatura y las dimensiones; usa el original guardado en la ficha cuando existe. Al dejar la casilla desactivada, reutiliza la versión optimizada salvo que ya exista un original conservado para ese contenido.
+- **Comprobación visual:** pendiente.
+- **Prueba completa con mesa conectada:** pendiente; falta cargar un retrato que supere el límite y confirmar ambas opciones al guardar y proyectar el personaje.
+- **Resultado:** control de calidad añadido a la carga directa de retratos; compilación de producción correcta (`npm run build`). La compilación advierte sobre algunos paquetes JavaScript mayores a 500 kB. Comprobación visual y prueba con un retrato real pendientes.
+
+## 2026-12-11 - Evitar falsas coincidencias al deduplicar imágenes
+
+- **Cambios:** La biblioteca solo usa un hash SHA-256 completo de 64 caracteres para buscar recursos duplicados. Los hashes cortos de respaldo del navegador ya no identifican otros archivos; en ese caso, la deduplicación solo reutiliza una coincidencia exacta del contenido guardado y del tipo.
+- **Manual:** sin cambios de uso.
+- **Revisión del código:** la búsqueda por hash queda limitada a recursos del mismo tipo y el hash fuerte entrante puede reemplazar metadatos de respaldo anteriores.
+- **Comprobación visual:** no aplica.
+- **Prueba completa con mesa conectada:** pendiente; la deduplicación aún requiere validación funcional con archivos idénticos y distintos en un entorno sin `crypto.subtle`.
+- **Resultado:** deduplicación más segura ante colisiones de hash; compilación de producción correcta (`npm run build`). La compilación advierte sobre algunos paquetes JavaScript mayores a 500 kB. Falta la validación funcional en un entorno sin `crypto.subtle`.
+
+## 2026-12-11 - Conservar resolución de origen al restaurar respaldos
+
+- **Cambios:** La restauración de respaldos vuelve a registrar también las dimensiones originales de cada imagen, además de las dimensiones optimizadas. Esto mantiene correcta la indicación de calidad y evita que se muestre temporalmente la resolución de la copia como si fuera la del origen.
+- **Manual:** sin cambios de uso.
+- **Revisión del código:** `restoreBackupPackage` pasa `sourceDimensions` a `registerOptimizedAsset`; los paquetes exportados ya incluyen ese campo en cada `StoredAsset`.
+- **Comprobación visual:** no aplica.
+- **Prueba completa con mesa conectada:** pendiente; falta crear y restaurar un respaldo con imagen optimizada y original conservado para confirmar ambas resoluciones en **Mi Biblioteca**.
+- **Resultado:** restauración de metadatos de origen implementada; compilación de producción correcta (`npm run build`). La compilación advierte sobre algunos paquetes JavaScript mayores a 500 kB. Falta comprobar una restauración real.
+
+## 2026-12-11 - Mantener metadatos al mejorar recursos duplicados
+
+- **Cambios:** Cuando una reimportación mejora un recurso deduplicado, sus dimensiones de origen y de la versión optimizada ahora se actualizan junto con la imagen. La marca **Original** también refleja la versión nueva guardada. Si la importación no trae algún metadato, conserva el valor existente en vez de borrarlo.
+- **Manual:** sin cambios de uso.
+- **Revisión del código:** el mismo criterio protege el tamaño optimizado; las dimensiones nuevas se prefieren cuando se reemplaza una copia de menor resolución, y `isOriginalFile` se calcula según los bytes recién guardados.
+- **Comprobación visual:** no aplica.
+- **Prueba completa con mesa conectada:** pendiente; falta reimportar un recurso existente con una versión de mayor resolución y comparar sus metadatos antes y después.
+- **Resultado:** actualización de metadatos en deduplicación implementada; compilación de producción correcta (`npm run build`). La compilación advierte sobre algunos paquetes JavaScript mayores a 500 kB. Falta comprobar una reimportación real.
+
+## 2026-12-11 - Señal visual de calidad en la biblioteca
+
+- **Cambios:** Las tarjetas de imágenes muestran una etiqueta ámbar **Baja** cuando la resolución que se usará está por debajo del umbral del uso actual: 1200 px para fondos y 700 px para otros recursos. En el Banco de Imágenes mixto, usa la categoría guardada para reconocer fondos. También se marca un original conservado si su propia resolución es baja. La etiqueta incluye una ayuda al enfocar con el motivo y el acceso recomendado para recuperar calidad.
+- **Manual:** aclarado el significado de la etiqueta ámbar en **Mi Biblioteca**.
+- **Revisión del código:** el indicador usa los mismos umbrales y la misma selección de dimensiones que el aviso del detalle; en modo mixto selecciona el umbral por categoría y no marca videos.
+- **Comprobación visual:** pendiente.
+- **Prueba completa con mesa conectada:** pendiente; falta importar y comparar imágenes de resolución baja y alta en los distintos usos.
+- **Resultado:** indicador preventivo ajustado para originales de poca resolución; compilación de producción correcta (`npm run build`). La compilación advierte sobre algunos paquetes JavaScript mayores a 500 kB. Comprobaciones visuales y con recursos reales pendientes.
+
+## 2026-12-11 - Aviso al reducir imágenes durante la importación
+
+- **Cambios:** Cuando la optimización reduce las dimensiones, el selector explica qué resolución se usará en la escena y en reutilizaciones. Si se activa **Usar y conservar original completo**, el aviso confirma que la escena usará la fuente completa y guardará la optimizada para ahorrar espacio. Se aclara el alcance de la casilla.
+- **Manual:** actualizado el nombre de la opción y el aviso de reducción.
+- **Revisión del código:** la condición compara las dimensiones de origen con las dimensiones finales; el mensaje diferencia la fuente original disponible de la salida optimizada.
+- **Comprobación visual:** pendiente.
+- **Prueba completa con mesa conectada:** pendiente; falta probar con una imagen que supere el límite de optimización y verificar las dimensiones de ambas salidas.
+- **Resultado:** aviso implementado; compilación de producción correcta (`npm run build`). La compilación advierte sobre algunos paquetes JavaScript mayores a 500 kB. Comprobación visual y prueba con archivo real pendientes.
+# 2026-12-11 - Recuperar originales de imagen en la vista previa del Taller
+
+- **Cambios:** La vista previa abierta desde una tarjeta del Taller ahora resuelve referencias antiguas a miniaturas y usa la imagen de mayor calidad de **Mi Biblioteca** cuando esa relación es única. Se comparte el mismo recuperador con el Estudio de Escena; los datos guardados de la escena no se modifican al previsualizar.
+- **Manual:** aclarado en la sección **Escenas** que la vista previa también intenta recuperar originales antiguos guardados en la biblioteca.
+- **Revisión del código:** inspeccionados ambos accesos a `ScenePreviewModal`; el Estudio y la vista del Taller utilizan el mismo resolvedor y mantienen la referencia existente si hay coincidencias ambiguas o error de consulta.
+- **Comprobación visual:** pendiente; la automatización de interfaz no pudo inicializarse en esta sesión.
+- **Prueba completa con mesa conectada:** pendiente; falta abrir una escena antigua con imagen optimizada y comparar Taller, Estudio y proyección en una Mesa.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Recuperar objetos de la Biblioteca de Campaña
+
+- **Cambios:** Los accesos rápidos de **Biblioteca de Campaña** en el compositor ahora usan la imagen de mayor calidad disponible para cada prop antiguo, igual que los objetos guardados dentro de escenas.
+- **Manual:** aclarado junto a las composiciones guardadas que los props de la biblioteca de campaña usan el original disponible al agregarlos.
+- **Revisión del código:** la recuperación de campaña incluye `propAssets[].assetUrl` junto con retratos, expresiones y estados visuales; los props reciben la URL resuelta en `CompositorModals`.
+- **Comprobación visual:** pendiente; la automatización de interfaz continúa sin iniciar.
+- **Prueba completa con mesa conectada:** pendiente; falta agregar desde **Biblioteca de Campaña** un prop cuya referencia guardada sea miniatura.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Señalar imágenes de baja resolución en el Taller
+
+- **Cambios:** Las tarjetas de escena muestran **Revisar** cuando detectan imágenes de biblioteca por debajo del mínimo recomendado: 1200 px para fondos y 700 px para props y retratos. **Con preparación pendiente** también incluye estas escenas; al tocar el aviso se abre el Estudio.
+- **Manual:** documentada la alerta y su inclusión en el filtro.
+- **Revisión del código:** solo se cuentan recursos de imagen con dimensiones conocidas y referencia única; las URLs externas o ambiguas no se clasifican como baja resolución.
+- **Comprobación visual:** pendiente; la automatización de interfaz continúa sin iniciar.
+- **Prueba completa con mesa conectada:** pendiente; falta revisar una escena con fondo de menos de 1200 px y prop o retrato de menos de 700 px, además de una escena con imágenes grandes.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Mantener calidad de imagen al trasladar escenas
+
+- **Cambios:** **Llevar a sesión preparada** resuelve referencias antiguas a miniaturas antes de guardar la copia congelada de la escena. Recupera imágenes de fondo, props, personajes y variantes desde **Mi Biblioteca** cuando la coincidencia es única; si la consulta falla o la referencia es ambigua, conserva la URL original.
+- **Manual:** descrito este comportamiento junto a las acciones de traslado en **Escenas**.
+- **Revisión del código:** el manejador de traslado resuelve las fuentes antes de clonar y escribir `frozenScenes` o el borrador de preparación.
+- **Comprobación visual:** pendiente.
+- **Prueba completa con mesa conectada:** pendiente; falta trasladar una escena antigua con imágenes optimizadas y comprobar la copia congelada y su proyección.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Mejorar carátulas antiguas en el Taller
+
+- **Cambios:** Al abrir una campaña en el Taller, las referencias de imagen de sus escenas se resuelven en lote con **Mi Biblioteca**. Las carátulas de la lista, además de la vista previa, pueden mostrar el original disponible aunque una escena antigua conserve la URL de su miniatura. No se escriben cambios en la campaña solo por abrir el Taller.
+- **Manual:** aclarado que las carátulas de escena también recuperan originales guardados.
+- **Revisión del código:** la carga de campaña y el cambio de campaña activa usan el resolvedor por lote (una consulta a la biblioteca); cada tarjeta recibe la misma escena resuelta que usan los manejadores del Taller.
+- **Comprobación visual:** pendiente; la automatización de interfaz no pudo inicializarse en esta sesión.
+- **Prueba completa con mesa conectada:** pendiente; falta abrir una campaña con referencias antiguas a miniaturas y comparar carátulas, vista previa y escena trasladada.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+- **Reintento de recorrido visual (2026-12-11):** bloqueado antes de abrir la app; la automatización devolvió `failed to write kernel assets: El sistema no puede encontrar la ruta especificada (os error 3)`. No se validaron carátulas, vista previa, lienzo ni traslado. Próximo paso: repetir en una sesión donde pueda iniciarse la interfaz y usar una escena con referencia a miniatura y original guardado.
+
+## 2026-12-11 - Recuperar imágenes al cargar y cambiar campañas en Control
+
+- **Cambios:** Control de la Mesa ahora resuelve en lote las referencias antiguas a miniaturas al cargar la campaña, cambiar de campaña y abrir escenas congeladas de una sesión. La presentación puede usar la imagen de mayor calidad de **Mi Biblioteca** cuando la relación es única; el recorrido conserva la referencia original ante ambigüedad o error.
+- **Manual:** aclarado en **Mapa y escena** que se intenta recuperar el original al cargar o seleccionar una escena antigua.
+- **Revisión del código:** la carga inicial resuelve escenas de campaña y congeladas antes de elegir la escena de entrada; el selector de campaña resuelve y selecciona la primera escena ya recuperada.
+- **Comprobación visual:** pendiente; el entorno de automatización no inicia la interfaz (`os error 3`, registrado arriba).
+- **Prueba completa con mesa conectada:** pendiente; falta abrir/cambiar una campaña antigua y confirmar en la Mesa el fondo, props y personajes recuperados.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Recuperar imágenes en estados de sesión restaurados
+
+- **Cambios:** Al restaurar un punto de control, un borrador guardado, una sesión de la biblioteca o un preset insertado, Control resuelve los fondos, props, retratos y pósteres de video del estado antes de restaurarlo o publicarlo. Así también se corrigen snapshots antiguos que guardaron una miniatura como imagen de escena.
+- **Manual:** añadido el alcance de sesiones, borradores, puntos de control y presets de escena a **Mapa y escena**.
+- **Revisión del código:** helper de estado conserva el resto de las condiciones y reemplaza solo URLs de imagen con una fuente completa única; incluye `videoConfig.videoPosterUrl` y ante un error de consulta mantiene el estado recibido.
+- **Comprobación visual:** pendiente; el acceso a interfaz sigue bloqueado por el error de kernel registrado arriba.
+- **Prueba completa con mesa conectada:** pendiente; falta restaurar snapshots con imagen antigua y verificar fondo, props y retratos en la Mesa.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Recuperar imágenes de fichas de personaje al presentar escenas
+
+- **Cambios:** Al cargar una campaña en el Taller o Control, también se resuelven las miniaturas antiguas de los retratos predeterminados, expresiones y estados visuales de los personajes. Cuando hay un original único en **Mi Biblioteca**, las instancias y escenas sugeridas reciben esa URL de mayor calidad.
+- **Manual:** aclarado que la recuperación abarca también imágenes asociadas a fichas de personaje.
+- **Revisión del código:** los campos `defaultAvatarUrl`, `expressions` y `visualStates[].assetUrl` se resuelven con el mismo criterio de coincidencia única; no se sobrescriben otras propiedades de las fichas.
+- **Comprobación visual:** pendiente; la automatización de interfaz continúa bloqueada al iniciar el kernel.
+- **Prueba completa con mesa conectada:** pendiente; falta presentar un personaje antiguo con retrato, expresión y estado visual vinculados a miniaturas.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Recuperar imágenes al aplicar composiciones guardadas
+
+- **Cambios:** **Cargar Composición Guardada** en el compositor ahora busca referencias antiguas de miniaturas para fondo, retratos y props, y aplica la versión original cuando su relación en **Mi Biblioteca** es única. Si existe una escena guardada completa dentro del preset, también se recuperan sus imágenes.
+- **Manual:** añadido el comportamiento al apartado **Composición de Escenas**.
+- **Revisión del código:** el preset se resuelve antes de agregar sus personajes y props al lienzo; ante ambigüedad se conserva la URL referenciada.
+- **Comprobación visual:** pendiente; la automatización continúa sin inicializar la interfaz.
+- **Prueba completa con mesa conectada:** pendiente; falta aplicar una composición antigua con retrato y prop que tengan original guardado.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Incluir expresiones y estados visuales en el aviso del Taller
+
+- **Cambios:** Las tarjetas de escena ahora también consideran la resolución de la expresión activa del personaje y del estado visual activo de personajes y props, tanto en la escena base como en sus variantes. Para estados ligados a la biblioteca de campaña, usa el recurso que se mostraría en esa escena.
+- **Manual:** ampliada la descripción del aviso de calidad para incluir expresiones y estados visuales.
+- **Revisión del código:** revisión estática de la resolución por `characterId`/`visualStateId` y de la selección de umbral de 700 px; comprobación visual pendiente.
+- **Prueba completa con mesa conectada:** pendiente; falta preparar una escena con expresión o estado visual de baja resolución y confirmar que la tarjeta se marca.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Mostrar los recursos de baja resolución en la tarjeta
+
+- **Cambios:** La tarjeta de cada escena conserva el conteo y muestra debajo los nombres de los fondos, props, retratos, expresiones o estados visuales que conviene revisar; el detalle se limita visualmente a dos líneas y se completa al enfocar el texto.
+- **Manual:** aclarado que la tarjeta muestra cuáles recursos revisar.
+- **Revisión del código:** los nombres se generan junto con las mismas referencias únicas y umbrales del conteo; el detalle también está disponible en `title` y `aria-label`.
+- **Comprobación visual:** pendiente; la automatización de interfaz volvió a fallar al inicializar el kernel (`os error 3`).
+- **Prueba completa con mesa conectada:** pendiente; falta revisar una escena con más de un recurso de baja resolución y confirmar los nombres anunciados.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Filtrar escenas con imágenes para mejorar
+
+- **Cambios:** Se agregó el filtro **Con imágenes para mejorar** para mostrar solo escenas con recursos de biblioteca debajo de la resolución recomendada. El filtro **Con preparación pendiente** sigue reuniendo también problemas de nombre o fondo.
+- **Manual:** añadido el nombre del nuevo filtro y cuándo usarlo.
+- **Revisión del código:** revisado el predicado contra el conteo de recursos de baja resolución que alimenta las tarjetas.
+- **Comprobación visual:** pendiente; la interfaz no pudo iniciarse en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; sigue pendiente la revisión general del Taller en una campaña real.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Mostrar cantidades en las opciones de filtro
+
+- **Cambios:** Las opciones del filtro de escenas muestran cuántas escenas coinciden con cada criterio, incluido **Con imágenes para mejorar**. Los números se actualizan cuando termina el análisis de resolución de la campaña.
+- **Manual:** explicado que el menú muestra el total por opción.
+- **Revisión del código:** los totales usan las mismas funciones de conteo y pendientes que las tarjetas; el conteo de resolución depende del análisis asíncrono ya usado por la alerta.
+- **Comprobación visual:** pendiente; la herramienta de interfaz no pudo iniciarse.
+- **Prueba completa con mesa conectada:** pendiente; no se ejecutó una sesión con campaña conectada.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Ordenar escenas por cantidad de pendientes
+
+- **Cambios:** Se agregó **Más por revisar** para ordenar primero escenas con más asuntos pendientes, incluyendo recursos de imagen por debajo de la resolución recomendada. Los empates conservan el orden de campaña; ese modo no permite arrastrar para reordenar.
+- **Manual:** añadido el nuevo criterio de orden y aclarado cómo volver al reordenamiento manual.
+- **Revisión del código:** el puntaje combina faltantes de nombre/fondos y cantidad de recursos de baja resolución; la opción de arrastre sigue limitada al modo manual y sin filtros.
+- **Comprobación visual:** pendiente; la interfaz continúa sin iniciar en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se ejecutó una sesión conectada.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Evitar alertas por estados visuales que no están en escena
+
+- **Cambios:** En escenas con NPCs sugeridos, el indicador de calidad revisa solo el retrato predeterminado que aparece al entrar. Ya no marca expresiones o estados visuales alternativos que no estén activos; esos recursos se revisan cuando la escena usa explícitamente esa expresión o estado.
+- **Manual:** precisado que el aviso se refiere a expresiones y estados visuales activos.
+- **Revisión del código:** cotejada la revisión con `resolveSuggestedCharacters`, que usa `defaultAvatarUrl` al preparar los NPCs sugeridos.
+- **Comprobación visual:** pendiente; sigue sin iniciar la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se presentó un NPC sugerido en la Mesa.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Ajustar las cantidades de filtros a la búsqueda
+
+- **Cambios:** Los números de las opciones del filtro ahora cuentan solo las escenas que coinciden con la búsqueda escrita. El indicador de resultados usa ese mismo conjunto como denominador.
+- **Manual:** aclarado que los conteos respetan la búsqueda actual.
+- **Revisión del código:** búsqueda compartida entre el filtro, las cantidades y el listado final; se mantienen los mismos campos buscables.
+- **Comprobación visual:** pendiente; la interfaz no pudo iniciarse.
+- **Prueba completa con mesa conectada:** pendiente; no se hizo sesión conectada.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Buscar nombres dentro de variantes de escena
+
+- **Cambios:** La búsqueda de escenas ahora también encuentra props, personajes y expresiones activas configuradas dentro de las variantes, además de sus nombres y los elementos de la escena base.
+- **Manual:** sin cambios de uso; el catálogo ya indica que se puede buscar por variante, imagen o personaje.
+- **Revisión del código:** se inspeccionó la misma función compartida por el listado y los conteos de filtro; los resultados por nombre y etiqueta se normalizan a minúsculas.
+- **Comprobación visual:** pendiente; la automatización de interfaz no inicia.
+- **Prueba completa con mesa conectada:** pendiente; no se ejecutó sesión conectada.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Mostrar resolución y recomendación en avisos del Taller
+
+- **Cambios:** Cada recurso señalado por baja resolución indica el tamaño de su lado mayor y el mínimo recomendado para ese uso (1200 px para fondos; 700 px para los demás elementos revisados).
+- **Manual:** actualizado para explicar el tamaño y la recomendación visibles en la tarjeta.
+- **Revisión del código:** las dimensiones vienen del archivo almacenado que realmente usa la escena; las referencias ambiguas o sin medidas siguen sin clasificarse.
+- **Comprobación visual:** pendiente; no fue posible abrir la interfaz.
+- **Prueba completa con mesa conectada:** pendiente; no se revisó la recomendación en una escena presentada.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Limpiar avisos al cambiar de campaña
+
+- **Cambios:** Al cambiar la campaña activa, el Taller limpia temporalmente los avisos de resolución anteriores mientras calcula los nuevos. Las ediciones dentro de la misma campaña mantienen los avisos actuales hasta que termina la actualización.
+- **Manual:** sin cambios de uso; revisado el alcance del indicador de resolución en las tarjetas.
+- **Revisión del código:** el estado se separa por `campaign.id`; el efecto cancela la respuesta de un análisis anterior cuando cambia la campaña.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; el cambio solo afecta el análisis local de tarjetas.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Ordenar las escrituras del borrador del Estudio
+
+- **Cambios:** Las escrituras y eliminaciones del borrador local ahora se serializan por orden. Si una versión nueva llega mientras otra escritura espera, la antigua se descarta; borrar el borrador invalida escrituras anteriores en cola.
+- **Manual:** sin cambios de uso; el estado y la recuperación del borrador conservan los mismos controles.
+- **Revisión del código:** rastreados todos los puntos de guardado y borrado de `sceneEditorDrafts`; el indicador de guardado permanece activo mientras haya escrituras pendientes para esa escena.
+- **Comprobación visual:** pendiente; el cambio no altera la presentación de controles y la automatización sigue sin iniciar.
+- **Prueba completa con mesa conectada:** pendiente; el borrador es almacenamiento local del Estudio y no requiere conectar la Mesa.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Alinear el indicador de guardado con la escena abierta
+
+- **Cambios:** Al cambiar de escena en el Estudio, el indicador de protección se recalcula usando solo las escrituras pendientes del borrador actual. Una escritura atrasada de la escena anterior ya no puede bloquear el guardado o cierre de la nueva.
+- **Manual:** sin cambios de uso; los controles de guardado y borradores permanecen iguales.
+- **Revisión del código:** comprobado el cambio de `sceneDraftId` durante operaciones serializadas y la condición de cierre/guardado basada en `isSavingSceneDraft`.
+- **Comprobación visual:** pendiente; la automatización continúa sin iniciar.
+- **Prueba completa con mesa conectada:** pendiente; el indicador es local al Estudio.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Medir recursos antiguos sin dimensiones guardadas
+
+- **Cambios:** Al revisar la calidad de una escena, el Taller mide imágenes locales de la biblioteca que aún no tengan dimensiones registradas y guarda esas medidas en el recurso. Así puede detectar imágenes antiguas de baja resolución sin esperar a que se vuelvan a seleccionar desde la biblioteca.
+- **Manual:** añadido que el Taller mide automáticamente el tamaño faltante al revisar una escena.
+- **Revisión del código:** se mide la versión que usa la escena (optimizada u original); los recursos ambiguos y los que no se pueden leer siguen sin clasificarse.
+- **Comprobación visual:** pendiente; el entorno de interfaz no inicia.
+- **Prueba completa con mesa conectada:** pendiente; no se presentó una escena antigua con dimensiones vacías.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Aislar recursos repetidos o ilegibles del análisis
+
+- **Cambios:** Si una misma referencia coincide con varias copias de biblioteca y no se pueden medir todas, el Taller deja esa referencia sin clasificar para evitar un resultado engañoso. Una imagen malformada ya no detiene el análisis de las demás.
+- **Manual:** sin cambios de uso; se mantiene la indicación de que recursos ambiguos o ilegibles no se clasifican.
+- **Revisión del código:** la resolución exige dimensiones para cada copia coincidente; errores de asignación o lectura de una imagen se convierten en medición desconocida.
+- **Comprobación visual:** pendiente; no se pudo iniciar la interfaz.
+- **Prueba completa con mesa conectada:** pendiente; no se ensayaron recursos dañados o referencias duplicadas.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Ponderar cada fondo faltante en el orden de revisión
+
+- **Cambios:** **Más por revisar** suma cada variante sin fondo de forma individual, además de los campos de nombre/fondo base y las imágenes por debajo de la recomendación. Varias variantes incompletas ahora pesan más que una sola.
+- **Manual:** sin cambios de uso; la descripción del orden por cantidad de pendientes sigue vigente.
+- **Revisión del código:** el puntaje separa el número de faltantes del resumen compacto mostrado en la tarjeta.
+- **Comprobación visual:** pendiente; la herramienta de interfaz no inicia.
+- **Prueba completa con mesa conectada:** pendiente; el orden se calcula localmente en el Taller.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Evitar que acciones externas pisen la carga del Estudio
+
+- **Cambios:** Mientras se carga la escena y se recuperan sus imágenes/borrador, **Crear desde plantilla**, seleccionar una plantilla y **Capturar mesa actual** quedan desactivados. Los manejadores también ignoran llamadas antes de que la carga termine.
+- **Manual:** aclarado que esas acciones del formulario esperan a que termine la carga.
+- **Revisión del código:** inspeccionados los botones fuera del `fieldset`; se añadió guardia tanto en interfaz como en manejadores para evitar que la carga asíncrona reemplace los cambios.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se capturó una mesa conectada mientras carga el Estudio.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Avisar cuando se recupera una imagen de mayor calidad
+
+- **Cambios:** Si al abrir una escena el Estudio reemplaza una referencia antigua por el original único de **Mi Biblioteca**, muestra un aviso específico y pide guardar para que la mejora quede en la escena. No aparece si no hubo recuperación.
+- **Manual:** añadido el mensaje y la acción necesaria para actualizar la referencia guardada.
+- **Revisión del código:** el aviso se activa solo si la escena recuperada difiere de la versión persistida; conserva la lógica existente de borrador local.
+- **Comprobación visual:** pendiente; la automatización no logra abrir la interfaz.
+- **Prueba completa con mesa conectada:** pendiente; falta abrir una escena antigua con miniatura y comprobar el aviso y el guardado del original.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Ignorar medidas de imagen vacías
+
+- **Cambios:** El analizador solo clasifica dimensiones con ancho y alto mayores que cero. Archivos que el navegador no puede medir quedan sin clasificar, en vez de aparecer como recursos de 0 px y baja calidad.
+- **Manual:** sin cambios de uso; la guía ya señala que los recursos sin medida no se clasifican.
+- **Revisión del código:** revisada la lectura de `naturalWidth`/`naturalHeight` y sus valores alternativos antes de persistir medidas en la biblioteca.
+- **Comprobación visual:** pendiente; sigue sin iniciar la interfaz.
+- **Prueba completa con mesa conectada:** pendiente; no se probó un SVG o archivo vacío con tamaño indeterminado.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Buscar escenas por expresiones y estados visuales
+
+- **Cambios:** La búsqueda del Taller ahora incluye el estado visual seleccionado para personajes y props de la escena base o de sus variantes, usando los nombres de las fichas y la biblioteca de props de campaña.
+- **Manual:** ampliada la lista de criterios buscables para incluir expresiones y estados visuales activos.
+- **Revisión del código:** campos resueltos por `characterId`/`visualStateId`; términos normalizados con la misma función de búsqueda usada por las cantidades y el filtrado.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se buscó una escena por un estado visual en la Mesa.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Restablecer búsqueda, filtros y orden en una acción
+
+- **Cambios:** Cuando hay una búsqueda, filtro u orden activos, el Taller muestra **Limpiar búsqueda y filtros**. Un toque vuelve al listado completo en orden de campaña, habilitando de nuevo el reordenamiento manual.
+- **Manual:** añadido el nombre y el resultado del botón.
+- **Revisión del código:** el botón solo aparece con opciones activas y restablece los tres estados que controlan el listado.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; el cambio afecta el listado local del Taller.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Estado de revisión de resolución en el Taller
+
+- **Cambios:** El Taller muestra «Revisando la resolución de las imágenes de escena…» mientras mide recursos aún sin dimensiones. El filtro **Con imágenes para mejorar** indica «revisando» en su conteo durante ese análisis, para no presentar un cero provisional como resultado final.
+- **Manual:** indicado el estado que aparece durante la revisión de dimensiones.
+- **Revisión del código:** el estado termina al completar o fallar el análisis; resultados de una campaña anterior cancelada no reemplazan los actuales.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no aplica al estado informativo local del Taller.
+- **Resultado:** revisión del código y manual actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Esperar la medición antes de colocar una imagen antigua
+
+- **Cambios:** Al elegir en Mi Biblioteca una imagen sin dimensiones registradas, el botón de uso queda desactivado mientras se mide el archivo completo y muestra «Midiendo resolución…». Al terminar, el botón también identifica en su texto si la copia que va a usarse tiene baja resolución, además del aviso y la acción para importar una mejor.
+- **Manual:** añadido el paso de espera al recorrido de Mi Biblioteca.
+- **Revisión del código:** solo se miden recursos sin dimensiones optimizadas o sin dimensiones del original conservado; los que ya tienen esos datos se pueden usar sin espera. El botón consulta el mismo identificador usado por la medición asíncrona y vuelve a habilitarse cuando termina. Si se vuelve a seleccionar una imagen cuya medición ya está en curso, se mantiene visible su estado de espera. Sus dimensiones se actualizan desde el registro de la biblioteca; la imagen se sigue tomando desde el original guardado o la versión completa disponible.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se colocó una imagen antigua en la Mesa.
+- **Resultado:** manual y revisión del código actualizados; `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Separar elementos ocultos de la base y variantes
+
+- **Cambios:** El resumen del Estudio ahora diferencia imágenes y personajes ocultos al entrar en la escena base y las apariciones ocultas al entrar en cada variante. Incluye accesos directos a **Revisar base** y **Revisar variantes** cuando hay contenido oculto. El conteo de personajes base excluye los que están en reserva.
+- **Manual:** aclarada la lectura del resumen y los accesos directos para revisar el revelado.
+- **Revisión del código:** los conteos de variantes consideran sus imágenes y personajes configurados, respetando las listas heredadas y los ajustes individuales de visibilidad.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se comprobó la configuración desde la Mesa.
+- **Resultado:** `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Señalar variantes sin nombre
+
+- **Cambios:** El progreso del Estudio ahora señala cuántas variantes no tienen nombre y lleva a la pestaña **Variantes**. El filtro **Con preparación pendiente**, la tarjeta y el orden **Más por revisar** del Taller también consideran esos nombres faltantes.
+- **Manual:** documentados el aviso del Estudio y el filtro del Taller.
+- **Revisión del código:** la validación usa nombres vacíos o compuestos solo de espacios; cada variante sin nombre suma un pendiente al puntaje de revisión.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se comprobó una campaña con variantes sin nombre en la Mesa.
+- **Resultado:** `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Detectar nombres repetidos en variantes
+
+- **Cambios:** El Estudio y el Taller señalan las variantes que repiten un nombre sin distinguir mayúsculas y minúsculas. El filtro **Con preparación pendiente** y el orden **Más por revisar** las tienen en cuenta.
+- **Manual:** añadida la revisión de nombres repetidos a la preparación de escenas.
+- **Revisión del código:** el conteo incluye todas las variantes de un nombre repetido, para dirigir la atención a cada opción que puede confundirse en la partida.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se revisó una campaña con nombres repetidos en la Mesa.
+- **Resultado:** `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Detectar nombres repetidos de escena
+
+- **Cambios:** El Estudio avisa cuando el nombre actual coincide con otra escena de la campaña. Las tarjetas del Taller lo indican, el filtro **Con preparación pendiente** las incluye y el orden **Más por revisar** las pondera. No se impide guardar nombres repetidos.
+- **Manual:** añadido el aviso del Estudio y el alcance del filtro del Taller.
+- **Revisión del código:** la comparación ignora mayúsculas y espacios externos, excluye la escena que se está editando y omite nombres vacíos (que tienen su propio aviso).
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se comprobó una campaña con escenas homónimas en la Mesa.
+- **Resultado:** `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Documentar la simulación de presentación en la vista previa
+
+- **Cambios:** La revisión del código confirmó que la vista previa del Estudio ya incluye modos de entrada y simulación, controles de pasos y teclado, y no publica ni reproduce audio.
+- **Manual:** añadidas las instrucciones de **Vista de entrada**, **Simular presentación**, **Siguiente momento**, **Anterior**, **Reiniciar** y teclado.
+- **Revisión del código:** comprobado el flujo de `ScenePreviewModal`, la secuencia de revelado y los estados locales que se pasan a la Mesa de previsualización.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; la simulación del Estudio es local y no sustituye un recorrido en vivo.
+- **Resultado:** manual y revisión del código actualizados; sin cambios de uso.
+
+## 2026-12-11 - Aclarar variantes en el selector de vista previa
+
+- **Cambios:** En el selector de la vista previa, las variantes sin nombre usan una etiqueta como «Variante 2», los nombres repetidos agregan «opción N» y las variantes sin fondo propio indican que usan el fondo base.
+- **Manual:** documentadas las etiquetas del selector.
+- **Revisión del código:** rótulos calculados desde la lista de variantes; la selección y la escena guardada no se modifican.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; esto solo aclara la simulación local.
+- **Resultado:** `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Mantener la resolución de imágenes de biblioteca en el Estudio
+
+- **Cambios:** Al elegir una imagen desde Mi Biblioteca para fondo o prop, el Estudio mide la URL que se colocó y mantiene el tamaño y el aviso de resolución baja visibles fuera del selector. Si el tamaño es menor al recomendado, indica cómo volver a la biblioteca e importar una versión mejor.
+- **Manual:** documentado el aviso persistente tras elegir una imagen de biblioteca.
+- **Revisión del código:** la medición se invalida al iniciar otra importación o cambiar de escena, para que un resultado anterior no reemplace el aviso de la selección actual.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se comprobó la calidad en la Mesa.
+- **Resultado:** `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Revisar retratos sugeridos en variantes
+
+- **Cambios:** El análisis de resolución del Taller ahora revisa también los retratos de NPC sugeridos cuando una variante hereda los personajes de la escena base.
+- **Manual:** sin cambios de uso; el filtro y el aviso existentes ya describen la revisión de imágenes de escena y sus variantes.
+- **Revisión del código:** se cotejan los NPC sugeridos de cada variante heredada con sus fichas de campaña, usando la etiqueta de la variante en el resultado. Las variantes con una lista explícita de personajes mantienen su propio análisis.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se comprobó una variante heredada con un retrato de baja resolución en la Mesa.
+- **Resultado:** `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.
+
+## 2026-12-11 - Mostrar la versión y el tamaño al reutilizar una imagen
+
+- **Cambios:** El selector informa al Estudio si aplicó el original guardado o la versión guardada y transmite sus dimensiones y tamaños conocidos. El resumen persistente del Estudio muestra esos datos junto con la resolución medida de la imagen colocada y, cuando difieren, las dimensiones de origen.
+- **Manual:** actualizada la descripción del aviso posterior a elegir una imagen de Mi Biblioteca.
+- **Revisión del código:** se transmite metadata opcional sin cambiar el URL elegido; la medición del Estudio sigue verificando la imagen que efectivamente se va a mostrar y compara sus dimensiones con las de origen.
+- **Comprobación visual:** pendiente; la interfaz no inicia en la automatización.
+- **Prueba completa con mesa conectada:** pendiente; no se comparó la calidad visual de Original y Optimizada en la Mesa.
+- **Resultado:** `npm run build` finalizó con código 0. Vite mantiene el aviso de paquetes JavaScript mayores a 500 kB.

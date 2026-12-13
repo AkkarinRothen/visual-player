@@ -16,8 +16,11 @@ export interface OptimizedImageResult {
   dataUrl: string;
   thumbnailUrl: string;
   originalDataUrl?: string;
+  /** `dataUrl` is byte-for-byte the uploaded source, without resize or re-encoding. */
+  isOriginalFile: boolean;
   originalSize: number;
   optimizedSize: number;
+  sourceDimensions: { width: number; height: number };
   width: number;
   height: number;
   format: 'webp' | 'png' | 'jpeg';
@@ -72,12 +75,16 @@ function loadImage(src: string): Promise<HTMLImageElement> {
  */
 function hasAlphaChannel(ctx: CanvasRenderingContext2D, width: number, height: number): boolean {
   try {
-    const sampleWidth = Math.min(width, 100);
-    const sampleHeight = Math.min(height, 100);
-    const imageData = ctx.getImageData(0, 0, sampleWidth, sampleHeight).data;
-    for (let i = 3; i < imageData.length; i += 4) {
-      if (imageData[i] < 250) {
-        return true;
+    const sampleWidth = Math.min(width, 32);
+    const sampleHeight = Math.min(height, 32);
+    const xSamples = Array.from(new Set([0, Math.floor((width - sampleWidth) / 2), width - sampleWidth]));
+    const ySamples = Array.from(new Set([0, Math.floor((height - sampleHeight) / 2), height - sampleHeight]));
+    for (const y of ySamples) {
+      for (const x of xSamples) {
+        const imageData = ctx.getImageData(x, y, sampleWidth, sampleHeight).data;
+        for (let i = 3; i < imageData.length; i += 4) {
+          if (imageData[i] < 250) return true;
+        }
       }
     }
   } catch {
@@ -240,7 +247,7 @@ export async function optimizeUploadedImage(
 
   // Leer original DataURL solo si el usuario pidió conservarlo explícitamente
   let originalDataUrl: string | undefined = undefined;
-  if (options.keepOriginal) {
+  if (options.keepOriginal && !shouldPassThroughOriginal) {
     const originalReader = new FileReader();
     originalDataUrl = await new Promise((resolve) => {
       originalReader.onload = () => resolve(originalReader.result as string);
@@ -253,8 +260,10 @@ export async function optimizeUploadedImage(
     dataUrl,
     thumbnailUrl,
     originalDataUrl,
+    isOriginalFile: shouldPassThroughOriginal,
     originalSize,
     optimizedSize,
+    sourceDimensions: { width: naturalWidth, height: naturalHeight },
     width: targetWidth,
     height: targetHeight,
     format,

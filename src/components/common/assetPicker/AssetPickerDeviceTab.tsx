@@ -7,6 +7,7 @@ import type { AssetPickerDeviceTabProps } from './assetPickerTypes';
 
 export const AssetPickerDeviceTab: React.FC<AssetPickerDeviceTabProps> = ({
   mode,
+  libraryImportMode = false,
   previewUrl,
   setPreviewUrl,
   assetName,
@@ -19,6 +20,9 @@ export const AssetPickerDeviceTab: React.FC<AssetPickerDeviceTabProps> = ({
   setOptimizedResult,
   keepOriginal,
   setKeepOriginal,
+  selectedImageFile,
+  setSelectedImageFile,
+  isSelectedImageFile,
   isVideoSelected,
   setIsVideoSelected,
   videoFile,
@@ -32,8 +36,57 @@ export const AssetPickerDeviceTab: React.FC<AssetPickerDeviceTabProps> = ({
   onConfirmUpload,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const sourceWasDownscaled = Boolean(
+    optimizedResult
+    && Math.max(optimizedResult.sourceDimensions.width, optimizedResult.sourceDimensions.height)
+      > Math.max(optimizedResult.width, optimizedResult.height)
+  );
+  const originalWillBeUsed = Boolean(
+    optimizedResult && (optimizedResult.isOriginalFile || (keepOriginal && optimizedResult.originalDataUrl))
+  );
+
+  const handleKeepOriginalChange = async (shouldKeep: boolean) => {
+    setKeepOriginal(shouldKeep);
+    if (!shouldKeep) {
+      setOptimizedResult((previous) => previous ? { ...previous, originalDataUrl: undefined } : previous);
+      setPreviewUrl(optimizedResult?.dataUrl || previewUrl);
+      return;
+    }
+
+    const sourceFile = selectedImageFile;
+    if (optimizedResult?.originalDataUrl || optimizedResult?.isOriginalFile) return;
+    if (!sourceFile) {
+      setKeepOriginal(false);
+      setErrorMessage('Volvé a elegir la imagen para poder conservar el archivo original.');
+      return;
+    }
+    setIsProcessing(true);
+    setErrorMessage(null);
+    try {
+      const originalDataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string'
+          ? resolve(reader.result)
+          : reject(new Error('No se pudo leer el archivo original.'));
+        reader.onerror = () => reject(reader.error || new Error('No se pudo leer el archivo original.'));
+        reader.readAsDataURL(sourceFile);
+      });
+      if (isSelectedImageFile(sourceFile)) {
+        setOptimizedResult((previous) => previous ? { ...previous, originalDataUrl } : previous);
+        setPreviewUrl(originalDataUrl);
+      }
+    } catch {
+      if (isSelectedImageFile(sourceFile)) {
+        setKeepOriginal(false);
+        setErrorMessage('No se pudo conservar el archivo original. Probá seleccionarlo de nuevo.');
+      }
+    } finally {
+      if (isSelectedImageFile(sourceFile)) setIsProcessing(false);
+    }
+  };
 
   const resetSelection = () => {
+    setSelectedImageFile(null);
     setPreviewUrl('');
     setAssetName('');
     setOptimizedResult(null);
@@ -60,6 +113,7 @@ export const AssetPickerDeviceTab: React.FC<AssetPickerDeviceTabProps> = ({
     const isVideo = file.type.startsWith('video/') || /\.(mp4|webm)$/i.test(file.name);
 
     if (isVideo) {
+      setSelectedImageFile(null);
       if (mode === 'character' || mode === 'prop') {
         setIsProcessing(false);
         setErrorMessage('Solo se admiten videos como fondo de escenario, no como figuras de personajes.');
@@ -93,6 +147,7 @@ export const AssetPickerDeviceTab: React.FC<AssetPickerDeviceTabProps> = ({
     }
 
     // Flujo normal de imágenes
+    setSelectedImageFile(file);
     setIsVideoSelected(false);
     setVideoFile(null);
     setVideoValidation(null);
@@ -103,17 +158,21 @@ export const AssetPickerDeviceTab: React.FC<AssetPickerDeviceTabProps> = ({
     }
 
     try {
-      const role = mode === 'background' ? 'background' : 'character';
+      const role = mode === 'all' || mode === 'background' ? 'background' : mode;
       const result = await optimizeUploadedImage(file, role, { keepOriginal });
+      if (!isSelectedImageFile(file)) return;
       setOptimizedResult(result);
-      setPreviewUrl(result.dataUrl);
+      setPreviewUrl(keepOriginal ? result.originalDataUrl || result.dataUrl : result.dataUrl);
+      if (result.isOriginalFile) setKeepOriginal(true);
     } catch (err: any) {
+      if (!isSelectedImageFile(file)) return;
       console.error('Error optimizando archivo:', err);
       setErrorMessage(err.message || 'Error al procesar la imagen seleccionada.');
       setOptimizedResult(null);
       setPreviewUrl('');
+      setSelectedImageFile(null);
     } finally {
-      setIsProcessing(false);
+      if (isSelectedImageFile(file)) setIsProcessing(false);
     }
   };
 
@@ -229,6 +288,7 @@ export const AssetPickerDeviceTab: React.FC<AssetPickerDeviceTabProps> = ({
             )}
             <button
               type="button"
+              disabled={isProcessing}
               onClick={() => fileInputRef.current?.click()}
               style={{
                 position: 'absolute',
@@ -240,7 +300,8 @@ export const AssetPickerDeviceTab: React.FC<AssetPickerDeviceTabProps> = ({
                 borderRadius: '8px',
                 color: '#fff',
                 fontSize: '0.85rem',
-                cursor: 'pointer',
+                cursor: isProcessing ? 'wait' : 'pointer',
+                opacity: isProcessing ? 0.6 : 1,
                 backdropFilter: 'blur(8px)',
                 display: 'flex',
                 alignItems: 'center',
@@ -300,14 +361,39 @@ export const AssetPickerDeviceTab: React.FC<AssetPickerDeviceTabProps> = ({
                   {' '}(ahorro {Math.max(0, Math.round((1 - optimizedResult.optimizedSize / optimizedResult.originalSize) * 100))}%)
                 </span>
               </div>
+              <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+                Archivo de origen: {optimizedResult.sourceDimensions.width}×{optimizedResult.sourceDimensions.height} px.
+              </span>
+              {sourceWasDownscaled && (
+                <span
+                  role="status"
+                  style={{
+                    padding: '7px 9px',
+                    borderRadius: '7px',
+                    border: originalWillBeUsed ? '1px solid rgba(34,197,94,0.35)' : '1px solid rgba(251,191,36,0.4)',
+                    background: originalWillBeUsed ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)',
+                    color: originalWillBeUsed ? '#bbf7d0' : '#fde68a',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  {originalWillBeUsed
+                    ? 'La escena usará el original completo; la versión optimizada queda para ahorrar espacio.'
+                    : `La primera colocación y los usos futuros tendrán ${optimizedResult.width}×${optimizedResult.height} px. Para conservar la resolución completa, activá «Conservar original para futuras reediciones».`}
+                </span>
+              )}
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#94a3b8', cursor: 'pointer', marginTop: '2px' }}>
                 <input
                   type="checkbox"
-                  checked={keepOriginal}
-                  onChange={(e) => setKeepOriginal(e.target.checked)}
+                  checked={keepOriginal || optimizedResult.isOriginalFile}
+                  disabled={isProcessing || optimizedResult.isOriginalFile}
+                  onChange={(e) => void handleKeepOriginalChange(e.target.checked)}
                   style={{ accentColor: '#10b981' }}
                 />
-                <span>Conservar original para futuras reediciones (+{formatBytes(optimizedResult.originalSize)})</span>
+                <span>{optimizedResult.isOriginalFile
+                  ? 'Original guardado como versión completa (sin copia extra)'
+                  : isProcessing
+                  ? 'Leyendo archivo original…'
+                  : `Usar y conservar original completo (+${formatBytes(optimizedResult.originalSize)})`}</span>
               </label>
             </div>
           )}
@@ -378,6 +464,8 @@ export const AssetPickerDeviceTab: React.FC<AssetPickerDeviceTabProps> = ({
               <span>
                 {isProcessing
                   ? 'Guardando en la app...'
+                  : libraryImportMode
+                  ? isVideoSelected ? 'Importar video a la biblioteca' : 'Importar imagen a la biblioteca'
                   : isVideoSelected
                   ? 'Usar este Video de Fondo'
                   : 'Usar esta Imagen'}

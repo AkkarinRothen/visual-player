@@ -3,6 +3,7 @@ import { Sliders, Radio, X } from 'lucide-react';
 
 export interface CompositorHeaderProps {
   operationMode: 'live' | 'staging';
+  sceneEditing?: boolean;
   aspectGuide: '16:9' | '16:10' | '4:3';
   onSelectAspectGuide: (aspect: '16:9' | '16:10' | '4:3') => void;
   onClose: () => void;
@@ -10,6 +11,7 @@ export interface CompositorHeaderProps {
 
 export const CompositorHeader: React.FC<CompositorHeaderProps> = ({
   operationMode,
+  sceneEditing = false,
   aspectGuide,
   onSelectAspectGuide,
   onClose,
@@ -19,8 +21,8 @@ export const CompositorHeader: React.FC<CompositorHeaderProps> = ({
       <div className="compositor-heading flex items-center gap-2">
         <Sliders size={20} className="text-amber-400" />
         <h2 className="font-bold text-lg text-white">
-          <span className="compositor-title-full">Control de mesa</span>
-          <span className="compositor-title-mobile">Control</span>
+          <span className="compositor-title-full">{sceneEditing ? 'Editor visual de escena' : 'Control de mesa'}</span>
+          <span className="compositor-title-mobile">{sceneEditing ? 'Escena' : 'Control'}</span>
         </h2>
         <span
           className={`compositor-mode-badge text-xs px-2 py-0.5 rounded-full font-semibold ${
@@ -29,7 +31,9 @@ export const CompositorHeader: React.FC<CompositorHeaderProps> = ({
               : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
           }`}
         >
-          {operationMode === 'live' ? (
+          {sceneEditing ? (
+            'Borrador'
+          ) : operationMode === 'live' ? (
             <>
               <Radio size={12} aria-hidden="true" /> En vivo
             </>

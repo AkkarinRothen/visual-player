@@ -14,6 +14,19 @@ export interface CameraTransitionDirective {
   durationMs: number;
 }
 
+export interface SceneRevealHistoryEntry {
+  sceneId: string;
+  variantId?: string;
+  cueKey: string;
+  label: string;
+  propIds: string[];
+  characterIds: string[];
+  previousLighting: LightingFilter;
+  previousCamera?: CameraTransform;
+  previousManualCameraOverride?: boolean;
+  cameraChanged?: boolean;
+}
+
 export interface StagePing {
   id: string;
   x: number; // 0-100% left
@@ -40,6 +53,7 @@ export interface DisplayState {
   backgroundUrl: string;
   activeVariantId?: string;
   fitMode?: 'cover' | 'contain';
+  backgroundOffset?: { x: number; y: number }; // Background shift in % of the stage (default 0,0)
   focalPoint?: { x: number; y: number };
   zoom?: number;
   characters: CharacterOnScreen[];
@@ -67,6 +81,7 @@ export interface DisplayState {
   } | null;
   combatState: CombatState;
   activeTransitions?: ElementTransitionDirective[];
+  sceneRevealHistory?: SceneRevealHistoryEntry[];
   dialogue?: CinematicDialogue | null;
   cinematicDialogue?: CinematicDialogue | null;
   camera?: CameraTransform;

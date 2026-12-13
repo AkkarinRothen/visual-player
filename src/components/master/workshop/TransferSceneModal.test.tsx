@@ -3,7 +3,8 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { TransferSceneModal } from './TransferSceneModal';
 import type { Scene } from '../../../types';
 
-const { mockSession, mockCampaign } = vi.hoisted(() => ({
+const { mockSession, mockCampaign, mockLibraryAssets } = vi.hoisted(() => ({
+  mockLibraryAssets: [] as { type: string; dataUrl: string; thumbnailUrl?: string; originalDataUrl?: string }[],
   mockSession: {
     id: 'sess-1',
     name: 'Sesión Principal',
@@ -66,6 +67,16 @@ vi.mock('../../../db/sessionDb', () => ({
 
 vi.mock('../../../db', () => ({
   db: {
+    // Image library: queried to recover full-quality images before transferring.
+    assets: {
+      where: () => ({
+        equals: (type: string) => ({
+          filter: (match: (asset: (typeof mockLibraryAssets)[number]) => boolean) => ({
+            toArray: async () => mockLibraryAssets.filter((asset) => asset.type === type && match(asset)),
+          }),
+        }),
+      }),
+    },
     sessions: {
       get: vi.fn().mockResolvedValue(mockSession),
       update: vi.fn().mockResolvedValue(1),
@@ -162,5 +173,41 @@ describe('TransferSceneModal Suite', () => {
 
     expect(handleClose).toHaveBeenCalledTimes(1);
     expect(handleOpenSession).toHaveBeenCalledWith('sess-1');
+  });
+
+  it('lleva la escena completa al borrador: imágenes, sugeridos y clima, sin restos del anterior', async () => {
+    const { db } = await import('../../../db');
+    const scene: Scene = {
+      id: 'sc-2',
+      name: 'Ruinas',
+      backgroundUrl: 'ruinas.jpg',
+      suggestedNpcIds: ['npc-1', 'npc-2'],
+      weather: 'none',
+      props: [{ id: 'p1', name: 'Cofre', assetUrl: 'cofre.png', normalizedX: 50, normalizedY: 50, scale: 1, zIndex: 2, visible: true }] as Scene['props'],
+    };
+    const campaign = {
+      ...mockCampaign,
+      characters: [{ id: 'npc-1', name: 'Morwen', defaultAvatarUrl: 'm.png' }, { id: 'npc-2', name: 'Bromir', defaultAvatarUrl: 'b.png' }],
+    } as any;
+    vi.mocked(db.sessions.get).mockResolvedValueOnce({
+      ...mockSession,
+      stagedState: { weather: 'storm', props: [{ id: 'viejo' }], characters: [{ id: 'viejo' }], locationBanner: { text: '', visible: false } },
+    } as any);
+
+    await act(async () => {
+      render(<TransferSceneModal scene={scene} campaign={campaign} onClose={vi.fn()} />);
+    });
+    expect(screen.getByText('2 figuras')).toBeDefined();
+    expect(screen.getByText('• 1 imagen')).toBeDefined();
+    fireEvent.click(screen.getByText(/Abrir como escena en preparación/i));
+    await act(async () => {
+      fireEvent.click(screen.getByText('Confirmar Traslado'));
+    });
+
+    const { stagedState } = vi.mocked(db.sessions.update).mock.lastCall![1] as any;
+    expect(stagedState).toMatchObject({ currentSceneId: 'sc-2', sceneName: 'Ruinas', weather: 'none' });
+    expect(stagedState.props.map((p: any) => p.id)).toEqual(['p1']);
+    expect(stagedState.characters.map((c: any) => c.name)).toEqual(['Morwen', 'Bromir']);
+    expect(screen.getByText('¡Escena incorporada con éxito!')).toBeDefined();
   });
 });

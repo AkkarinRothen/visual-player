@@ -1,9 +1,17 @@
 import type {
+  BiomeSoundProfile,
+  CampaignRecap,
+  CinematicMacro,
+  HandoutState,
   GameSession,
   DisplayState,
   MissingAssetInfo,
   ExportPreflightReport,
+  Character,
+  CharacterOnScreen,
+  SavedConversation,
   SceneCompositionPreset,
+  Scene,
   PresetDependencyReport,
   VisualResourcePack,
   InstalledResourcePack,
@@ -18,8 +26,10 @@ export interface StoredAsset {
   dataUrl: string;
   thumbnailUrl?: string;
   originalDataUrl?: string;
+  isOriginalFile?: boolean;
   originalSize?: number;
   optimizedSize?: number;
+  sourceDimensions?: { width: number; height: number };
   sha256?: string;
   dimensions?: { width: number; height: number };
   durationSeconds?: number;
@@ -39,6 +49,8 @@ export interface AssetDependencyItem {
   context: string;
   type: 'image' | 'audio' | 'video';
 }
+
+const isCryptographicSha256 = (value?: string): value is string => Boolean(value && /^[a-f0-9]{64}$/i.test(value));
 
 /**
  * Registra o reutiliza un asset inmutable. Si ya existe un asset con el mismo dataUrl o originUrl,
@@ -61,6 +73,9 @@ export async function registerImmutableAsset(
     const updated: StoredAsset = {
       ...existing,
       refCount: (existing.refCount || 1) + 1,
+      isOriginalFile: existing.isOriginalFile || (
+        existing.dataUrl === dataUrl && type === 'image' && dataUrl.startsWith('data:image/')
+      ),
     };
     await db.assets.put(updated);
     return updated;
@@ -70,6 +85,7 @@ export async function registerImmutableAsset(
     name,
     type,
     dataUrl,
+    isOriginalFile: type === 'image' && dataUrl.startsWith('data:image/'),
     originUrl,
     refCount: 1,
     createdAt: Date.now(),
@@ -87,8 +103,10 @@ export async function registerOptimizedAsset(params: {
   dataUrl: string;
   thumbnailUrl?: string;
   originalDataUrl?: string;
+  isOriginalFile?: boolean;
   originalSize?: number;
   optimizedSize?: number;
+  sourceDimensions?: { width: number; height: number };
   sha256?: string;
   dimensions?: { width: number; height: number };
   durationSeconds?: number;
@@ -97,8 +115,10 @@ export async function registerOptimizedAsset(params: {
   originUrl?: string;
 }): Promise<StoredAsset> {
   let existing: StoredAsset | undefined;
-  if (params.sha256) {
-    existing = await db.assets.where('sha256').equals(params.sha256).first();
+  const cryptographicSha256 = isCryptographicSha256(params.sha256) ? params.sha256 : undefined;
+  const hasCryptographicSha256 = Boolean(cryptographicSha256);
+  if (cryptographicSha256) {
+    existing = await db.assets.where('sha256').equals(cryptographicSha256).filter((asset) => asset.type === params.type).first();
   }
   if (!existing && params.originUrl) {
     existing = await db.assets.where('originUrl').equals(params.originUrl).first();
@@ -108,12 +128,45 @@ export async function registerOptimizedAsset(params: {
   }
 
   if (existing) {
+    const existingMaxSide = Math.max(existing.dimensions?.width || 0, existing.dimensions?.height || 0);
+    const incomingMaxSide = Math.max(params.dimensions?.width || 0, params.dimensions?.height || 0);
+    const storedOnlyThumbnail = Boolean(
+      existing.thumbnailUrl
+      && existing.dataUrl === existing.thumbnailUrl
+      && params.dataUrl !== existing.dataUrl
+      && params.dataUrl !== params.thumbnailUrl
+    );
+    const hasHigherQualityRendition = Boolean(
+      hasCryptographicSha256
+      && existing.sha256 === cryptographicSha256
+      && (
+        incomingMaxSide > existingMaxSide
+        || (params.isOriginalFile && !existing.isOriginalFile)
+        || storedOnlyThumbnail
+      )
+    );
     const updated: StoredAsset = {
       ...existing,
       refCount: (existing.refCount || 1) + 1,
-      thumbnailUrl: existing.thumbnailUrl || params.thumbnailUrl,
-      sha256: existing.sha256 || params.sha256,
-      dimensions: existing.dimensions || params.dimensions,
+      dataUrl: hasHigherQualityRendition ? params.dataUrl : existing.dataUrl,
+      thumbnailUrl: hasHigherQualityRendition
+        ? params.thumbnailUrl || existing.thumbnailUrl
+        : existing.thumbnailUrl || params.thumbnailUrl,
+      originalDataUrl: existing.originalDataUrl || params.originalDataUrl,
+      isOriginalFile: hasHigherQualityRendition
+        ? Boolean(params.isOriginalFile)
+        : existing.isOriginalFile || params.isOriginalFile,
+      originalSize: existing.originalSize || params.originalSize,
+      optimizedSize: hasHigherQualityRendition
+        ? params.optimizedSize || existing.optimizedSize
+        : existing.optimizedSize || params.optimizedSize,
+      sourceDimensions: hasHigherQualityRendition
+        ? params.sourceDimensions || existing.sourceDimensions
+        : existing.sourceDimensions || params.sourceDimensions,
+      sha256: cryptographicSha256 || existing.sha256 || params.sha256,
+      dimensions: hasHigherQualityRendition
+        ? params.dimensions || existing.dimensions
+        : existing.dimensions || params.dimensions,
       durationSeconds: existing.durationSeconds || params.durationSeconds,
       posterAssetId: existing.posterAssetId || params.posterAssetId,
       posterDataUrl: existing.posterDataUrl || params.posterDataUrl,
@@ -129,8 +182,10 @@ export async function registerOptimizedAsset(params: {
     dataUrl: params.dataUrl,
     thumbnailUrl: params.thumbnailUrl,
     originalDataUrl: params.originalDataUrl,
+    isOriginalFile: params.isOriginalFile,
     originalSize: params.originalSize,
     optimizedSize: params.optimizedSize,
+    sourceDimensions: params.sourceDimensions,
     sha256: params.sha256,
     dimensions: params.dimensions,
     durationSeconds: params.durationSeconds,
@@ -504,83 +559,215 @@ export async function calculateStorageAudit(): Promise<import('../types').Storag
   const allTemplates = await db.sessionTemplates.toArray();
   const allPresets = await db.scenePresets.toArray();
   const allCheckpoints = await db.checkpoints.toArray();
+  const installedPacks = await db.resourcePacks.toArray();
+  const installedPackIds = new Set(installedPacks.map((pack) => pack.id));
 
   const activeUrls = new Set<string>();
   const retainedTrashOrCpUrls = new Set<string>();
+  const activeAssetIds = new Set<string>();
+  const retainedAssetIds = new Set<string>();
+  const addPropAssets = (prop: { assetUrl?: string; assetId?: string; customUrl?: string }, targetUrls: Set<string>, targetAssetIds: Set<string>) => {
+    if (prop.assetUrl) targetUrls.add(prop.assetUrl);
+    if (prop.customUrl) targetUrls.add(prop.customUrl);
+    if (prop.assetId) targetAssetIds.add(prop.assetId);
+  };
+  const addCharacterAssets = (character: Character, targetSet: Set<string>) => {
+    if (character.defaultAvatarUrl) targetSet.add(character.defaultAvatarUrl);
+    Object.values(character.expressions || {}).forEach((url) => url && targetSet.add(url));
+    character.visualStates?.forEach((state) => state.assetUrl && targetSet.add(state.assetUrl));
+  };
+  const addOnScreenCharacterAssets = (character: CharacterOnScreen, targetSet: Set<string>) => {
+    if (character.avatarUrl) targetSet.add(character.avatarUrl);
+    if (character.revelation?.silhouetteUrl) targetSet.add(character.revelation.silhouetteUrl);
+    const legacyCharacter = character as CharacterOnScreen & { expressions?: Record<string, string>; visualStates?: { assetUrl: string }[] };
+    Object.values(legacyCharacter.expressions || {}).forEach((url) => url && targetSet.add(url));
+    legacyCharacter.visualStates?.forEach((state) => state.assetUrl && targetSet.add(state.assetUrl));
+  };
+  const addHandoutAssets = (handout: HandoutState, targetSet: Set<string>) => {
+    if (handout.imageUrl) targetSet.add(handout.imageUrl);
+    handout.pages?.forEach((page) => page.imageUrl && targetSet.add(page.imageUrl));
+  };
+  const addConversationAssets = (conversation: SavedConversation, targetSet: Set<string>) => {
+    conversation.lines?.forEach((line) => line.avatarUrl && targetSet.add(line.avatarUrl));
+  };
+  const addMacroAssets = (macro: CinematicMacro, targetSet: Set<string>) => {
+    macro.charactersToAdd?.forEach((character) => addOnScreenCharacterAssets(character, targetSet));
+    macro.steps?.forEach((step) => {
+      if (step.backgroundUrl) targetSet.add(step.backgroundUrl);
+      if (step.ambientAudioUrl) targetSet.add(step.ambientAudioUrl);
+      if (step.sfxAudioUrl) targetSet.add(step.sfxAudioUrl);
+      if (step.dialogueAvatarUrl) targetSet.add(step.dialogueAvatarUrl);
+      step.charactersToAdd?.forEach((character) => addOnScreenCharacterAssets(character, targetSet));
+    });
+  };
+  const addDisplayStateAssets = (state: DisplayState, targetUrls: Set<string>, targetAssetIds: Set<string>) => {
+    if (state.backgroundUrl) targetUrls.add(state.backgroundUrl);
+    if (state.ambientAudioUrl) targetUrls.add(state.ambientAudioUrl);
+    if (state.lastSfx?.audioUrl) targetUrls.add(state.lastSfx.audioUrl);
+    if (state.dialogue?.avatarUrl) targetUrls.add(state.dialogue.avatarUrl);
+    if (state.cinematicDialogue?.avatarUrl) targetUrls.add(state.cinematicDialogue.avatarUrl);
+    state.characters?.forEach((character) => addOnScreenCharacterAssets(character, targetUrls));
+    state.combatState?.combatants?.forEach((combatant) => combatant.avatarUrl && targetUrls.add(combatant.avatarUrl));
+    state.props?.forEach((prop) => addPropAssets(prop, targetUrls, targetAssetIds));
+    if (state.videoConfig?.videoPosterUrl) targetUrls.add(state.videoConfig.videoPosterUrl);
+    if (state.videoConfig?.videoAssetId) targetAssetIds.add(state.videoConfig.videoAssetId);
+    if (state.videoConfig?.videoPosterAssetId) targetAssetIds.add(state.videoConfig.videoPosterAssetId);
+    if (state.videoPlayback?.videoAssetId) targetAssetIds.add(state.videoPlayback.videoAssetId);
+    if (state.activeHandout) addHandoutAssets(state.activeHandout, targetUrls);
+    state.activeRecap?.slides?.forEach((slide) => slide.imageUrl && targetUrls.add(slide.imageUrl));
+  };
+  const addSceneAssetUrls = (scene: Scene, targetSet: Set<string>, targetAssetIds: Set<string>) => {
+    if (scene.backgroundUrl) targetSet.add(scene.backgroundUrl);
+    if (scene.videoPosterUrl) targetSet.add(scene.videoPosterUrl);
+    if (scene.videoConfig?.videoPosterUrl) targetSet.add(scene.videoConfig.videoPosterUrl);
+    if (scene.videoAssetId) targetAssetIds.add(scene.videoAssetId);
+    if (scene.videoPosterAssetId) targetAssetIds.add(scene.videoPosterAssetId);
+    if (scene.videoConfig?.videoAssetId) targetAssetIds.add(scene.videoConfig.videoAssetId);
+    if (scene.videoConfig?.videoPosterAssetId) targetAssetIds.add(scene.videoConfig.videoPosterAssetId);
+    scene.props?.forEach((prop) => addPropAssets(prop, targetSet, targetAssetIds));
+    scene.activeCharacters?.forEach((character) => addOnScreenCharacterAssets(character, targetSet));
+    if (scene.ambientAudioUrl) targetSet.add(scene.ambientAudioUrl);
+    scene.variants?.forEach((variant) => {
+      if (variant.backgroundUrl) targetSet.add(variant.backgroundUrl);
+      if (variant.ambientAudioUrl) targetSet.add(variant.ambientAudioUrl);
+      variant.props?.forEach((prop) => addPropAssets(prop, targetSet, targetAssetIds));
+      variant.activeCharacters?.forEach((character) => addOnScreenCharacterAssets(character, targetSet));
+    });
+    // Images only used by the prepared version must survive a storage clean-up.
+    if (scene.preparedState) addSceneAssetUrls(scene.preparedState.values as Scene, targetSet, targetAssetIds);
+  };
+  const addPresetAssets = (preset: SceneCompositionPreset, targetUrls: Set<string>, targetAssetIds: Set<string>) => {
+    if (preset.thumbnailUrl) targetUrls.add(preset.thumbnailUrl);
+    if (preset.backgroundUrl) targetUrls.add(preset.backgroundUrl);
+    preset.characters?.forEach((character) => character.avatarUrl && targetUrls.add(character.avatarUrl));
+    preset.props?.forEach((prop) => addPropAssets(prop, targetUrls, targetAssetIds));
+    if (preset.ambientAudioUrl) targetUrls.add(preset.ambientAudioUrl);
+    if (preset.linkedConversation) addConversationAssets(preset.linkedConversation, targetUrls);
+    if (preset.sceneSnapshot) addSceneAssetUrls(preset.sceneSnapshot, targetUrls, targetAssetIds);
+  };
+  const addRecapAssets = (recap: CampaignRecap, targetSet: Set<string>) => {
+    recap.slides?.forEach((slide) => slide.imageUrl && targetSet.add(slide.imageUrl));
+  };
 
   // 1. URLs en campañas
   for (const c of allCampaigns) {
-    c.scenes?.forEach((s) => {
-      if (s.backgroundUrl) activeUrls.add(s.backgroundUrl);
-      s.props?.forEach((p) => p.assetUrl && activeUrls.add(p.assetUrl));
+    c.characters?.forEach((character) => addCharacterAssets(character, activeUrls));
+    c.scenes?.forEach((scene) => addSceneAssetUrls(scene, activeUrls, activeAssetIds));
+    c.savedHandouts?.forEach((handout) => addHandoutAssets(handout, activeUrls));
+    c.customSfx?.forEach((track) => track.audioUrl && activeUrls.add(track.audioUrl));
+    c.macros?.forEach((macro) => addMacroAssets(macro, activeUrls));
+    c.encounters?.forEach((encounter) => encounter.combatants?.forEach((combatant) => combatant.avatarUrl && activeUrls.add(combatant.avatarUrl)));
+    c.propAssets?.forEach((prop) => {
+      if (prop.assetUrl) activeUrls.add(prop.assetUrl);
+      prop.visualStates?.forEach((state) => state.assetUrl && activeUrls.add(state.assetUrl));
     });
-    c.savedHandouts?.forEach((h) => {
-      if (h.imageUrl) activeUrls.add(h.imageUrl);
-      h.pages?.forEach((p) => p.imageUrl && activeUrls.add(p.imageUrl));
+    c.savedCompositions?.forEach((preset) => addPresetAssets(
+      preset,
+      preset.isDeleted ? retainedTrashOrCpUrls : activeUrls,
+      preset.isDeleted ? retainedAssetIds : activeAssetIds,
+    ));
+    c.savedConversations?.forEach((conversation) => addConversationAssets(conversation, activeUrls));
+    if (c.savedRecap) addRecapAssets(c.savedRecap, activeUrls);
+    c.soundboardBanks?.forEach((bank) => bank.pads?.forEach((pad) => pad.audioUrl && activeUrls.add(pad.audioUrl)));
+    c.biomeProfiles?.forEach((profile: BiomeSoundProfile) => {
+      Object.values(profile.situations).forEach((layer) => {
+        if (layer.musicUrl) activeUrls.add(layer.musicUrl);
+        if (layer.ambientUrl) activeUrls.add(layer.ambientUrl);
+      });
     });
   }
 
   // 2. URLs en plantillas y presets
   for (const t of allTemplates) {
-    if (t.stagedState?.backgroundUrl) activeUrls.add(t.stagedState.backgroundUrl);
-    t.stagedState?.characters?.forEach((ch) => ch.avatarUrl && activeUrls.add(ch.avatarUrl));
-    t.stagedState?.ambientAudioUrl && activeUrls.add(t.stagedState.ambientAudioUrl);
+    const targetUrls = t.isDeleted ? retainedTrashOrCpUrls : activeUrls;
+    const targetIds = t.isDeleted ? retainedAssetIds : activeAssetIds;
+    addDisplayStateAssets(t.stagedState, targetUrls, targetIds);
+    t.frozenScenes?.forEach((scene) => addSceneAssetUrls(scene, targetUrls, targetIds));
+    t.frozenCharacters?.forEach((character) => addCharacterAssets(character, targetUrls));
+    t.frozenConversations?.forEach((conversation) => addConversationAssets(conversation, targetUrls));
+    t.frozenHandouts?.forEach((handout) => addHandoutAssets(handout, targetUrls));
+    t.frozenMacros?.forEach((macro) => addMacroAssets(macro, targetUrls));
   }
   for (const p of allPresets) {
-    if (p.backgroundUrl) activeUrls.add(p.backgroundUrl);
-    p.characters?.forEach((ch) => ch.avatarUrl && activeUrls.add(ch.avatarUrl));
-    p.props?.forEach((pr) => pr.assetUrl && activeUrls.add(pr.assetUrl));
-    if (p.ambientAudioUrl) activeUrls.add(p.ambientAudioUrl);
+    addPresetAssets(p, p.isDeleted ? retainedTrashOrCpUrls : activeUrls, p.isDeleted ? retainedAssetIds : activeAssetIds);
   }
 
   // 3. URLs en sesiones
   for (const s of allSessions) {
     const targetSet = s.isDeleted ? retainedTrashOrCpUrls : activeUrls;
-    const states = [s.stagedState, s.liveState, s.initialBaselineConfig?.state].filter(Boolean) as DisplayState[];
-    states.forEach((st) => {
-      if (st.backgroundUrl) targetSet.add(st.backgroundUrl);
-      st.characters?.forEach((ch) => ch.avatarUrl && targetSet.add(ch.avatarUrl));
-      st.props?.forEach((pr) => pr.assetUrl && targetSet.add(pr.assetUrl));
-      if (st.ambientAudioUrl) targetSet.add(st.ambientAudioUrl);
+    const targetIds = s.isDeleted ? retainedAssetIds : activeAssetIds;
+    [s.stagedState, s.liveState, s.initialBaselineConfig?.state].forEach((state) => {
+      if (state) addDisplayStateAssets(state, targetSet, targetIds);
     });
     s.frozenScenes?.forEach((sc) => {
-      if (sc.backgroundUrl) targetSet.add(sc.backgroundUrl);
-      sc.props?.forEach((p) => p.assetUrl && targetSet.add(p.assetUrl));
+      addSceneAssetUrls(sc, targetSet, targetIds);
     });
-    s.frozenCharacters?.forEach((ch) => ch.defaultAvatarUrl && targetSet.add(ch.defaultAvatarUrl));
+    s.frozenCharacters?.forEach((character) => addCharacterAssets(character, targetSet));
+    s.frozenConversations?.forEach((conversation) => addConversationAssets(conversation, targetSet));
+    s.frozenHandouts?.forEach((handout) => addHandoutAssets(handout, targetSet));
+    s.frozenMacros?.forEach((macro) => addMacroAssets(macro, targetSet));
   }
 
   // 4. URLs en checkpoints
   for (const cp of allCheckpoints) {
-    if (cp.state?.backgroundUrl) retainedTrashOrCpUrls.add(cp.state.backgroundUrl);
-    cp.state?.characters?.forEach((ch) => ch.avatarUrl && retainedTrashOrCpUrls.add(ch.avatarUrl));
+    addDisplayStateAssets(cp.state, retainedTrashOrCpUrls, retainedAssetIds);
+    if (cp.previewThumbnailUrl) retainedTrashOrCpUrls.add(cp.previewThumbnailUrl);
+  }
+
+  const getStoredAssetUrls = (asset: StoredAsset) => Array.from(new Set([
+    asset.dataUrl,
+    asset.originalDataUrl,
+    asset.thumbnailUrl,
+    asset.posterDataUrl,
+  ].filter((url): url is string => Boolean(url))));
+  const hasReferenceToAssetUrls = (asset: StoredAsset, urlSet: Set<string>) =>
+    getStoredAssetUrls(asset).some((url) => urlSet.has(url))
+      || Boolean(asset.originUrl && urlSet.has(asset.originUrl));
+
+  // A referenced video may point to a separate poster asset by ID.
+  for (const asset of allStored) {
+    const isActive = activeAssetIds.has(asset.id)
+      || (asset.packId ? installedPackIds.has(asset.packId) : false)
+      || hasReferenceToAssetUrls(asset, activeUrls);
+    if (isActive && asset.posterAssetId) activeAssetIds.add(asset.posterAssetId);
+    else if (!isActive && asset.posterAssetId && (
+      retainedAssetIds.has(asset.id)
+      || hasReferenceToAssetUrls(asset, retainedTrashOrCpUrls)
+    )) retainedAssetIds.add(asset.posterAssetId);
   }
 
   let totalSizeBytes = 0;
   let inUseCount = 0;
   let retainedInTrashOrCheckpointsCount = 0;
   const orphanAssetIds: string[] = [];
+  const orphanAssets: Array<{ id: string; name: string; type: StoredAsset['type']; sizeBytes: number }> = [];
   let reclaimableBytes = 0;
   const breakdown = {
     images: { count: 0, bytes: 0 },
+    videos: { count: 0, bytes: 0 },
     audio: { count: 0, bytes: 0 },
   };
 
   for (const asset of allStored) {
-    const bytes = asset.dataUrl ? Math.round((asset.dataUrl.length * 3) / 4) : 0;
+    const bytes = getStoredAssetUrls(asset).reduce((total, url) => total + Math.round((url.length * 3) / 4), 0);
     totalSizeBytes += bytes;
 
     if (asset.type === 'image') {
       breakdown.images.count++;
       breakdown.images.bytes += bytes;
+    } else if (asset.type === 'video') {
+      breakdown.videos.count++;
+      breakdown.videos.bytes += bytes;
     } else {
       breakdown.audio.count++;
       breakdown.audio.bytes += bytes;
     }
 
-    const matchesUrl = (u: string) => u === asset.dataUrl || (!!asset.originUrl && u === asset.originUrl);
-    const isInActive = Array.from(activeUrls).some(matchesUrl);
-    const isInRetained = Array.from(retainedTrashOrCpUrls).some(matchesUrl);
+    const isInActive = activeAssetIds.has(asset.id)
+      || (asset.packId ? installedPackIds.has(asset.packId) : false)
+      || hasReferenceToAssetUrls(asset, activeUrls);
+    const isInRetained = retainedAssetIds.has(asset.id)
+      || hasReferenceToAssetUrls(asset, retainedTrashOrCpUrls);
 
     if (isInActive) {
       inUseCount++;
@@ -588,6 +775,7 @@ export async function calculateStorageAudit(): Promise<import('../types').Storag
       retainedInTrashOrCheckpointsCount++;
     } else {
       orphanAssetIds.push(asset.id);
+      orphanAssets.push({ id: asset.id, name: asset.name || 'Recurso sin nombre', type: asset.type, sizeBytes: bytes });
       reclaimableBytes += bytes;
     }
   }
@@ -606,6 +794,7 @@ export async function calculateStorageAudit(): Promise<import('../types').Storag
     retainedInTrashOrCheckpointsCount,
     orphanCount: orphanAssetIds.length,
     orphanAssetIds,
+    orphanAssets,
     reclaimableBytes,
     reclaimableFormatted: formatBytes(reclaimableBytes),
     breakdownByType: breakdown,
@@ -616,16 +805,22 @@ export async function calculateStorageAudit(): Promise<import('../types').Storag
  * Elimina de db.assets únicamente los archivos huérfanos que no tienen referencias
  * en ninguna campaña, sesión, plantilla, preset ni checkpoint histórico.
  */
-export async function purgeOrphanAssets(): Promise<{ purgedCount: number; reclaimedBytes: number }> {
+export async function purgeOrphanAssets(assetIds?: string[]): Promise<{ purgedCount: number; reclaimedBytes: number }> {
   const audit = await calculateStorageAudit();
-  if (audit.orphanAssetIds.length === 0) {
+  const candidates = assetIds === undefined
+    ? audit.orphanAssetIds
+    : audit.orphanAssetIds.filter((id) => assetIds.includes(id));
+  if (candidates.length === 0) {
     return { purgedCount: 0, reclaimedBytes: 0 };
   }
 
-  await db.assets.bulkDelete(audit.orphanAssetIds);
+  const reclaimableBytes = audit.orphanAssets
+    .filter((asset) => candidates.includes(asset.id))
+    .reduce((total, asset) => total + asset.sizeBytes, 0);
+  await db.assets.bulkDelete(candidates);
   return {
-    purgedCount: audit.orphanAssetIds.length,
-    reclaimedBytes: audit.reclaimableBytes,
+    purgedCount: candidates.length,
+    reclaimedBytes: reclaimableBytes,
   };
 }
 
@@ -661,7 +856,9 @@ export async function importResourcePack(
 
     for (let i = offset; i < chunkEnd; i++) {
       const a = pack.assets[i];
-      const sizeEst = a.dataUrl ? Math.round((a.dataUrl.length * 3) / 4) : 0;
+      const optimizedSize = a.optimizedSize ?? (a.dataUrl ? Math.round((a.dataUrl.length * 3) / 4) : 0);
+      const originalSize = a.originalSize ?? (a.originalDataUrl ? Math.round((a.originalDataUrl.length * 3) / 4) : 0);
+      const sizeEst = optimizedSize + originalSize;
       calculatedSize += sizeEst;
 
       const stored: StoredAsset = {
@@ -670,6 +867,11 @@ export async function importResourcePack(
         type: a.type || 'image',
         dataUrl: a.dataUrl,
         thumbnailUrl: a.thumbnailUrl || a.dataUrl,
+        originalDataUrl: a.originalDataUrl,
+        isOriginalFile: a.isOriginalFile,
+        originalSize: a.originalSize,
+        optimizedSize,
+        sourceDimensions: a.sourceDimensions,
         dimensions: a.dimensions,
         category: a.category,
         tags: a.tags,
@@ -677,7 +879,6 @@ export async function importResourcePack(
         packName: pack.name,
         createdAt: Date.now(),
         refCount: 1,
-        optimizedSize: sizeEst,
       };
       chunkAssets.push(stored);
     }

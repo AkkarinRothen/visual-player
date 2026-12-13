@@ -11,6 +11,8 @@ import {
   ZoomIn,
   ZoomOut,
   Layers,
+  ArrowUp,
+  ArrowDown,
   Sparkles,
   Eye,
   EyeOff,
@@ -47,6 +49,7 @@ export interface CompositorSidebarProps {
   onAddCharacter?: (character: Character) => void;
   setTacticalTeam: (team: TacticalTeam) => void;
   operationMode: 'live' | 'staging';
+  sceneEditing?: boolean;
 }
 
 export const CompositorSidebar: React.FC<CompositorSidebarProps> = ({
@@ -78,7 +81,20 @@ export const CompositorSidebar: React.FC<CompositorSidebarProps> = ({
   campaign,
   setTacticalTeam,
   operationMode,
+  sceneEditing = false,
 }) => {
+  const moveCharacterRevealOrder = (characterId: string, direction: -1 | 1) => {
+    const currentIndex = characters.findIndex((character) => character.id === characterId);
+    const targetIndex = currentIndex + direction;
+    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= characters.length) return;
+    pushHistory();
+    setCharacters((current) => {
+      const next = [...current];
+      const [moved] = next.splice(currentIndex, 1);
+      next.splice(targetIndex, 0, moved);
+      return next;
+    });
+  };
   return (
     <div className="compositor-controls w-full md:w-80 flex flex-col gap-3 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
       {/* FILTER & LAYER LIST */}
@@ -133,6 +149,12 @@ export const CompositorSidebar: React.FC<CompositorSidebarProps> = ({
           </div>
         )}
 
+        {sceneEditing && characters.length > 0 && (
+          <p className="text-[10px] text-slate-400 mb-1">
+            Orden de «Revelar siguiente» para personajes; independiente de las capas.
+          </p>
+        )}
+
         {/* LAYER LIST SORTED BY Z-INDEX DESCENDING */}
         <div className="char-list flex md:flex-col gap-1.5 overflow-x-auto md:overflow-y-auto max-h-40 pb-1">
           {[
@@ -150,23 +172,50 @@ export const CompositorSidebar: React.FC<CompositorSidebarProps> = ({
                 selectedEntity?.type === item.type && selectedEntity.id === item.id;
 
               if (item.type === 'character') {
+                const revealIndex = characters.findIndex((character) => character.id === item.id);
                 return (
-                  <button
+                  <div
                     key={item.id}
                     className={`flex items-center gap-2 p-1.5 rounded-lg text-left text-xs transition-colors shrink-0 md:shrink ${
                       isSelected
                         ? 'bg-amber-500/20 border border-amber-500/40 text-white font-bold'
                         : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
                     }`}
-                    onClick={() => setSelectedEntity({ type: 'character', id: item.id })}
                   >
-                    <Users size={12} className="text-amber-400 shrink-0" />
-                    <img src={item.c.avatarUrl} alt={item.c.name} className="w-5 h-5 rounded-full object-cover" />
-                    <span className="truncate flex-1">{item.c.name}</span>
-                    <span className="text-[10px] text-slate-500">Z:{item.zIndex}</span>
-                    {item.c.isSpeaking && <Sparkles size={11} className="text-amber-400" />}
-                    {item.c.isLocked && <Lock size={11} className="text-slate-500" />}
-                  </button>
+                    <button
+                      type="button"
+                      className="flex items-center gap-2 min-w-0 flex-1 text-left text-xs"
+                      onClick={() => setSelectedEntity({ type: 'character', id: item.id })}
+                    >
+                      <Users size={12} className="text-amber-400 shrink-0" />
+                      <img src={item.c.avatarUrl} alt={item.c.name} className="w-5 h-5 rounded-full object-cover" />
+                      <span className="truncate flex-1">{item.c.name}</span>
+                      {sceneEditing && <span className="text-[10px] text-sky-300">Entrada {revealIndex + 1}</span>}
+                      <span className="text-[10px] text-slate-500">Z:{item.zIndex}</span>
+                      {item.c.isSpeaking && <Sparkles size={11} className="text-amber-400" />}
+                      {item.c.isLocked && <Lock size={11} className="text-slate-500" />}
+                    </button>
+                    {sceneEditing && (
+                      <span className="inline-flex shrink-0">
+                        <button
+                          type="button"
+                          className="p-1 text-slate-400 hover:text-white disabled:opacity-30"
+                          disabled={revealIndex <= 0}
+                          aria-label={`Adelantar entrada de ${item.c.name}`}
+                          title="Adelantar en la secuencia de personajes"
+                          onClick={() => moveCharacterRevealOrder(item.id, -1)}
+                        ><ArrowUp size={12} /></button>
+                        <button
+                          type="button"
+                          className="p-1 text-slate-400 hover:text-white disabled:opacity-30"
+                          disabled={revealIndex === characters.length - 1}
+                          aria-label={`Atrasar entrada de ${item.c.name}`}
+                          title="Atrasar en la secuencia de personajes"
+                          onClick={() => moveCharacterRevealOrder(item.id, 1)}
+                        ><ArrowDown size={12} /></button>
+                      </span>
+                    )}
+                  </div>
                 );
               }
 
@@ -235,6 +284,28 @@ export const CompositorSidebar: React.FC<CompositorSidebarProps> = ({
               <span className="mt-0.5 text-[10px]">{selectedChar.isLocked ? 'Bloqueado' : 'Mover'}</span>
             </button>
           </div>
+
+          {sceneEditing && (
+            <button
+              type="button"
+              className={`flex items-center justify-center gap-1.5 p-1.5 rounded-lg text-xs font-semibold ${
+                selectedChar.isHidden
+                  ? 'bg-rose-500/20 text-rose-300'
+                  : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+              }`}
+              onClick={() => {
+                pushHistory();
+                setCharacters((previous) => previous.map((character) => character.id === selectedChar.id
+                  ? { ...character, isHidden: !character.isHidden }
+                  : character));
+              }}
+              title={selectedChar.isHidden ? 'El personaje empieza oculto' : 'El personaje aparece al entrar'}
+              aria-label={selectedChar.isHidden ? `Mostrar ${selectedChar.name} al entrar` : `Ocultar ${selectedChar.name} al entrar`}
+            >
+              {selectedChar.isHidden ? <EyeOff size={13} /> : <Eye size={13} />}
+              <span>{selectedChar.isHidden ? 'Oculto al entrar' : 'Visible al entrar'}</span>
+            </button>
+          )}
 
           <div className="flex items-center justify-between text-[11px] bg-slate-900 p-1.5 rounded">
             <span className="text-slate-400">Equipo</span>

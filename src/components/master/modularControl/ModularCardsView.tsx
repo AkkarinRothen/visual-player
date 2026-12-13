@@ -4,6 +4,7 @@ import { triggerHaptic } from '../../../utils/haptics';
 import type {
   Scene,
   SceneProp,
+  SceneVariant,
   Character,
   CharacterOnScreen,
   WeatherType,
@@ -23,9 +24,12 @@ export interface ModularCardsViewProps {
   scenes?: Scene[];
   sceneName: string;
   backgroundUrl: string;
+  activeVariantId?: string;
   onSelectScene?: (scene: Scene) => void;
+  onSelectSceneVariant?: (variant: SceneVariant) => void;
   onOpenScenePicker?: () => void;
   onCreateNewScene?: () => void;
+  onEditScene?: (scene: Scene) => void;
   onTriggerTransition?: () => void;
   onUploadBackground?: () => void;
   onQuickUploadBackgroundFile?: (file: File) => void;
@@ -39,6 +43,13 @@ export interface ModularCardsViewProps {
   onTogglePropVisibility?: (id: string) => void;
   onRemoveProp?: (id: string) => void;
   onSavePropsToScene?: () => void;
+  onSaveFullSceneState?: () => void;
+  onRestorePreparedScene?: () => void;
+  onRevealNextSceneCue?: () => void;
+  onUndoLastSceneReveal?: () => void;
+  lastSceneRevealLabel?: string;
+  presentationStep?: { label: string; index: number; total: number; elements?: string[] };
+  onResetSceneVisibility?: () => void;
   previousScene?: Scene | null;
   onReturnToPreviousScene?: () => void;
   sceneTransitionStyle?: 'fade' | 'cut' | 'dip_black';
@@ -99,9 +110,12 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
   scenes,
   sceneName,
   backgroundUrl,
+  activeVariantId,
   onSelectScene,
+  onSelectSceneVariant,
   onOpenScenePicker,
   onCreateNewScene,
+  onEditScene,
   onTriggerTransition,
   onUploadBackground,
   onQuickUploadBackgroundFile,
@@ -115,6 +129,13 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
   onTogglePropVisibility,
   onRemoveProp,
   onSavePropsToScene,
+  onSaveFullSceneState,
+  onRestorePreparedScene,
+  onRevealNextSceneCue,
+  onUndoLastSceneReveal,
+  lastSceneRevealLabel,
+  presentationStep,
+  onResetSceneVisibility,
   previousScene,
   onReturnToPreviousScene,
   sceneTransitionStyle,
@@ -287,9 +308,12 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
             scenes={scenes}
             sceneName={sceneName}
             backgroundUrl={backgroundUrl}
+            activeVariantId={activeVariantId}
             onSelectScene={onSelectScene}
+            onSelectSceneVariant={onSelectSceneVariant}
             onOpenScenePicker={onOpenScenePicker}
             onCreateNewScene={onCreateNewScene}
+            onEditScene={onEditScene}
             onTriggerTransition={isSimpleMode ? undefined : onTriggerTransition}
             onUploadBackground={onUploadBackground}
             onQuickUploadBackgroundFile={onQuickUploadBackgroundFile}
@@ -303,6 +327,14 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
             onTogglePropVisibility={onTogglePropVisibility}
             onRemoveProp={onRemoveProp}
             onSavePropsToScene={onSavePropsToScene}
+            onSaveFullSceneState={onSaveFullSceneState}
+            onRestorePreparedScene={onRestorePreparedScene}
+            onRevealNextSceneCue={onRevealNextSceneCue}
+            onUndoLastSceneReveal={onUndoLastSceneReveal}
+            lastSceneRevealLabel={lastSceneRevealLabel}
+            presentationStep={presentationStep}
+            onResetSceneVisibility={onResetSceneVisibility}
+            hasHiddenCharacters={characters.some((character) => character.isHidden === true && character.presence !== 'in_reserve')}
             previousScene={previousScene}
             onReturnToPreviousScene={onReturnToPreviousScene}
             sceneTransitionStyle={sceneTransitionStyle}
@@ -329,6 +361,7 @@ export const ModularCardsView: React.FC<ModularCardsViewProps> = ({
             onToggleCharacterVisibility={onToggleCharacterVisibility}
             onToggleSpotlightCharacter={onToggleSpotlightCharacter}
             onToggleAllCharactersVisibility={onToggleAllCharactersVisibility}
+            onRevealNextSceneCue={onRevealNextSceneCue}
             onQuickSummonCharacter={onQuickSummonCharacter}
             onOpenCharacterLibrary={onOpenCharacterLibrary}
             onCreateCharacter={onCreateCharacter}

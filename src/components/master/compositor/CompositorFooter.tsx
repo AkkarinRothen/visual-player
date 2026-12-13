@@ -8,6 +8,7 @@ export interface CompositorFooterProps {
   onUndo: () => void;
   onCancel: () => void;
   onSave: (directToLive: boolean) => void;
+  saveLabel?: string;
 }
 
 export const CompositorFooter: React.FC<CompositorFooterProps> = ({
@@ -17,6 +18,7 @@ export const CompositorFooter: React.FC<CompositorFooterProps> = ({
   onUndo,
   onCancel,
   onSave,
+  saveLabel,
 }) => {
   return (
     <footer className="compositor-footer px-4 py-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950/80">
@@ -51,7 +53,7 @@ export const CompositorFooter: React.FC<CompositorFooterProps> = ({
           disabled={isSaving}
         >
           <Check size={16} />
-          <span>{operationMode === 'live' ? 'Listo' : 'Guardar en Borrador'}</span>
+          <span>{saveLabel || (operationMode === 'live' ? 'Listo' : 'Guardar en Borrador')}</span>
         </button>
       </div>
     </footer>

@@ -28,6 +28,7 @@ import {
   Undo2,
   Monitor,
   Link2,
+  Wrench,
 } from 'lucide-react';
 import type { AoeTemplate, DisplayState, MapFogState, Scene, SceneProp } from '../../../../types';
 import { PROP_ZONES, snapPropToZoneHint } from '../../../../domain/display/propZones';
@@ -57,6 +58,7 @@ interface LiveStageSectionProps {
   onDropImageFile?: (file: File, normalizedX: number, normalizedY: number) => void;
   scenes?: Scene[];
   onSelectScene?: (scene: Scene) => void;
+  onOpenScenePicker?: () => void;
   onMoveCharacter: (id: string, normalizedX: number, normalizedY: number) => void;
   onStreamMoveCharacter?: (id: string, normalizedX: number, normalizedY: number) => void;
   onScaleCharacter?: (id: string, scale: number) => void;
@@ -97,6 +99,7 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
   onDropImageFile,
   scenes = [],
   onSelectScene,
+  onOpenScenePicker,
   onMoveCharacter,
   onStreamMoveCharacter,
   onScaleCharacter,
@@ -120,6 +123,8 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
   const [tapToMoveEnabled, setTapToMoveEnabled] = useState(false);
   const [tapToPlacePropEnabled, setTapToPlacePropEnabled] = useState(false);
   const [pingModeEnabled, setPingModeEnabled] = useState(false);
+  // Phones only: the map tools are folded behind one button (see mobileControlArea.css)
+  const [areToolsOpen, setAreToolsOpen] = useState(false);
   const [pingColor, setPingColor] = useState<string>('#fbbf24');
   const [fogModeEnabled, setFogModeEnabled] = useState(false);
   const [fogBrushAction, setFogBrushAction] = useState<'reveal' | 'cover'>('reveal');
@@ -514,6 +519,7 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
   };
 
   return (
+    <>
     <section
       ref={stageRef}
       className="modular-stage-wrapper"
@@ -534,6 +540,7 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
     >
       {/* Live indicator pill + Quick Map Cycle HUD */}
       <div
+        className="modular-stage-top-hud"
         style={{
           position: 'absolute',
           top: '10px',
@@ -586,8 +593,19 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
             >
               <ChevronLeft size={16} />
             </button>
-            <span
+            <button
+              type="button"
+              className="stage-fx-pill"
+              onClick={onOpenScenePicker}
+              disabled={!onOpenScenePicker}
+              aria-label={`Elegir escena. Ahora: ${liveState.sceneName || 'sin escena'}`}
               style={{
+                display: 'block',
+                border: 0,
+                background: 'transparent',
+                color: 'inherit',
+                font: 'inherit',
+                cursor: onOpenScenePicker ? 'pointer' : 'default',
                 maxWidth: '125px',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
@@ -598,7 +616,7 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
             >
               {liveState.sceneName || 'Mapa'}
               {activeSceneIndex >= 0 ? ` (${activeSceneIndex + 1}/${scenes.length})` : ''}
-            </span>
+            </button>
             <button
               type="button"
               className="stage-hud-btn"
@@ -619,7 +637,31 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
       </div>
 
       {/* Floating actions */}
-      <div className="modular-stage-floating-actions">
+      <div
+        className={`modular-stage-floating-actions ${areToolsOpen ? 'is-tools-open' : ''}`}
+        onClick={(e) => {
+          // Fold after picking a tool; formations and AoE keep their own menu open
+          const button = (e.target as HTMLElement).closest('button');
+          if (button?.parentElement === e.currentTarget && !button.matches('.modular-stage-tools-toggle')) {
+            setAreToolsOpen(false);
+          }
+        }}
+      >
+        <button
+          type="button"
+          data-testid="stage-tools-toggle"
+          className="modular-stage-btn modular-stage-tools-toggle"
+          onClick={() => {
+            triggerHaptic('light');
+            setAreToolsOpen((prev) => !prev);
+          }}
+          aria-expanded={areToolsOpen}
+          aria-label={areToolsOpen ? 'Cerrar herramientas del mapa' : 'Abrir herramientas del mapa'}
+          title="Herramientas del mapa"
+        >
+          {areToolsOpen ? <X size={20} /> : <Wrench size={20} />}
+        </button>
+
         <button
           type="button"
           data-testid="stage-player-mirror-btn"
@@ -1989,5 +2031,17 @@ export const LiveStageSection: React.FC<LiveStageSectionProps> = ({
         </div>
       )}
     </section>
+    {isPlayerMirrorView && (() => {
+      const stillHidden = [
+        ...(liveState.props || []).filter((prop) => prop.visible === false).map((prop) => prop.name),
+        ...liveState.characters.filter((character) => character.isHidden === true && character.presence !== 'in_reserve').map((character) => character.privateLabel || character.name),
+      ];
+      return stillHidden.length > 0 ? (
+        <div data-testid="player-preview-hidden-items" style={{ marginTop: '6px', padding: '6px 9px', borderRadius: '8px', border: '1px solid rgba(251,191,36,0.4)', background: 'rgba(15,23,42,0.9)', color: '#fde68a', fontSize: '0.68rem', lineHeight: 1.35 }}>
+          <strong>Fuera de la vista del público:</strong> {stillHidden.join(', ')}
+        </div>
+      ) : null;
+    })()}
+    </>
   );
 };

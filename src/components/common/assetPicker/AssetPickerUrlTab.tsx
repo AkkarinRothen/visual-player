@@ -3,6 +3,7 @@ import { Check, ExternalLink } from 'lucide-react';
 import type { AssetPickerUrlTabProps } from './assetPickerTypes';
 
 export const AssetPickerUrlTab: React.FC<AssetPickerUrlTabProps> = ({
+  libraryImportMode = false,
   customUrlInput,
   setCustomUrlInput,
   assetName,
@@ -102,7 +103,7 @@ export const AssetPickerUrlTab: React.FC<AssetPickerUrlTabProps> = ({
           }}
         >
           <Check size={18} />
-          <span>Usar Enlace</span>
+          <span>{libraryImportMode ? 'Importar enlace a la biblioteca' : 'Usar Enlace'}</span>
         </button>
       </div>
     </div>

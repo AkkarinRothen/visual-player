@@ -16,6 +16,7 @@ export const ComposerTouchModeBar: React.FC<ComposerTouchModeBarProps> = ({
 }) => {
   return (
     <div
+      className="composer-mode-bar"
       style={{
         background: '#090d16',
         borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
@@ -25,10 +26,11 @@ export const ComposerTouchModeBar: React.FC<ComposerTouchModeBarProps> = ({
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '8px',
+        flexShrink: 0,
         zIndex: 80,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div className="composer-modes" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <button
           type="button"
           onClick={() => setTouchMode('characters')}
@@ -94,7 +96,7 @@ export const ComposerTouchModeBar: React.FC<ComposerTouchModeBarProps> = ({
       </div>
 
       {onSelectTemplate && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <div className="composer-templates" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           <span style={{ fontSize: '0.72rem', color: '#64748b', marginRight: '2px' }}>Plantillas:</span>
           <button
             type="button"

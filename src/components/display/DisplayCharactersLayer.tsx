@@ -46,6 +46,10 @@ type StageItem =
   | { type: 'prop'; data: SceneProp; zIndex: number }
   | { type: 'occlusion'; data: SceneOcclusionRegion; zIndex: number };
 
+const prefersReducedMotion = () => typeof window !== 'undefined'
+  && typeof window.matchMedia === 'function'
+  && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 interface ExitingStageItem {
   item: StageItem;
   directive: ElementTransitionDirective;
@@ -72,14 +76,17 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
   const prevItemsRef = useRef<StageItem[]>([]);
   const [exitingItems, setExitingItems] = useState<ExitingStageItem[]>([]);
   const [failedAvatarUrls, setFailedAvatarUrls] = useState<Set<string>>(() => new Set());
+  const reducedMotion = prefersReducedMotion();
 
   // Current active stage items
   const currentStageItems: StageItem[] = [
-    ...characters.map((c, i) => ({
+    ...characters
+      .filter((character) => character.isHidden !== true && character.presence !== 'in_reserve')
+      .map((c, i) => ({
       type: 'character' as const,
       data: c,
       zIndex: c.zIndex !== undefined ? c.zIndex : i + 1,
-    })),
+      })),
     ...props
       .filter((p) => p.visible !== false)
       .map((p) => ({
@@ -96,22 +103,26 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
 
   // Detect exiting items
   useEffect(() => {
-    const currentIds = new Set([
-      ...characters.map((c) => c.id),
-      ...props.map((p) => p.id),
-    ]);
+    const currentIds = new Set(currentStageItems
+      .filter((item) => item.type !== 'occlusion')
+      .map((item) => `${item.type}:${item.data.id}`));
 
     const exitingDirectives = activeTransitions.filter((t) => t.direction === 'exit');
+    const shouldAnimateExit = !prefersReducedMotion();
 
     for (const directive of exitingDirectives) {
-      if (!currentIds.has(directive.targetId)) {
+      const targetKey = `${directive.targetType}:${directive.targetId}`;
+      if (shouldAnimateExit && !currentIds.has(targetKey)) {
         // Find previous item
         const prevItem = prevItemsRef.current.find(
-          (item) => item.data.id === directive.targetId
+          (item) => item.type === directive.targetType && item.data.id === directive.targetId
         );
         if (prevItem) {
           setExitingItems((prev) => {
-            if (prev.some((e) => e.item.data.id === directive.targetId)) return prev;
+            if (prev.some((e) => (
+              e.directive.targetType === directive.targetType
+              && e.item.data.id === directive.targetId
+            ))) return prev;
             return [
               ...prev,
               {
@@ -156,12 +167,12 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
         // Find active transition directive for this item
         const transition = isExiting
           ? exitDirective
-          : activeTransitions.find((t) => t.targetId === item.data.id);
+          : activeTransitions.find((t) => t.targetType === item.type && t.targetId === item.data.id);
 
         let animClass = '';
-        let animDurationMs = transition?.durationMs || 500;
+        let animDurationMs = reducedMotion ? 0 : transition?.durationMs || 500;
 
-        if (transition && transition.animation !== 'instant') {
+        if (!reducedMotion && transition && transition.animation !== 'instant') {
           if (transition.direction === 'exit' || isExiting) {
             animClass = `anim-exit-${transition.animation.replace('slide-', 'slide-')}`;
           } else {
@@ -497,7 +508,7 @@ export const DisplayCharactersLayer: React.FC<DisplayCharactersLayerProps> = ({
                             <img
                               src={char.avatarUrl}
                               alt={publicDisplayName}
-                              className="standee-proportional-img"
+                              className={`standee-proportional-img ${char.avatarUrl.startsWith('data:image/svg+xml') ? 'is-vector' : ''}`}
                               data-silhouette={isAppearanceHidden ? 'true' : undefined}
                               style={
                                 isAppearanceHidden
