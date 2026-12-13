@@ -16,7 +16,10 @@ interface UseMasterConnectionOptions {
 export function useMasterConnection(options: UseMasterConnectionOptions = {}) {
   const { initialRoomCode, pairingSecret, onFullStateRequested } = options;
   const [roomCode, setRoomCode] = useState<string>(initialRoomCode || '');
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('disconnected');
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(
+    // With a room to join, the first attempt starts on mount: never report "no Mesa" before trying
+    initialRoomCode ? 'connecting' : 'disconnected'
+  );
   const [latencyMs, setLatencyMs] = useState<number>(0);
   const [mesaTelemetry, setMesaTelemetry] = useState<MesaTelemetryInfo | null>(() =>
     sessionCommandBus.getMesaTelemetry()
@@ -40,6 +43,7 @@ export function useMasterConnection(options: UseMasterConnectionOptions = {}) {
       await peerService.connectAsMaster(code);
     } catch (e) {
       console.error('Master connection failed:', e);
+      setConnectionStatus(peerService.getStatus());
     }
   }, []);
 
@@ -75,8 +79,13 @@ export function useMasterConnection(options: UseMasterConnectionOptions = {}) {
       }
     };
 
+    // onStatusChange replays the current status on subscribe. While the session token is being
+    // requested that is still 'disconnected', although the first attempt is already under way.
+    let isInitialReplay = true;
     const unsubStatus = peerService.onStatusChange((status, _, lat) => {
-      setConnectionStatus(status);
+      setConnectionStatus(
+        isInitialReplay && initialRoomCode && status === 'disconnected' ? 'connecting' : status
+      );
       if (lat !== undefined) {
         setLatencyMs(lat);
       }
@@ -96,6 +105,7 @@ export function useMasterConnection(options: UseMasterConnectionOptions = {}) {
       }
       prevStatus = status;
     });
+    isInitialReplay = false;
 
     const unsubMsg = peerService.onMessage(async (msg: any) => {
       if (msg.type === 'REQUEST_FULL_STATE') {

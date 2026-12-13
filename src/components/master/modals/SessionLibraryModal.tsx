@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { toast } from 'sonner';
 import type {
   Campaign,
   GameSession,
@@ -148,6 +149,62 @@ export const SessionLibraryModal: React.FC<SessionLibraryModalProps> = ({
     });
     return map;
   }, [campaignsList]);
+
+  const getOutdatedSceneCount = (session: GameSession) => {
+    const sourceCampaign = campaignsList.find((campaign) => campaign.id === session.campaignId);
+    if (!sourceCampaign) return 0;
+    return (session.frozenScenes || []).filter((frozenScene) => {
+      const sourceScene = sourceCampaign.scenes.find((scene) => scene.id === frozenScene.id);
+      return sourceScene && JSON.stringify(sourceScene) !== JSON.stringify(frozenScene);
+    }).length;
+  };
+
+  const handleUpdateScenesFromCampaign = async (session: GameSession) => {
+    const [latestSession, latestCampaign] = await Promise.all([
+      db.sessions.get(session.id),
+      db.campaigns.get(session.campaignId),
+    ]);
+    if (!latestSession || !latestCampaign) {
+      toast.error('No se pudo leer la preparación o su campaña.');
+      return;
+    }
+
+    const outdatedScenes = (latestSession.frozenScenes || []).filter((frozenScene) => {
+      const sourceScene = latestCampaign.scenes.find((scene) => scene.id === frozenScene.id);
+      return sourceScene && JSON.stringify(sourceScene) !== JSON.stringify(frozenScene);
+    });
+    if (outdatedScenes.length === 0) {
+      await refreshSessions(selectedCampaignId);
+      toast.success('Las escenas de la preparación ya están al día.');
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Se reemplazarán ${outdatedScenes.length} ${outdatedScenes.length === 1 ? 'copia de escena' : 'copias de escenas'} de «${latestSession.name}» por la versión actual del Taller. Esto también reemplaza cambios locales en esas copias. El borrador y lo publicado en la Mesa no cambiarán. ¿Continuar?`
+    );
+    if (!confirmed) return;
+
+    const sourceScenesById = new Map(latestCampaign.scenes.map((scene) => [scene.id, scene]));
+    const updatedFrozenScenes = (latestSession.frozenScenes || []).map((frozenScene) => {
+      const sourceScene = sourceScenesById.get(frozenScene.id);
+      return sourceScene && JSON.stringify(sourceScene) !== JSON.stringify(frozenScene)
+        ? JSON.parse(JSON.stringify(sourceScene))
+        : frozenScene;
+    });
+    try {
+      await db.sessions.update(latestSession.id, {
+        frozenScenes: updatedFrozenScenes,
+        revision: (latestSession.revision || 1) + 1,
+        updatedAt: Date.now(),
+      });
+      await refreshSessions(selectedCampaignId);
+      setActiveMenuId(null);
+      toast.success(`${outdatedScenes.length} ${outdatedScenes.length === 1 ? 'escena actualizada' : 'escenas actualizadas'} desde el Taller. El borrador y la Mesa siguen igual.`);
+    } catch (error) {
+      console.error('No se pudieron actualizar las escenas de la preparación desde la campaña:', error);
+      toast.error('No se pudieron actualizar las escenas de esta preparación.');
+    }
+  };
 
   const availableTags = useMemo(() => {
     const tagsSet = new Set<string>();
@@ -468,6 +525,8 @@ export const SessionLibraryModal: React.FC<SessionLibraryModalProps> = ({
           onPrepareNextSession={(session) => handleOpenPrepareNext(session)}
           onCreateForNewGroup={(session) => handleOpenNewGroup(session)}
           onEvaluateReadiness={(session) => setEvaluatingReadinessSession(session)}
+          getOutdatedSceneCount={getOutdatedSceneCount}
+          onUpdateScenesFromCampaign={(session) => void handleUpdateScenesFromCampaign(session)}
         />
 
         {activeTab !== 'trash' && (

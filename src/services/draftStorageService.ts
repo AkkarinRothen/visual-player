@@ -1,6 +1,7 @@
 import type { CharacterOnScreen, Scene } from '../types';
 import { db } from '../db';
 import { generateId } from '../db/dbUtils';
+import { clampBackgroundOffset, normalizeCharacterStagePosition } from '../domain/display/stageCoordinates';
 
 export interface SceneDraftState {
   campaignId: string;
@@ -8,6 +9,8 @@ export interface SceneDraftState {
   sceneName: string;
   characters: CharacterOnScreen[];
   bgOffset: { x: number; y: number };
+  /** Present when bgOffset is a percentage of the stage; older drafts stored screen pixels. */
+  bgOffsetUnit?: 'percent';
   editorZoom: number;
   selectedCharId: string | null;
   activeTab: 'figures' | 'background' | 'nudge';
@@ -56,7 +59,15 @@ export function getSceneDraft(campaignId: string, sceneId: string): SceneDraftSt
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SceneDraftState;
     if (parsed && parsed.sceneId === sceneId && Array.isArray(parsed.characters)) {
-      return parsed;
+      return {
+        ...parsed,
+        characters: parsed.characters.map(normalizeCharacterStagePosition),
+        // The old canvas was at most 1000 px wide, so 10 px were about 1% of the stage.
+        bgOffset: parsed.bgOffsetUnit === 'percent' || !parsed.bgOffset
+          ? parsed.bgOffset || { x: 0, y: 0 }
+          : clampBackgroundOffset({ x: parsed.bgOffset.x / 10, y: parsed.bgOffset.y / 10 }),
+        bgOffsetUnit: 'percent',
+      };
     }
   } catch (err) {
     console.warn('Error leyendo borrador:', err);
@@ -99,6 +110,6 @@ export function createSceneCopyFromDraft(originalScene: Scene, draft: SceneDraft
     id: generateId('scene'),
     name: `${originalScene.name} (Copia Borrador)`,
     activeCharacters: [...draft.characters],
-    focalPoint: draft.bgOffset,
+    backgroundOffset: { ...draft.bgOffset },
   };
 }

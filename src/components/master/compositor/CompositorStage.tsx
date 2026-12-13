@@ -47,6 +47,7 @@ export interface CompositorStageProps {
   campaign?: Campaign | null;
   canSavePreset?: boolean;
   backgroundUrl?: string;
+  showHiddenEntities?: boolean;
   onOpenBackgroundPicker?: () => void;
   onApplyLayoutTemplate: (template: SceneLayoutTemplate) => void;
   tacticalGrid: TacticalGridConfig;
@@ -72,6 +73,7 @@ export const CompositorStage: React.FC<CompositorStageProps> = ({
   campaign,
   canSavePreset = true,
   backgroundUrl,
+  showHiddenEntities = false,
   onOpenBackgroundPicker,
   onApplyLayoutTemplate,
   tacticalGrid,
@@ -147,6 +149,7 @@ export const CompositorStage: React.FC<CompositorStageProps> = ({
                     transform: 'translate(-50%, 0)',
                     zIndex: isSelected ? 99 : item.zIndex,
                     touchAction: 'none',
+                    opacity: showHiddenEntities && char.isHidden ? 0.42 : 1,
                   }}
                   onPointerDown={(e) =>
                     handlePointerDown(e, { type: 'character', id: char.id }, posX, posY, char.isLocked)
@@ -188,7 +191,7 @@ export const CompositorStage: React.FC<CompositorStageProps> = ({
                         : 'bg-slate-900/80 text-slate-200 border border-slate-700'
                     }`}
                   >
-                    {char.name}
+                    {char.name}{showHiddenEntities && char.isHidden ? ' (Oculto)' : ''}
                     {char.isLocked && <Lock size={9} className="inline ml-1 text-slate-400" />}
                   </div>
                 </div>
@@ -197,8 +200,7 @@ export const CompositorStage: React.FC<CompositorStageProps> = ({
 
             // PROP RENDERING
             const prop = item.data;
-            if (prop.visible === false) return null;
-
+            if (prop.visible === false && !showHiddenEntities) return null;
             const isSelected =
               selectedEntity?.type === 'prop' && selectedEntity.id === prop.id;
             const posX = prop.normalizedX;
@@ -219,6 +221,7 @@ export const CompositorStage: React.FC<CompositorStageProps> = ({
                   transform: anchor === 'center' ? 'translate(-50%, 50%)' : 'translate(-50%, 0)',
                   zIndex: isSelected ? 99 : item.zIndex,
                   touchAction: 'none',
+                  opacity: showHiddenEntities && prop.visible === false ? 0.35 : 1,
                 }}
                 onPointerDown={(e) =>
                   handlePointerDown(e, { type: 'prop', id: prop.id }, posX, posY, prop.isLocked)
@@ -250,7 +253,7 @@ export const CompositorStage: React.FC<CompositorStageProps> = ({
                       : 'bg-slate-900/80 text-purple-200 border border-purple-800/60'
                   }`}
                 >
-                  {prop.name}
+                  {prop.name}{showHiddenEntities && prop.visible === false ? ' (Oculta)' : ''}
                 </div>
               </div>
             );

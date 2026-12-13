@@ -33,6 +33,11 @@ dist-ssr
 /test_*.png
 /scratch_*
 
+# Playwright end-to-end results
+/test-results/
+/playwright-report/
+/blob-report/
+
 # Packs de recursos (.vppack): pesan >100 MB y contienen arte de terceros.
 # Se generan con `npm run pack:create` y se distribuyen fuera del repositorio.
 /packs/

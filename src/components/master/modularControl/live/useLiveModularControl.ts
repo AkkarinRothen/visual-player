@@ -12,6 +12,7 @@ import type {
 import type { SelectedAssetResult } from '../../../common/AssetPickerModal';
 import { registerOptimizedAsset, type StoredAsset } from '../../../../db';
 import { optimizeImage } from '../../../../utils/imageOptimizer';
+import { registerImmutableAsset } from '../../../../db';
 import {
   alignBattleRanks,
   snapCharactersToGrid,
@@ -348,8 +349,8 @@ export function useLiveModularControl({
         position: 'center-right',
         scale: 1.0,
         zIndex: (liveState.characters.length + 1) * 2,
-        normalizedX: 0.5,
-        normalizedY: 0.5,
+        normalizedX: 50,
+        normalizedY: 0,
         isHidden: false,
         isSpeaking: false,
       };
@@ -479,26 +480,37 @@ export function useLiveModularControl({
       let finalUrl = '';
 
       try {
-        const optimized = await optimizeImage(file, 'prop');
+        const optimized = await optimizeImage(file, 'prop', { keepOriginal: true });
         const stored = await registerOptimizedAsset({
           name: cleanName,
           type: 'image',
           dataUrl: optimized.dataUrl,
           thumbnailUrl: optimized.thumbnailUrl,
+          originalDataUrl: optimized.originalDataUrl,
+          isOriginalFile: optimized.isOriginalFile,
           originalSize: optimized.originalSize,
           optimizedSize: optimized.optimizedSize,
+          sourceDimensions: optimized.sourceDimensions,
           sha256: optimized.sha256,
           dimensions: { width: optimized.width, height: optimized.height },
         });
-        finalUrl = stored.dataUrl;
+        finalUrl = stored.originalDataUrl || optimized.originalDataUrl || stored.dataUrl;
       } catch {
         // Fallback when Canvas 2D is unavailable (e.g. restricted WebView or test jsdom)
-        finalUrl = await new Promise<string>((resolve, reject) => {
+        const originalUrl = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result || ''));
           reader.onerror = () => reject(reader.error);
           reader.readAsDataURL(file);
         });
+        try {
+          const stored = await registerImmutableAsset(cleanName, 'image', originalUrl);
+          finalUrl = stored.dataUrl;
+        } catch (error) {
+          console.warn('No se pudo guardar la imagen arrastrada en Mi Biblioteca:', error);
+          finalUrl = originalUrl;
+          toast.error('La imagen se agregó al mapa, pero no se pudo guardar en Mi Biblioteca.');
+        }
       }
 
       if (!finalUrl) return;
@@ -566,7 +578,7 @@ export function useLiveModularControl({
     const category = asset.category || 'asset';
 
     if (category === 'background') {
-      onUpdateDisplayField?.('backgroundUrl', asset.dataUrl, `Fondo desde pack: ${asset.name}`);
+      onUpdateDisplayField?.('backgroundUrl', asset.originalDataUrl || asset.dataUrl, `Fondo desde pack: ${asset.name}`);
       return;
     }
 
@@ -576,7 +588,7 @@ export function useLiveModularControl({
         id: newId,
         characterId: asset.id,
         name: asset.name,
-        avatarUrl: asset.dataUrl,
+        avatarUrl: asset.originalDataUrl || asset.dataUrl,
         position: 'center-right',
         scale: category === 'token' ? 0.8 : 1.0,
         zIndex: (liveState.characters.length + 1) * 2,
@@ -598,7 +610,7 @@ export function useLiveModularControl({
       id: `prop_${Date.now()}`,
       assetId: asset.id,
       name: asset.name,
-      assetUrl: asset.dataUrl,
+      assetUrl: asset.originalDataUrl || asset.dataUrl,
       normalizedX: 50,
       normalizedY: 50,
       scale: 1,

@@ -1,3 +1,4 @@
+import { SceneThumbnail } from '../../ui/SceneThumbnail';
 import React, { useState } from 'react';
 import { confirmDialog } from '../../ui/confirmDialogStore';
 import { toast } from 'sonner';
@@ -46,6 +47,7 @@ import {
   Search,
   LayoutGrid,
 } from 'lucide-react';
+import { reinsertScene } from '../../../domain/display/preparedScene';
 import { ToggleSwitch } from '../../ui/ToggleSwitch';
 import { ClassicMapImagesSection } from './ClassicMapImagesSection';
 
@@ -54,6 +56,8 @@ export interface MasterMainTabsProps {
   sessionViewMode: 'session' | 'classic';
   setActiveTab: (tab: 'live' | 'moments' | 'combat' | 'notes' | 'library') => void;
   campaign: Campaign | null;
+  /** Latest campaign, for toast buttons pressed after this view changed */
+  campaignRef: React.MutableRefObject<Campaign | null>;
   setCampaign: React.Dispatch<React.SetStateAction<Campaign | null>>;
   currentScene: Scene | null;
   activeDisplay: DisplayState;
@@ -100,6 +104,8 @@ export interface MasterMainTabsProps {
   onOpenResourcePacks?: () => void;
   onSavePropsToScene?: () => void;
   onSwitchToModularView?: () => void;
+  onRevealNextSceneCue?: () => void;
+  onResetSceneVisibility?: () => void;
 }
 
 export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
@@ -107,6 +113,7 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
   sessionViewMode,
   setActiveTab,
   campaign,
+  campaignRef,
   setCampaign,
   currentScene,
   activeDisplay,
@@ -149,6 +156,8 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
   onOpenResourcePacks,
   onSavePropsToScene,
   onSwitchToModularView,
+  onRevealNextSceneCue,
+  onResetSceneVisibility,
 }) => {
   const [classicMapQuery, setClassicMapQuery] = useState('');
   const allScenes = campaign?.scenes || [];
@@ -358,23 +367,44 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
               {filteredClassicScenes.map((sc) => {
                 const isSelected = activeDisplay.currentSceneId === sc.id;
                 return (
-                  <button
-                    key={sc.id}
-                    className={`scene-card ${isSelected ? 'selected' : ''}`}
-                    onClick={() => selectScene(sc)}
-                  >
-                    <div
-                      className="scene-thumb"
-                      style={{ backgroundImage: `url(${sc.backgroundUrl})` }}
+                  <div key={sc.id} style={{ position: 'relative' }}>
+                    <button
+                      className={`scene-card ${isSelected ? 'selected' : ''}`}
+                      onClick={() => selectScene(sc)}
                     >
-                      {isSelected && (
-                        <div className="active-badge">
-                          {operationMode === 'live' ? 'EN PANTALLA' : 'BORRADOR'}
-                        </div>
-                      )}
-                    </div>
-                    <span className="scene-name">{sc.name}</span>
-                  </button>
+                      <div
+                        className="scene-thumb"
+                      >
+                        <SceneThumbnail src={sc.backgroundUrl} className="scene-thumbnail-fill" />
+                        {isSelected && (
+                          <div className="active-badge">
+                            {operationMode === 'live' ? 'EN PANTALLA' : 'BORRADOR'}
+                          </div>
+                        )}
+                      </div>
+                      <span className="scene-name">{sc.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary-sm"
+                      aria-label={`Editar ${sc.name}`}
+                      title={`Editar condiciones e imágenes de ${sc.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditSceneModal(sc);
+                      }}
+                      style={{
+                        position: 'absolute',
+                        top: '6px',
+                        right: '6px',
+                        padding: '4px 6px',
+                        minWidth: 'auto',
+                        zIndex: 2,
+                      }}
+                    >
+                      <Edit size={12} />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -399,6 +429,9 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
               toast.success(`"${prop.name}" aplicada como fondo del mapa`);
             }}
             onSavePropsToScene={onSavePropsToScene}
+            onRevealNextSceneCue={onRevealNextSceneCue}
+            onResetSceneVisibility={onResetSceneVisibility}
+            hasHiddenCharacters={activeDisplay.characters.some((character) => character.isHidden === true && character.presence !== 'in_reserve')}
           />
 
           {/* 3. Ambient Audio Bar for Current Scene */}
@@ -864,7 +897,7 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
             <div className="library-list">
               {campaign?.scenes.map((sc) => (
                 <div key={sc.id} className="library-item">
-                  <img src={sc.backgroundUrl} alt={sc.name} className="item-thumb" />
+                  <SceneThumbnail src={sc.backgroundUrl} alt={sc.name} className="item-thumb" />
                   <div className="item-info">
                     <span className="item-title">{sc.name}</span>
                     <span className="item-subtitle">{sc.subtitle || 'Sin subtítulo'}</span>
@@ -891,10 +924,24 @@ export const MasterMainTabs: React.FC<MasterMainTabsProps> = ({
                             confirmLabel: 'Eliminar',
                           })
                         ) {
+                          const deletedIndex = campaign.scenes.findIndex((s) => s.id === sc.id);
                           const updatedScenes = campaign.scenes.filter((s) => s.id !== sc.id);
                           const updatedCamp = { ...campaign, scenes: updatedScenes };
                           await updateCampaign(updatedCamp);
                           setCampaign(updatedCamp);
+                          toast(`Escenario "${sc.name}" eliminado`, {
+                            action: {
+                              label: 'Deshacer',
+                              onClick: () => {
+                                const current = campaignRef.current;
+                                if (!current || current.id !== campaign.id) return;
+                                const restored = { ...current, scenes: reinsertScene(current.scenes, sc, deletedIndex) };
+                                campaignRef.current = restored;
+                                setCampaign(restored);
+                                updateCampaign(restored).catch(() => toast.error('No se pudo recuperar el escenario.'));
+                              },
+                            },
+                          });
                         }
                       }}
                       title="Eliminar Escenario"

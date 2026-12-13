@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type {
   Campaign,
   Character,
   DisplayState,
   Scene,
+  SceneVariant,
   CharacterOnScreen,
   DMFavoriteItem,
 } from '../../../types';
@@ -18,6 +19,7 @@ import { LiveModalsSection } from './live/LiveModalsSection';
 import { LiveDrawersSection } from './live/LiveDrawersSection';
 import { optimizeUploadedImage } from '../../../utils/imageOptimizer';
 import { triggerHaptic } from '../../../utils/haptics';
+import { registerImmutableAsset, registerOptimizedAsset } from '../../../db';
 
 export interface LiveModularControlPanelProps {
   campaign: Campaign | null;
@@ -36,9 +38,18 @@ export interface LiveModularControlPanelProps {
     description: string
   ) => void;
   onSelectScene?: (scene: Scene) => void;
+  onSelectSceneVariant?: (variant: SceneVariant) => void;
   onOpenScenePicker?: () => void;
   onCreateNewScene?: () => void;
+  onEditScene?: (scene: Scene) => void;
   onSavePropsToScene?: () => void;
+  onSaveFullSceneState?: () => void;
+  onRestorePreparedScene?: () => void;
+  onRevealNextSceneCue?: () => void;
+  onUndoLastSceneReveal?: () => void;
+  lastSceneRevealLabel?: string;
+  presentationStep?: { label: string; index: number; total: number; elements?: string[] };
+  onResetSceneVisibility?: () => void;
   previousScene?: Scene | null;
   onReturnToPreviousScene?: () => void;
   onSaveAtmosphereToScene?: () => void;
@@ -89,9 +100,17 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
     isSimpleMode = false,
     mesaAspectRatio,
     onSelectScene,
+    onSelectSceneVariant,
     onOpenScenePicker,
     onCreateNewScene,
+    onEditScene,
     onSavePropsToScene,
+    onSaveFullSceneState,
+    onRevealNextSceneCue,
+    onUndoLastSceneReveal,
+    lastSceneRevealLabel,
+    presentationStep,
+    onResetSceneVisibility,
     onTriggerTransition,
     onOpenCharacterLibrary,
     onOpenQuickDialogue,
@@ -215,10 +234,29 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
   const handleQuickUploadBackgroundFile = async (file: File) => {
     setIsUploadingGalleryBg(true);
     try {
-      const optimized = await optimizeUploadedImage(file, 'background');
+      const optimized = await optimizeUploadedImage(file, 'background', { keepOriginal: true });
       if (optimized?.dataUrl) {
+        let selectedUrl = optimized.originalDataUrl || optimized.dataUrl;
+        try {
+          const stored = await registerOptimizedAsset({
+            name: file.name.replace(/\.[^.]+$/, '') || 'Mapa desde galería',
+            type: 'image',
+            dataUrl: optimized.dataUrl,
+            thumbnailUrl: optimized.thumbnailUrl,
+            originalDataUrl: optimized.originalDataUrl,
+            isOriginalFile: optimized.isOriginalFile,
+            originalSize: optimized.originalSize,
+            optimizedSize: optimized.optimizedSize,
+            sourceDimensions: optimized.sourceDimensions,
+            sha256: optimized.sha256,
+            dimensions: { width: optimized.width, height: optimized.height },
+          });
+          selectedUrl = stored.originalDataUrl || selectedUrl || stored.dataUrl;
+        } catch (error) {
+          console.warn('No se pudo guardar el fondo en Mi Biblioteca:', error);
+        }
         handleBackgroundSelected({
-          url: optimized.dataUrl,
+          url: selectedUrl,
           name: file.name || 'Mapa desde galería',
           type: 'image',
         });
@@ -233,12 +271,20 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string' && reader.result) {
-        handleBackgroundSelected({
-          url: reader.result,
-          name: file.name || 'Mapa desde galería',
-          type: 'image',
+        void registerImmutableAsset(
+          file.name.replace(/\.[^.]+$/, '') || 'Mapa desde galería',
+          'image',
+          reader.result
+        ).catch((error) => {
+          console.warn('No se pudo guardar el fondo en Mi Biblioteca:', error);
+        }).finally(() => {
+          handleBackgroundSelected({
+            url: reader.result as string,
+            name: file.name || 'Mapa desde galería',
+            type: 'image',
+          });
+          triggerHaptic('confirm');
         });
-        triggerHaptic('confirm');
       }
       setIsUploadingGalleryBg(false);
     };
@@ -270,6 +316,7 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
         ) : (
           <>
             <LiveStageSection
+          onOpenScenePicker={onOpenScenePicker}
           liveState={liveState}
           isConnected={isConnected}
           isSimpleMode={isSimpleMode}
@@ -457,17 +504,8 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
           onOpenCommandPalette={() => {
             window.dispatchEvent(new CustomEvent('vp:open-command-palette'));
           }}
+          onCollapseStage={() => setIsMobileStageCollapsed(true)}
         />
-            <button
-              type="button"
-              className="modular-mobile-collapse-stage-pill"
-              data-testid="mobile-stage-collapse-btn"
-              onClick={() => setIsMobileStageCollapsed(true)}
-              title="Plegar visor para ver más espacio en la lista"
-            >
-              <ChevronUp size={13} />
-              <span>Plegar visor</span>
-            </button>
           </>
         )}
       </div>
@@ -557,9 +595,12 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
           scenes={campaign?.scenes}
           sceneName={liveState.sceneName}
           backgroundUrl={liveState.backgroundUrl}
+          activeVariantId={liveState.activeVariantId}
           onSelectScene={onSelectScene}
+          onSelectSceneVariant={onSelectSceneVariant}
           onOpenScenePicker={onOpenScenePicker}
           onCreateNewScene={onCreateNewScene}
+          onEditScene={onEditScene}
           onTriggerTransition={onTriggerTransition}
           onUploadBackground={handleOpenUploadBackground}
           onQuickUploadBackgroundFile={handleQuickUploadBackgroundFile}
@@ -587,6 +628,13 @@ export const LiveModularControlPanel: React.FC<LiveModularControlPanelProps> = (
           onTogglePropVisibility={handleTogglePropVisibility}
           onRemoveProp={handleRemoveProp}
           onSavePropsToScene={onSavePropsToScene}
+          onSaveFullSceneState={onSaveFullSceneState}
+          onRestorePreparedScene={props.onRestorePreparedScene}
+          onRevealNextSceneCue={onRevealNextSceneCue}
+          onUndoLastSceneReveal={onUndoLastSceneReveal}
+          lastSceneRevealLabel={lastSceneRevealLabel}
+          presentationStep={presentationStep}
+          onResetSceneVisibility={onResetSceneVisibility}
           previousScene={props.previousScene}
           onReturnToPreviousScene={props.onReturnToPreviousScene}
           sceneTransitionStyle={liveState.sceneTransitionStyle || 'fade'}

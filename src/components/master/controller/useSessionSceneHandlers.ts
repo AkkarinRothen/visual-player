@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { applySceneVariantToDisplay } from '../../../domain/display/sceneStateSnapshot';
 import type {
   Campaign,
   Character,
@@ -71,40 +72,16 @@ export function useSessionSceneHandlers({
   }, [liveState]);
 
   const handleSelectSceneVariant = async (variant: SceneVariant) => {
+    const activeScene = campaign?.scenes?.find((s) => s.id === activeDisplay.currentSceneId);
+    const nextState = applySceneVariantToDisplay(activeDisplay, activeScene, variant);
     updateDisplay(
-      (prev) => ({
-        ...prev,
-        backgroundUrl: variant.backgroundUrl,
-        activeVariantId: variant.id,
-        fitMode: variant.fitMode || prev.fitMode,
-        focalPoint: variant.focalPoint || prev.focalPoint,
-        zoom: variant.zoom !== undefined ? variant.zoom : prev.zoom,
-        lighting: variant.lighting || prev.lighting,
-        weather: variant.weather || prev.weather,
-        weatherIntensity: variant.weatherIntensity !== undefined ? variant.weatherIntensity : prev.weatherIntensity,
-        ambientAudioUrl: variant.ambientAudioUrl || prev.ambientAudioUrl,
-        occlusionRegions: variant.occlusionRegions !== undefined ? variant.occlusionRegions : prev.occlusionRegions,
-        waypoints: variant.waypoints !== undefined ? variant.waypoints : prev.waypoints,
-      }),
+      (prev) => applySceneVariantToDisplay(prev, activeScene, variant),
       `Variante: "${variant.name}"`,
       true
     );
 
     const cmdId = sessionCommandBus.dispatchFullState(
-      {
-        ...activeDisplay,
-        backgroundUrl: variant.backgroundUrl,
-        activeVariantId: variant.id,
-        fitMode: variant.fitMode,
-        focalPoint: variant.focalPoint,
-        zoom: variant.zoom,
-        lighting: variant.lighting || activeDisplay.lighting,
-        weather: variant.weather || activeDisplay.weather,
-        weatherIntensity: variant.weatherIntensity ?? activeDisplay.weatherIntensity,
-        ambientAudioUrl: variant.ambientAudioUrl || activeDisplay.ambientAudioUrl,
-        occlusionRegions: variant.occlusionRegions !== undefined ? variant.occlusionRegions : activeDisplay.occlusionRegions,
-        waypoints: variant.waypoints !== undefined ? variant.waypoints : activeDisplay.waypoints,
-      },
+      nextState,
       sessionRevision + 1
     );
     await sessionCommandBus.waitForResult(cmdId, 5000);

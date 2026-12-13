@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { MasterHeader, type MasterHeaderProps } from './MasterHeader';
 import type { DisplayState } from '../../../types';
@@ -85,6 +85,39 @@ const baseProps: MasterHeaderProps = {
   onOpenCharacterLibrary: vi.fn(),
   onRemoveCharacters: vi.fn(),
 };
+
+describe('MasterHeader reconnection notice', () => {
+  const header = (connectionStatus: string) => (
+    <Tooltip.Provider>
+      <MasterHeader {...baseProps} connectionStatus={connectionStatus} />
+    </Tooltip.Provider>
+  );
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('does not flash during a brief reconnection', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(header('connecting'));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.queryByTestId('header-copy-room-pin-btn')).toBeNull();
+
+    rerender(header('connected'));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.queryByTestId('header-copy-room-pin-btn')).toBeNull();
+  });
+
+  it('appears when the Mesa stays disconnected and goes away on reconnection', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(header('disconnected'));
+    act(() => vi.advanceTimersByTime(1600));
+    expect(screen.getByText('Sin Mesa')).toBeDefined();
+
+    rerender(header('connected'));
+    expect(screen.queryByText('Sin Mesa')).toBeNull();
+  });
+});
 
 describe('MasterHeader layout deduplication', () => {
   it('hides duplicate LiveMiniPreview and quick-actions-bar when requested', () => {

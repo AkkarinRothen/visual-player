@@ -17,6 +17,7 @@ export interface VisualStateVariant {
 }
 
 export type TransitionAnimationType = 'instant' | 'fade' | 'slide-left' | 'slide-right' | 'slide-up';
+export type RevealDurationPreset = 300 | 600 | 900 | 1200;
 
 export interface ElementTransitionDirective {
   transitionId: string;
@@ -62,6 +63,10 @@ export interface CharacterOnScreen {
   isSpeaking: boolean;
   presence?: 'on_stage' | 'in_reserve'; // Presence dimension: on screen vs ready in reserve
   isHidden?: boolean; // Visibility dimension: temporarily hidden from players without losing position
+  revealGroup?: string;
+  revealOrder?: number;
+  revealAnimation?: TransitionAnimationType;
+  revealDurationMs?: RevealDurationPreset;
   visualAnchorOffsetY?: number; // Visual ground anchor offset 0-50% (compensates bottom transparent padding)
   instanceVariantAnchors?: Record<string, number>; // Per-instance calibration overrides per expression key
   activeExpression?: string;

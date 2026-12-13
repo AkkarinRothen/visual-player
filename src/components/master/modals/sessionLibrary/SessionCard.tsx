@@ -22,6 +22,7 @@ import {
   FastForward,
   Users,
   Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 
 export interface SessionCardProps {
@@ -29,6 +30,7 @@ export interface SessionCardProps {
   activeTab: LibraryTab;
   backupStatus: BackupStatus;
   campaignTitle?: string;
+  outdatedSceneCount?: number;
   isMenuOpen: boolean;
   onToggleMenu: () => void;
   onLoadLive: () => void;
@@ -44,6 +46,7 @@ export interface SessionCardProps {
   onPrepareNextSession?: () => void;
   onCreateForNewGroup?: () => void;
   onEvaluateReadiness?: () => void;
+  onUpdateScenesFromCampaign?: () => void;
 }
 
 export const SessionCard: React.FC<SessionCardProps> = ({
@@ -51,6 +54,7 @@ export const SessionCard: React.FC<SessionCardProps> = ({
   activeTab,
   backupStatus,
   campaignTitle,
+  outdatedSceneCount = 0,
   isMenuOpen,
   onToggleMenu,
   onLoadLive,
@@ -66,6 +70,7 @@ export const SessionCard: React.FC<SessionCardProps> = ({
   onPrepareNextSession,
   onCreateForNewGroup,
   onEvaluateReadiness,
+  onUpdateScenesFromCampaign,
 }) => {
   const hasDraft = session.stagedState !== null;
   const hasLive = session.liveState !== null;
@@ -133,6 +138,14 @@ export const SessionCard: React.FC<SessionCardProps> = ({
               {session.stagedState?.sceneName && (
                 <span className="session-card-scene">
                   Escena: {session.stagedState.sceneName}
+                </span>
+              )}
+              {outdatedSceneCount > 0 && (
+                <span
+                  className="badge-backup dirty"
+                  title="Hay copias de escenas distintas de la versión actual del Taller"
+                >
+                  <RefreshCw size={10} /> {outdatedSceneCount} {outdatedSceneCount === 1 ? 'copia distinta del Taller' : 'copias distintas del Taller'}
                 </span>
               )}
               {session.tags && session.tags.length > 0 && (
@@ -226,6 +239,11 @@ export const SessionCard: React.FC<SessionCardProps> = ({
                     {onEvaluateReadiness && (
                       <button className="ctx-menu-item" role="menuitem" onClick={onEvaluateReadiness} title="Evaluar si la preparación está lista para jugar sin conexión">
                         <Sparkles size={13} /> Lista para jugar...
+                      </button>
+                    )}
+                    {outdatedSceneCount > 0 && onUpdateScenesFromCampaign && (
+                      <button className="ctx-menu-item" role="menuitem" onClick={onUpdateScenesFromCampaign} title="Reemplaza estas copias por la versión del Taller; conserva el borrador y la Mesa">
+                        <RefreshCw size={13} /> Actualizar {outdatedSceneCount === 1 ? 'escena' : `${outdatedSceneCount} escenas`} desde el Taller
                       </button>
                     )}
                     <button className="ctx-menu-item" role="menuitem" onClick={onExport}>

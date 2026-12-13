@@ -202,10 +202,12 @@ export async function restoreBackupPackage(
           dataUrl: asset.dataUrl,
           thumbnailUrl: asset.thumbnailUrl,
           originalDataUrl: asset.originalDataUrl,
+          isOriginalFile: asset.isOriginalFile,
           originalSize: asset.originalSize,
           optimizedSize: asset.optimizedSize,
           sha256: asset.sha256,
           dimensions: asset.dimensions,
+          sourceDimensions: asset.sourceDimensions,
           originUrl: asset.originUrl,
         });
         importedAssetCount++;

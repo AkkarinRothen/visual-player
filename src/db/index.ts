@@ -12,12 +12,21 @@ import type {
 } from '../types';
 import type { FullRecoverySnapshot } from '../services/sessionRecovery';
 import type { StoredAsset } from './assetDb';
+import { rowPatchesMiddleware, type RowPatch } from './rowPatches';
 
 export type { StoredAsset } from './assetDb';
 
 export interface AppSetting {
   key: string;
   value: string;
+}
+
+export interface SceneEditorDraft {
+  id: string;
+  campaignId: string;
+  sceneId: string;
+  updatedAt: number;
+  form: unknown;
 }
 
 export class VisualPlayerDB extends Dexie {
@@ -33,6 +42,8 @@ export class VisualPlayerDB extends Dexie {
   sessionTemplates!: Table<GameSessionTemplate, string>;
   scenePresets!: Table<SceneCompositionPreset, string>;
   resourcePacks!: Table<InstalledResourcePack, string>;
+  sceneEditorDrafts!: Table<SceneEditorDraft, string>;
+  rowPatches!: Table<RowPatch, string>;
 
   constructor() {
     super('VisualPlayerDB');
@@ -117,6 +128,15 @@ export class VisualPlayerDB extends Dexie {
       scenePresets: 'id, campaignId, sceneId, isDeleted, createdAt, updatedAt',
       resourcePacks: 'id, name, category, author, installedAt',
     });
+    // v11 — borradores recuperables del Estudio de Escena (incluye imágenes grandes)
+    this.version(11).stores({
+      sceneEditorDrafts: 'id, campaignId, sceneId, updatedAt',
+    });
+    // v12 — cambios sueltos de campañas y sesiones, para no reescribir todas sus imágenes
+    this.version(12).stores({
+      rowPatches: 'id',
+    });
+    this.use(rowPatchesMiddleware);
   }
 }
 

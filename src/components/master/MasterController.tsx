@@ -1,9 +1,7 @@
-import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense, lazy } from 'react';
 import type {
   Campaign,
   Character,
-  CharacterOnScreen,
-  CharacterPosition,
   CinematicMacro,
   DisplayState,
   MapFogState,
@@ -12,6 +10,31 @@ import type {
   GameSession,
   SavedConversation,
 } from '../../types';
+import {
+  applySceneConditionsToDisplay,
+  mergeDisplayIntoScene,
+} from '../../domain/display/sceneStateSnapshot';
+import {
+  commitSceneFields,
+  commitWholeScene,
+  getPreparedStage,
+  isSameStage,
+  rememberPlayedScene,
+  restorePreparedScene,
+} from '../../domain/display/preparedScene';
+import {
+  recoverCampaignImageSources,
+  recoverDisplayStateImageSources,
+  recoverSceneCollectionImageSources,
+} from '../../domain/display/sceneImageSources';
+import {
+  createRevealTransitions,
+  createHideTransitions,
+  getNextSceneRevealCue,
+  getSceneRevealCueSequence,
+  getSceneVisibilityBaseline,
+  resetSceneVisibility,
+} from '../../domain/display/sceneVisibility';
 import { soundEngine } from '../../services/soundEngine';
 import { sessionRecoveryService } from '../../services/sessionRecovery';
 import {
@@ -20,7 +43,7 @@ import {
   getCampaignCheckpoints,
   getCampaignEncounters,
   saveCheckpoint,
-  updateCampaign,
+  saveCampaignScene,
   db,
 } from '../../db';
 import { gameSessionService } from '../../services/gameSessionService';
@@ -57,6 +80,7 @@ import { useMasterModalStore } from '../../stores/useMasterModalStore';
 const ResourcePacksModal = lazy(() =>
   import('./modals/ResourcePacksModal').then((m) => ({ default: m.ResourcePacksModal }))
 );
+
 import { getPlatformBridge } from '../../platform';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { toast } from 'sonner';
@@ -68,11 +92,41 @@ import {
   type UiComplexityMode,
 } from '../../services/uiSimpleModeService';
 
+const createSceneHandoffSeed = (scene: Scene): DisplayState => ({
+  currentSceneId: scene.id,
+  sceneName: scene.name,
+  backgroundUrl: scene.backgroundUrl,
+  characters: [],
+  weather: scene.weather || 'none',
+  weatherIntensity: scene.weatherIntensity ?? 0.5,
+  lighting: scene.lighting || 'normal',
+  locationBanner: {
+    text: scene.locationBanner || scene.name,
+    subtitle: scene.subtitle || '',
+    visible: scene.locationBannerVisible !== false,
+  },
+  isBlackout: false,
+  shakeTrigger: 0,
+  lightningTrigger: 0,
+  ambientAudioUrl: scene.ambientAudioUrl || '',
+  ambientPlaying: false,
+  ambientVolume: scene.ambientVolume ?? 0.5,
+  lastSfx: null,
+  combatState: {
+    isActive: false,
+    round: 0,
+    currentTurnIndex: 0,
+    combatants: [],
+  },
+});
+
 export interface MasterControllerProps {
   initialRoomCode?: string;
   pairingSecret?: string;
   onExitToLobby?: () => void;
   initialCheckpointId?: string;
+  initialSessionId?: string;
+  initialSceneId?: string;
 }
 
 export const MasterController: React.FC<MasterControllerProps> = ({
@@ -80,6 +134,8 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   pairingSecret,
   onExitToLobby,
   initialCheckpointId,
+  initialSessionId,
+  initialSceneId,
 }) => {
   // Keep screen awake during live Master directing
   useEffect(() => {
@@ -136,6 +192,8 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   // Campaigns & DB State
   const [campaignList, setCampaignList] = useState<Campaign[]>([]);
   const [campaign, setCampaign] = useState<Campaign | null>(null);
+  const campaignRef = useRef(campaign);
+  campaignRef.current = campaign;
   const [encountersList, setEncountersList] = useState<SavedEncounter[]>([]);
 
   // Forms & Edit State
@@ -356,8 +414,50 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     const loadData = async () => {
       const all = await getAllCampaigns();
       setCampaignList(all);
-      const camp = await initDefaultDataIfNeeded();
-      setCampaign(camp);
+      let camp = await initDefaultDataIfNeeded();
+      let workshopSession: GameSession | null = null;
+      if (initialSessionId) {
+        try {
+          workshopSession = await gameSessionService.switchSession(initialSessionId);
+          const linkedCampaign = await db.campaigns.get(workshopSession.campaignId);
+          if (linkedCampaign) camp = linkedCampaign;
+        } catch (error) {
+          console.error('No se pudo abrir la preparación trasladada desde el Taller:', error);
+          toast.error('No se pudo abrir esa preparación', {
+            description: 'La sesión puede haberse eliminado. Podés abrir otra desde la Biblioteca de Sesiones.',
+          });
+        }
+      }
+      try {
+        camp = await recoverCampaignImageSources({
+          ...camp,
+          scenes: await recoverSceneCollectionImageSources(camp.scenes || []),
+        });
+        if (workshopSession?.frozenScenes) {
+          workshopSession = {
+            ...workshopSession,
+            frozenScenes: await recoverSceneCollectionImageSources(workshopSession.frozenScenes),
+          };
+        }
+      } catch (error) {
+        console.warn('No se pudieron resolver las imágenes de la escena antes de abrir Control:', error);
+      }
+      setCampaignList((current) => {
+        const alreadyListed = current.some((item) => item.id === camp.id);
+        return alreadyListed
+          ? current.map((item) => item.id === camp.id ? camp : item)
+          : [...current, camp];
+      });
+      // Show the campaign only once its saved session is loaded: with the maps already on screen,
+      // a map picked meanwhile was overwritten by the restored state.
+      try {
+        await restoreSession(camp, workshopSession);
+      } finally {
+        setCampaign(camp);
+      }
+    };
+
+    const restoreSession = async (camp: Campaign, workshopSession: GameSession | null) => {
       const checkpoints = await getCampaignCheckpoints(camp.id);
       setCheckpointsList(checkpoints);
       const encs = await getCampaignEncounters(camp.id);
@@ -367,7 +467,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       if (initialCheckpointId) {
         const cp = await db.checkpoints.get(initialCheckpointId);
         if (cp) {
-          initSessionState(cp.state);
+          initSessionState(await recoverDisplayStateImageSources(cp.state));
           if (cp.state.ambientAudioUrl && cp.state.ambientPlaying) {
             soundEngine.setAmbient(
               cp.state.ambientAudioUrl,
@@ -383,34 +483,47 @@ export const MasterController: React.FC<MasterControllerProps> = ({
         }
       }
 
+      if (!restoredFromCheckpoint && workshopSession) {
+        const savedState = workshopSession.stagedState || workshopSession.liveState;
+        const handoffScene = workshopSession.frozenScenes?.find((scene) => scene.id === initialSceneId)
+          || camp.scenes.find((scene) => scene.id === initialSceneId)
+          || (savedState?.currentSceneId
+          ? workshopSession.frozenScenes?.find((scene) => scene.id === savedState.currentSceneId)
+            || camp.scenes.find((scene) => scene.id === savedState.currentSceneId)
+          : undefined)
+          || workshopSession.frozenScenes?.[0]
+          || camp.scenes[0];
+        const preparedState = handoffScene
+          ? applySceneConditionsToDisplay(savedState || createSceneHandoffSeed(handoffScene), handoffScene, camp.characters || [])
+          : savedState;
+
+        if (preparedState) {
+          setStagedStateOnly(preparedState);
+          toast.success('Preparación abierta desde el Taller', {
+            description: `${preparedState.sceneName || handoffScene?.name || workshopSession.name} quedó en borrador; todavía no se publicó a la Mesa.`,
+          });
+          restoredFromCheckpoint = true;
+        }
+      }
+
       if (!restoredFromCheckpoint && camp.scenes.length > 0) {
         const activeSession = await gameSessionService.loadOrCreateSession(camp.id);
         const persistedDraft = activeSession?.stagedState;
 
         if (persistedDraft) {
-          initSessionState(persistedDraft);
+          initSessionState(await recoverDisplayStateImageSources(persistedDraft));
         } else {
           const initialScene = camp.scenes[0];
           const initialState: DisplayState = {
-            currentSceneId: initialScene.id,
-            sceneName: initialScene.name,
-            backgroundUrl: initialScene.backgroundUrl,
-            characters: [],
-            weather: initialScene.weather || 'none',
-            weatherIntensity: initialScene.weatherIntensity ?? 0.5,
-            lighting: initialScene.lighting || 'normal',
-            locationBanner: {
-              text: initialScene.locationBanner || initialScene.name,
-              subtitle: initialScene.subtitle || '',
-              visible: true,
-            },
-            isBlackout: false,
-            shakeTrigger: 0,
-            lightningTrigger: 0,
-            ambientAudioUrl: initialScene.ambientAudioUrl || '',
+            ...applySceneConditionsToDisplay(
+              createSceneHandoffSeed(initialScene),
+              initialScene,
+              camp.characters || []
+            ),
+            backgroundType: initialScene.backgroundType,
+            videoConfig: initialScene.videoConfig,
+            // Music waits for the Master: it never starts just from opening the control.
             ambientPlaying: false,
-            ambientVolume: 0.5,
-            lastSfx: null,
             combatState: {
               isActive: false,
               round: 1,
@@ -425,7 +538,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       }
     };
     loadData();
-  }, [initSessionState, setCheckpointsList, initialCheckpointId]);
+  }, [initSessionState, setCheckpointsList, setStagedStateOnly, initialCheckpointId, initialSessionId, initialSceneId]);
 
   // Platform Bridge: Native Back Button with LIFO Stack Hook
   useMasterBackButton({
@@ -477,27 +590,54 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   };
 
   const [previousSceneId, setPreviousSceneId] = useState<string | null>(null);
+  // Stage exactly as the current scene opened it, to know whether the game changed something prepared
+  const [enteredStage, setEnteredStage] = useState<DisplayState | null>(null);
 
-  // Scene Selection
-  const selectScene = (scene: Scene) => {
-    if (activeDisplay.currentSceneId && activeDisplay.currentSceneId !== scene.id) {
-      setPreviousSceneId(activeDisplay.currentSceneId);
+  const replaceScene = useCallback(async (scene: Scene) => {
+    const current = campaignRef.current;
+    if (!current) return;
+    const updated: Campaign = { ...current, scenes: current.scenes.map((sc) => (sc.id === scene.id ? scene : sc)) };
+    campaignRef.current = updated;
+    setCampaign(updated);
+    await saveCampaignScene(updated, scene);
+  }, []);
+
+  /** Saves on purpose over a prepared scene, always offering the way back. */
+  const saveSceneWithUndo = useCallback(async (
+    before: Scene,
+    after: Scene,
+    nextEnteredStage: DisplayState,
+    message: string,
+    errorMessage: string
+  ) => {
+    try {
+      await replaceScene(after);
+      setEnteredStage(nextEnteredStage);
+      toast.success(message, {
+        action: {
+          label: 'Deshacer',
+          onClick: () => {
+            setEnteredStage(null);
+            replaceScene(before)
+              .then(() => toast.success(`"${before.name}" volvió a como estaba guardada`))
+              .catch(() => toast.error('No se pudo deshacer el guardado.'));
+          },
+        },
+      });
+    } catch {
+      toast.error(errorMessage);
     }
-    let suggestedCharacters: CharacterOnScreen[] = [];
-    if (scene.suggestedNpcIds && scene.suggestedNpcIds.length > 0 && campaign) {
-      suggestedCharacters = campaign.characters
-        .filter((c) => scene.suggestedNpcIds?.includes(c.id))
-        .map((c, idx) => {
-          const positions: CharacterPosition[] = ['center-left', 'center-right', 'left', 'right'];
-          return {
-            id: `active-${c.id}-${Date.now()}`,
-            characterId: c.id,
-            name: c.name,
-            avatarUrl: c.defaultAvatarUrl,
-            position: positions[idx % positions.length],
-            isSpeaking: false,
-          };
-        });
+  }, [replaceScene]);
+
+  // Toast buttons act later, on the stage of that moment
+  const stageRef = useRef({ display: activeDisplay, entered: enteredStage });
+  stageRef.current = { display: activeDisplay, entered: enteredStage };
+
+  // Scene Selection (auto-snapshots outgoing scene & restores target scene's full conditions)
+  const selectScene = (scene: Scene, options?: { skipOutgoingSnapshot?: boolean }) => {
+    const outgoingSceneId = activeDisplay.currentSceneId;
+    if (outgoingSceneId && outgoingSceneId !== scene.id) {
+      setPreviousSceneId(outgoingSceneId);
     }
 
     if (operationMode === 'live') {
@@ -509,8 +649,8 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     try {
       const rawFogMap = localStorage.getItem('vp_scene_fog_map');
       const fogMap: Record<string, MapFogState> = rawFogMap ? JSON.parse(rawFogMap) : {};
-      if (activeDisplay.currentSceneId && activeDisplay.mapFog) {
-        fogMap[activeDisplay.currentSceneId] = activeDisplay.mapFog;
+      if (outgoingSceneId && activeDisplay.mapFog) {
+        fogMap[outgoingSceneId] = activeDisplay.mapFog;
         localStorage.setItem('vp_scene_fog_map', JSON.stringify(fogMap));
       }
       if (fogMap[scene.id]) {
@@ -520,36 +660,96 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       // Ignore storage failures
     }
 
+    // Snapshot outgoing scene changes back to campaign so returning later restores everything cleanly
+    let resolvedTargetScene = scene;
+    if (!options?.skipOutgoingSnapshot && campaign && outgoingSceneId && outgoingSceneId !== scene.id) {
+      const outgoingScene = campaign.scenes.find((s) => s.id === outgoingSceneId);
+      if (outgoingScene) {
+        const { scene: snapshottedOutgoing, startedToDiffer } = rememberPlayedScene(
+          outgoingScene,
+          activeDisplay,
+          enteredStage,
+          campaign.characters || []
+        );
+        if (startedToDiffer) {
+          toast(`"${outgoingScene.name}" quedó como la jugaste`, {
+            description: 'Lo que habías preparado se conserva.',
+            action: { label: 'Volver a lo preparado', onClick: () => handleRestorePreparedScene(outgoingScene.id) },
+          });
+        }
+        const updatedScenes = campaign.scenes.map((sc) =>
+          sc.id === outgoingSceneId ? snapshottedOutgoing : sc
+        );
+        const updatedCamp: Campaign = { ...campaign, scenes: updatedScenes };
+        campaignRef.current = updatedCamp;
+        setCampaign(updatedCamp);
+        void saveCampaignScene(updatedCamp, snapshottedOutgoing).catch(() => {});
+        resolvedTargetScene = updatedScenes.find((sc) => sc.id === scene.id) || scene;
+      }
+    }
+
+    const nextDisplayPreview = applySceneConditionsToDisplay(
+      activeDisplay,
+      resolvedTargetScene,
+      campaign?.characters || [],
+      { fallbackFog: restoredFog }
+    );
+    setEnteredStage(nextDisplayPreview);
+
     updateDisplay(
-      (prev) => ({
-        ...prev,
-        currentSceneId: scene.id,
-        sceneName: scene.name,
-        backgroundUrl: scene.backgroundUrl,
-        weather: scene.weather || 'none',
-        weatherIntensity: scene.weatherIntensity ?? 0.5,
-        lighting: scene.lighting || 'normal',
-        locationBanner: {
-          text: scene.locationBanner || scene.name,
-          subtitle: scene.subtitle || '',
-          visible: true,
-        },
-        characters: suggestedCharacters.length > 0 ? suggestedCharacters : prev.characters,
-        ambientAudioUrl: scene.ambientAudioUrl || prev.ambientAudioUrl,
-        ambientPlaying: scene.ambientAudioUrl ? true : prev.ambientPlaying,
-        props: scene.props || [],
-        occlusionRegions: scene.occlusionRegions || [],
-        waypoints: scene.waypoints || [],
-        groundLineY: scene.groundLineY ?? prev.groundLineY,
-        mapFog: restoredFog,
-      }),
-      `Cambio de Escena a "${scene.name}"`
+      (prev) =>
+        applySceneConditionsToDisplay(prev, resolvedTargetScene, campaign?.characters || [], {
+          fallbackFog: restoredFog,
+        }),
+      `Cambio de Escena a "${resolvedTargetScene.name}"`
     );
 
-    if (operationMode === 'live' && scene.ambientAudioUrl) {
-      soundEngine.setAmbient(scene.ambientAudioUrl, true, activeDisplay.ambientVolume, true);
+    if (operationMode === 'live' && resolvedTargetScene.ambientAudioUrl) {
+      soundEngine.setAmbient(
+        nextDisplayPreview.ambientAudioUrl,
+        Boolean(nextDisplayPreview.ambientPlaying),
+        nextDisplayPreview.ambientVolume,
+        true
+      );
     }
   };
+
+  /** Brings back what was prepared before the game changed it; if the scene is on stage, the stage too. */
+  const handleRestorePreparedScene = (sceneId: string) => {
+    const before = campaignRef.current?.scenes.find((sc) => sc.id === sceneId);
+    if (!before) return;
+    const prepared = restorePreparedScene(before);
+    const { display: displayBefore, entered: enteredBefore } = stageRef.current;
+    const isOnStage = displayBefore.currentSceneId === sceneId;
+    replaceScene(prepared).catch(() => toast.error('No se pudo guardar la escena.'));
+    if (isOnStage) {
+      const restoredStage = applySceneConditionsToDisplay(displayBefore, prepared, campaignRef.current?.characters || []);
+      setEnteredStage(restoredStage);
+      updateDisplay(() => restoredStage, `Volver a lo preparado en "${prepared.name}"`);
+    }
+    toast.success(`"${prepared.name}" volvió a lo preparado`, {
+      action: {
+        label: 'Deshacer',
+        onClick: () => {
+          replaceScene(before).catch(() => toast.error('No se pudo deshacer.'));
+          if (isOnStage && stageRef.current.display.currentSceneId === sceneId) {
+            setEnteredStage(enteredBefore);
+            updateDisplay(() => displayBefore, `Deshacer: volver a lo preparado en "${prepared.name}"`);
+          }
+        },
+      },
+    });
+  };
+
+  const activeScene = campaign?.scenes.find((sc) => sc.id === activeDisplay.currentSceneId);
+  const canRestorePreparedScene = useMemo(() => {
+    if (!activeScene) return false;
+    if (activeScene.preparedState) return true;
+    const entered = enteredStage?.currentSceneId === activeScene.id
+      ? enteredStage
+      : getPreparedStage(activeScene, activeDisplay, campaign?.characters || []);
+    return !isSameStage(entered, activeDisplay);
+  }, [activeScene, activeDisplay, enteredStage, campaign?.characters]);
 
   // Cycle previous / next map with Alt+ArrowLeft / Alt+ArrowRight
   const cycleCampaignScene = useCallback(
@@ -569,6 +769,148 @@ export const MasterController: React.FC<MasterControllerProps> = ({
       ? campaign?.scenes.find((s) => s.id === previousSceneId) || null
       : null;
 
+  const activeSceneForPresentation = campaign?.scenes.find((item) => item.id === activeDisplay.currentSceneId);
+  const activeVariantForPresentation = activeSceneForPresentation?.variants?.find((item) => item.id === activeDisplay.activeVariantId);
+  const remainingPresentationCues = getSceneRevealCueSequence(activeDisplay.props || [], activeDisplay.characters || []);
+  const currentRevealHistory = (activeDisplay.sceneRevealHistory || []).filter((entry) =>
+    entry.sceneId === activeDisplay.currentSceneId && entry.variantId === activeDisplay.activeVariantId
+  );
+  const nextPresentationCue = remainingPresentationCues[0];
+  const nextPresentationSettings = nextPresentationCue
+    ? activeVariantForPresentation?.presentationCueSettings?.[nextPresentationCue.key]
+      || activeSceneForPresentation?.presentationCueSettings?.[nextPresentationCue.key]
+    : undefined;
+  const presentationStep = nextPresentationCue
+    ? {
+        label: nextPresentationSettings?.label?.trim() || nextPresentationCue.label,
+        index: currentRevealHistory.length + 1,
+        total: currentRevealHistory.length + remainingPresentationCues.length,
+        elements: [
+          ...nextPresentationCue.propIds.map((id) => activeDisplay.props?.find((prop) => prop.id === id)?.name || 'Imagen'),
+          ...nextPresentationCue.characterIds.map((id) => activeDisplay.characters.find((character) => character.id === id)?.name || 'Personaje'),
+        ],
+      }
+    : undefined;
+
+  const handleRevealNextSceneCue = () => {
+    const cue = getNextSceneRevealCue(activeDisplay.props || [], activeDisplay.characters || []);
+    if (!cue) return;
+    const scene = campaign?.scenes.find((item) => item.id === activeDisplay.currentSceneId);
+    const variant = scene?.variants?.find((item) => item.id === activeDisplay.activeVariantId);
+    const effects = variant?.presentationCueSettings?.[cue.key] || scene?.presentationCueSettings?.[cue.key];
+    const transitions = createRevealTransitions(cue);
+    const camera = effects?.camera;
+    updateDisplay((prev) => ({
+      ...prev,
+      props: (prev.props || []).map((prop) => cue.propIds.includes(prop.id) ? { ...prop, visible: true } : prop),
+      characters: prev.characters.map((character) => cue.characterIds.includes(character.id) ? { ...character, isHidden: false } : character),
+      lighting: effects?.lighting || prev.lighting,
+      ...(camera ? { camera, focalPoint: camera.focalPoint, zoom: camera.zoom, manualCameraOverride: true } : {}),
+      sceneRevealHistory: [
+        ...(prev.sceneRevealHistory || []).filter((entry) => entry.sceneId === prev.currentSceneId && entry.variantId === prev.activeVariantId),
+        {
+          sceneId: prev.currentSceneId || '',
+          variantId: prev.activeVariantId,
+          cueKey: cue.key,
+          label: effects?.label?.trim() || cue.label,
+          propIds: cue.propIds,
+          characterIds: cue.characterIds,
+          previousLighting: prev.lighting,
+          previousCamera: prev.camera || (prev.focalPoint ? { focalPoint: prev.focalPoint, zoom: prev.zoom || 1 } : undefined),
+          previousManualCameraOverride: prev.manualCameraOverride,
+          cameraChanged: Boolean(camera),
+        },
+      ],
+      activeTransitions: [
+        ...(prev.activeTransitions || []).filter((transition) => !transitions.some((item) => item.targetId === transition.targetId)),
+        ...transitions,
+      ],
+    }), `Presentación: ${effects?.label?.trim() || cue.label}`);
+    if (operationMode === 'live') {
+      if (camera) sessionCommandBus.dispatchCameraTransform(camera, 650);
+      if (effects?.sfxPreset || effects?.sfxAudioUrl) {
+        sessionCommandBus.dispatchSfx(effects.sfxPreset || 'custom', effects.sfxAudioUrl, effects.sfxName || effects.label || cue.label);
+      }
+    }
+  };
+
+  const handleUndoLastSceneReveal = () => {
+    const history = activeDisplay.sceneRevealHistory || [];
+    const lastReveal = history[history.length - 1];
+    const scene = campaign?.scenes.find((item) => item.id === activeDisplay.currentSceneId);
+    if (!lastReveal || !scene || lastReveal.sceneId !== scene.id || lastReveal.variantId !== activeDisplay.activeVariantId) return;
+    const propById = new Map((activeDisplay.props || []).map((prop) => [prop.id, prop]));
+    const characterById = new Map(activeDisplay.characters.map((character) => [character.id, character]));
+    const hideCue = {
+      key: lastReveal.cueKey,
+      label: lastReveal.label,
+      propIds: lastReveal.propIds,
+      characterIds: lastReveal.characterIds,
+      elements: [
+        ...lastReveal.propIds.map((id) => ({ id, type: 'prop' as const, animation: propById.get(id)?.revealAnimation || 'fade' as const, durationMs: propById.get(id)?.revealDurationMs || 300 })),
+        ...lastReveal.characterIds.map((id) => ({ id, type: 'character' as const, animation: characterById.get(id)?.revealAnimation || 'fade' as const, durationMs: characterById.get(id)?.revealDurationMs || 300 })),
+      ],
+    };
+    const transitions = createHideTransitions(hideCue);
+    const shouldRestoreCamera = Boolean(lastReveal.cameraChanged);
+    const restoreCamera = lastReveal.previousCamera || {
+      focalPoint: scene.defaultCamera?.focalPoint || scene.focalPoint || { x: 50, y: 50 },
+      zoom: scene.defaultCamera?.zoom ?? scene.zoom ?? 1,
+    };
+    updateDisplay((prev) => ({
+      ...prev,
+      props: (prev.props || []).map((prop) => lastReveal.propIds.includes(prop.id) ? { ...prop, visible: false } : prop),
+      characters: prev.characters.map((character) => lastReveal.characterIds.includes(character.id) ? { ...character, isHidden: true } : character),
+      lighting: lastReveal.previousLighting,
+      ...(shouldRestoreCamera ? {
+        camera: restoreCamera,
+        focalPoint: restoreCamera.focalPoint,
+        zoom: restoreCamera.zoom,
+        manualCameraOverride: lastReveal.previousManualCameraOverride ?? false,
+      } : {}),
+      sceneRevealHistory: history.slice(0, -1),
+      activeTransitions: [
+        ...(prev.activeTransitions || []).filter((transition) => !transitions.some((item) => item.targetId === transition.targetId)),
+        ...transitions,
+      ],
+    }), `Ocultar momento: ${lastReveal.label}`);
+    if (operationMode === 'live' && shouldRestoreCamera) sessionCommandBus.dispatchCameraTransform(restoreCamera, 450);
+  };
+
+  const handleResetSceneVisibility = () => {
+    const scene = campaign?.scenes.find((item) => item.id === activeDisplay.currentSceneId);
+    if (!scene) return;
+    const variant = scene.variants?.find((item) => item.id === activeDisplay.activeVariantId);
+    const revealHistory = (activeDisplay.sceneRevealHistory || []).filter((entry) =>
+      entry.sceneId === scene.id && entry.variantId === activeDisplay.activeVariantId
+    );
+    const firstReveal = revealHistory[0];
+    const firstCameraChange = revealHistory.find((entry) => entry.cameraChanged);
+    const reset = resetSceneVisibility(
+      activeDisplay.props || [],
+      activeDisplay.characters || [],
+      getSceneVisibilityBaseline(scene, variant)
+    );
+    const restoreCamera = firstCameraChange?.previousCamera || {
+      focalPoint: scene.defaultCamera?.focalPoint || scene.focalPoint || { x: 50, y: 50 },
+      zoom: scene.defaultCamera?.zoom ?? scene.zoom ?? 1,
+    };
+    updateDisplay((prev) => ({
+      ...prev,
+      ...reset,
+      ...(firstReveal ? { lighting: firstReveal.previousLighting } : {}),
+      ...(firstCameraChange ? {
+        camera: restoreCamera,
+        focalPoint: restoreCamera.focalPoint,
+        zoom: restoreCamera.zoom,
+        manualCameraOverride: firstCameraChange.previousManualCameraOverride ?? false,
+      } : {}),
+      activeTransitions: [],
+      sceneRevealHistory: [],
+    }), `Restablecer presentación de "${scene.name}"`);
+    if (operationMode === 'live' && firstCameraChange) sessionCommandBus.dispatchCameraTransform(restoreCamera, 450);
+  };
+
   const handleReturnToPreviousScene = useCallback(() => {
     if (previousScene) {
       selectScene(previousScene);
@@ -579,6 +921,8 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   useHotkey('Alt+ArrowLeft', () => cycleCampaignScene(-1), { ignoreInputs: true, preventDefault: true });
   useHotkey('Alt+ArrowRight', () => cycleCampaignScene(1), { ignoreInputs: true, preventDefault: true });
   useHotkey('Alt+B', () => handleReturnToPreviousScene(), { ignoreInputs: true, preventDefault: true });
+  useHotkey('Alt+R', () => handleRevealNextSceneCue(), { ignoreInputs: true, preventDefault: true });
+  useHotkey('Alt+Shift+R', () => handleUndoLastSceneReveal(), { ignoreInputs: true, preventDefault: true });
 
   // Preload adjacent campaign scene backgrounds (prev/next) for zero-flash map switching
   useEffect(() => {
@@ -627,30 +971,22 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     const targetScene = campaign.scenes.find((s) => s.id === activeDisplay.currentSceneId);
     if (!targetScene) return;
 
-    const updatedScenes = campaign.scenes.map((sc) =>
-      sc.id === targetScene.id
-        ? {
-            ...sc,
-            weather: activeDisplay.weather || 'none',
-            weatherIntensity: activeDisplay.weatherIntensity ?? 0.5,
-            lighting: activeDisplay.lighting || 'normal',
-          }
-        : sc
+    const atmosphere = {
+      weather: activeDisplay.weather || 'none',
+      weatherIntensity: activeDisplay.weatherIntensity ?? 0.5,
+      lighting: activeDisplay.lighting || 'normal',
+    };
+    const isClean = atmosphere.weather === 'none' && atmosphere.lighting === 'normal';
+    await saveSceneWithUndo(
+      targetScene,
+      commitSceneFields(targetScene, atmosphere),
+      { ...(enteredStage?.currentSceneId === targetScene.id ? enteredStage : getPreparedStage(targetScene, activeDisplay, campaign.characters || [])), ...atmosphere },
+      isClean
+        ? `Mapa "${targetScene.name}" guardado sin efectos`
+        : `Efectos guardados en "${targetScene.name}"`,
+      'No se pudieron guardar los efectos en el mapa.'
     );
-    const updatedCampaign: Campaign = { ...campaign, scenes: updatedScenes };
-    setCampaign(updatedCampaign);
-    try {
-      await updateCampaign(updatedCampaign);
-      const isClean = (activeDisplay.weather || 'none') === 'none' && (activeDisplay.lighting || 'normal') === 'normal';
-      toast.success(
-        isClean
-          ? `Mapa "${targetScene.name}" guardado sin efectos`
-          : `Efectos guardados en "${targetScene.name}"`
-      );
-    } catch {
-      toast.error('No se pudieron guardar los efectos en el mapa.');
-    }
-  }, [campaign, activeDisplay.currentSceneId, activeDisplay.weather, activeDisplay.weatherIntensity, activeDisplay.lighting]);
+  }, [campaign, activeDisplay, enteredStage, saveSceneWithUndo]);
 
   // Persist currently placed map images (props) onto the active campaign scene
   const handleSavePropsToCurrentScene = useCallback(async () => {
@@ -658,18 +994,30 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     const targetScene = campaign.scenes.find((s) => s.id === activeDisplay.currentSceneId);
     if (!targetScene) return;
 
-    const updatedScenes = campaign.scenes.map((sc) =>
-      sc.id === targetScene.id ? { ...sc, props: activeDisplay.props || [] } : sc
+    const props = activeDisplay.props || [];
+    await saveSceneWithUndo(
+      targetScene,
+      commitSceneFields(targetScene, { props }),
+      { ...(enteredStage?.currentSceneId === targetScene.id ? enteredStage : getPreparedStage(targetScene, activeDisplay, campaign.characters || [])), props },
+      `Imágenes guardadas en "${targetScene.name}"`,
+      'No se pudieron guardar las imágenes en el mapa.'
     );
-    const updatedCampaign: Campaign = { ...campaign, scenes: updatedScenes };
-    setCampaign(updatedCampaign);
-    try {
-      await updateCampaign(updatedCampaign);
-      toast.success(`Imágenes guardadas en "${targetScene.name}"`);
-    } catch {
-      toast.error('No se pudieron guardar las imágenes en el mapa.');
-    }
-  }, [campaign, activeDisplay.currentSceneId, activeDisplay.props]);
+  }, [campaign, activeDisplay, enteredStage, saveSceneWithUndo]);
+
+  // Persist complete live stage state (background, fitMode, camera, props, characters, weather, lighting, grid, fog, audio) onto active scene
+  const handleSaveFullSceneState = useCallback(async () => {
+    if (!campaign || !activeDisplay.currentSceneId) return;
+    const targetScene = campaign.scenes.find((s) => s.id === activeDisplay.currentSceneId);
+    if (!targetScene) return;
+
+    await saveSceneWithUndo(
+      targetScene,
+      commitWholeScene(mergeDisplayIntoScene(targetScene, activeDisplay)),
+      activeDisplay,
+      `Escenario "${targetScene.name}" guardado completo`,
+      'No se pudo guardar el escenario completo.'
+    );
+  }, [campaign, activeDisplay, saveSceneWithUndo]);
 
   // Macro Execution
   const handleExecuteMacro = (macro: CinematicMacro) => {
@@ -755,49 +1103,13 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   }, [publishAllStaged, stagedState, sessionRevision]);
 
   const handlePrepareSceneInStaging = (scene: Scene) => {
-    let suggestedCharacters: CharacterOnScreen[] = [];
-    if (scene.suggestedNpcIds && scene.suggestedNpcIds.length > 0 && campaign) {
-      suggestedCharacters = campaign.characters
-        .filter((c) => scene.suggestedNpcIds?.includes(c.id))
-        .map((c, idx) => {
-          const positions: CharacterPosition[] = ['center-left', 'center-right', 'left', 'right'];
-          return {
-            id: `active-${c.id}-${Date.now()}`,
-            characterId: c.id,
-            name: c.name,
-            avatarUrl: c.defaultAvatarUrl,
-            position: positions[idx % positions.length],
-            isSpeaking: false,
-          };
-        });
-    }
-
     setOperationMode('staging');
     setPreviewTab('staged');
     updateDisplay(
-      (prev) => ({
-        ...prev,
-        currentSceneId: scene.id,
-        sceneName: scene.name,
-        backgroundUrl: scene.backgroundUrl,
-        weather: scene.weather || 'none',
-        weatherIntensity: scene.weatherIntensity ?? 0.5,
-        lighting: scene.lighting || 'normal',
-        locationBanner: {
-          text: scene.locationBanner || scene.name,
-          subtitle: scene.subtitle || '',
-          visible: true,
-        },
-        characters: suggestedCharacters.length > 0 ? suggestedCharacters : prev.characters,
-        ambientAudioUrl: scene.ambientAudioUrl || prev.ambientAudioUrl,
-        ambientPlaying: scene.ambientAudioUrl ? true : prev.ambientPlaying,
-        props: scene.props || [],
-        occlusionRegions: scene.occlusionRegions || [],
-        waypoints: scene.waypoints || [],
-        groundLineY: scene.groundLineY ?? prev.groundLineY,
-      }),
+      (prev) => applySceneConditionsToDisplay(prev, scene, campaign?.characters || []),
       `Preparada en Borrador: "${scene.name}"`
     );
+    toast.success(`"${scene.name}" quedó en el borrador`, { description: 'La Mesa no cambia hasta que publiques.' });
   };
 
   const handleSetCameraTransform = async (camera: any, durationMs: number = 800) => {
@@ -952,14 +1264,15 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     }
   };
 
-  const handleLoadSessionFromLibrary = (loadedSession: GameSession, mode: 'live' | 'staged') => {
+  const handleLoadSessionFromLibrary = async (loadedSession: GameSession, mode: 'live' | 'staged') => {
     if (mode === 'live' && loadedSession.liveState) {
-      initSessionState(loadedSession.liveState);
-      broadcastFullState(loadedSession.liveState);
+      const recoveredLiveState = await recoverDisplayStateImageSources(loadedSession.liveState);
+      initSessionState(recoveredLiveState);
+      broadcastFullState(recoveredLiveState);
     } else {
       const targetState = loadedSession.stagedState || loadedSession.liveState;
       if (targetState) {
-        setStagedStateOnly(targetState);
+        setStagedStateOnly(await recoverDisplayStateImageSources(targetState));
       }
     }
     setShowSessionLibraryModal(false);
@@ -975,9 +1288,9 @@ export const MasterController: React.FC<MasterControllerProps> = ({
     setShowScenePresetModal(true);
   };
 
-  const handlePresetInstantiated = (updatedSession: GameSession) => {
+  const handlePresetInstantiated = async (updatedSession: GameSession) => {
     if (updatedSession.stagedState) {
-      setStagedStateOnly(updatedSession.stagedState);
+      setStagedStateOnly(await recoverDisplayStateImageSources(updatedSession.stagedState));
     }
   };
 
@@ -1149,6 +1462,11 @@ export const MasterController: React.FC<MasterControllerProps> = ({
             onToggleClassicView={() => setSessionViewMode('classic')}
             onOpenCompositor={() => setShowCompositorModal(true)}
             onSelectSceneVariant={handleSelectSceneVariant}
+            onRevealNextSceneCue={handleRevealNextSceneCue}
+            onUndoLastSceneReveal={handleUndoLastSceneReveal}
+            lastSceneRevealLabel={activeDisplay.sceneRevealHistory?.[activeDisplay.sceneRevealHistory.length - 1]?.label}
+            presentationStep={presentationStep}
+            onResetSceneVisibility={handleResetSceneVisibility}
             onNextCombatTurn={handleNextCombatTurn}
             onPrevCombatTurn={handlePrevCombatTurn}
             onUpdateCombatantHp={handleUpdateCombatantHp}
@@ -1225,9 +1543,16 @@ export const MasterController: React.FC<MasterControllerProps> = ({
               setEditingScene(null);
               setShowNewSceneModal(true);
             }}
+            onEditScene={(scene) => openEditSceneModal(scene)}
             onSavePropsToScene={() => {
               void handleSavePropsToCurrentScene();
             }}
+            onSaveFullSceneState={() => {
+              void handleSaveFullSceneState();
+            }}
+            onRestorePreparedScene={
+              canRestorePreparedScene && activeScene ? () => handleRestorePreparedScene(activeScene.id) : undefined
+            }
             previousScene={previousScene}
             onReturnToPreviousScene={previousScene ? handleReturnToPreviousScene : undefined}
             onSaveAtmosphereToScene={() => {
@@ -1241,6 +1566,7 @@ export const MasterController: React.FC<MasterControllerProps> = ({
           sessionViewMode={sessionViewMode}
           setActiveTab={setActiveTab}
           campaign={campaign}
+          campaignRef={campaignRef}
           setCampaign={setCampaign}
           currentScene={currentScene}
           activeDisplay={activeDisplay}
@@ -1281,6 +1607,8 @@ export const MasterController: React.FC<MasterControllerProps> = ({
           setShowNewCharModal={setShowNewCharModal}
           openEditCharModal={openEditCharModal}
           onOpenResourcePacks={() => setShowResourcePacksModal(true)}
+          onRevealNextSceneCue={handleRevealNextSceneCue}
+          onResetSceneVisibility={handleResetSceneVisibility}
           onSavePropsToScene={() => {
             void handleSavePropsToCurrentScene();
           }}

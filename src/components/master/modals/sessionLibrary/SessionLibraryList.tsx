@@ -27,6 +27,8 @@ export interface SessionLibraryListProps {
   onPrepareNextSession: (session: GameSession) => void;
   onCreateForNewGroup: (session: GameSession) => void;
   onEvaluateReadiness: (session: GameSession) => void;
+  getOutdatedSceneCount: (session: GameSession) => number;
+  onUpdateScenesFromCampaign: (session: GameSession) => void;
 }
 
 export const SessionLibraryList: React.FC<SessionLibraryListProps> = ({
@@ -51,6 +53,8 @@ export const SessionLibraryList: React.FC<SessionLibraryListProps> = ({
   onPrepareNextSession,
   onCreateForNewGroup,
   onEvaluateReadiness,
+  getOutdatedSceneCount,
+  onUpdateScenesFromCampaign,
 }) => {
   return (
     <div
@@ -75,38 +79,43 @@ export const SessionLibraryList: React.FC<SessionLibraryListProps> = ({
           )}
         </div>
       ) : (
-        sessions.map((session) => (
-          <SessionCard
-            key={session.id}
-            session={session}
-            activeTab={activeTab}
-            backupStatus={getBackupStatus(session)}
-            campaignTitle={selectedCampaignId === 'all' ? campaignMap[session.campaignId] : undefined}
-            isMenuOpen={activeMenuId === session.id}
-            onToggleMenu={() => onToggleMenu(session.id)}
-            onLoadLive={() => onLoadLive(session)}
-            onLoadDraft={() => onLoadDraft(session)}
-            onDuplicate={() => onDuplicate(session)}
-            onSaveTemplate={() => onSaveTemplate(session)}
-            onOpenCheckpoints={() => onOpenCheckpoints(session)}
-            onArchive={() => onArchive(session.id)}
-            onTrash={() => onTrash(session.id)}
-            onRestoreTrash={() => onRestoreTrash(session.id)}
-            onExport={() => onExport(session)}
-            onDelete={() => onDelete(session.id)}
-            onPrepareNextSession={
-              activeTab === 'active' || activeTab === 'completed'
-                ? () => onPrepareNextSession(session)
-                : undefined
-            }
-            onCreateForNewGroup={
-              activeTab === 'active' || activeTab === 'completed'
-                ? () => onCreateForNewGroup(session)
-                : undefined
-            }
-            onEvaluateReadiness={() => onEvaluateReadiness(session)}
-          />
-        ))
+        sessions.map((session) => {
+          const outdatedSceneCount = activeTab === 'trash' ? 0 : getOutdatedSceneCount(session);
+          return (
+            <SessionCard
+              key={session.id}
+              session={session}
+              activeTab={activeTab}
+              backupStatus={getBackupStatus(session)}
+              campaignTitle={selectedCampaignId === 'all' ? campaignMap[session.campaignId] : undefined}
+              outdatedSceneCount={outdatedSceneCount}
+              isMenuOpen={activeMenuId === session.id}
+              onToggleMenu={() => onToggleMenu(session.id)}
+              onLoadLive={() => onLoadLive(session)}
+              onLoadDraft={() => onLoadDraft(session)}
+              onDuplicate={() => onDuplicate(session)}
+              onSaveTemplate={() => onSaveTemplate(session)}
+              onOpenCheckpoints={() => onOpenCheckpoints(session)}
+              onArchive={() => onArchive(session.id)}
+              onTrash={() => onTrash(session.id)}
+              onRestoreTrash={() => onRestoreTrash(session.id)}
+              onExport={() => onExport(session)}
+              onDelete={() => onDelete(session.id)}
+              onPrepareNextSession={
+                activeTab === 'active' || activeTab === 'completed'
+                  ? () => onPrepareNextSession(session)
+                  : undefined
+              }
+              onCreateForNewGroup={
+                activeTab === 'active' || activeTab === 'completed'
+                  ? () => onCreateForNewGroup(session)
+                  : undefined
+              }
+              onEvaluateReadiness={() => onEvaluateReadiness(session)}
+              onUpdateScenesFromCampaign={outdatedSceneCount > 0 ? () => onUpdateScenesFromCampaign(session) : undefined}
+            />
+          );
+        })
       )}
     </div>
   );

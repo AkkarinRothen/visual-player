@@ -1,9 +1,10 @@
 import React from 'react';
-import { Plus } from 'lucide-react';
-import type { GameSession } from '../../../../types';
+import { CheckCircle2, Plus, RefreshCw } from 'lucide-react';
+import type { GameSession, Scene } from '../../../../types';
 
 interface TransferTargetSessionPickerProps {
   sessions: GameSession[];
+  scene: Scene;
   selectedSessionId: string;
   setSelectedSessionId: (id: string) => void;
   isLoading: boolean;
@@ -16,6 +17,7 @@ interface TransferTargetSessionPickerProps {
 
 export const TransferTargetSessionPicker: React.FC<TransferTargetSessionPickerProps> = ({
   sessions,
+  scene,
   selectedSessionId,
   setSelectedSessionId,
   isLoading,
@@ -25,6 +27,10 @@ export const TransferTargetSessionPicker: React.FC<TransferTargetSessionPickerPr
   setNewSessionTitle,
   onCreateNewSession,
 }) => {
+  const selectedSession = sessions.find((session) => session.id === selectedSessionId);
+  const storedScene = selectedSession?.frozenScenes?.find((candidate) => candidate.id === scene.id);
+  const isSceneOutdated = !!storedScene && JSON.stringify(storedScene) !== JSON.stringify(scene);
+
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
@@ -138,9 +144,43 @@ export const TransferTargetSessionPicker: React.FC<TransferTargetSessionPickerPr
           {sessions.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name} ({s.frozenScenes?.length || 0} escenas)
+              {s.frozenScenes?.some((candidate) => candidate.id === scene.id)
+                ? JSON.stringify(s.frozenScenes.find((candidate) => candidate.id === scene.id)) === JSON.stringify(scene)
+                  ? ' · escena al día'
+                  : ' · copia distinta del Taller'
+                : ' · escena nueva'}
             </option>
           ))}
         </select>
+      )}
+
+      {!isLoading && selectedSessionId && (
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '7px',
+            marginTop: '8px',
+            padding: '9px 10px',
+            borderRadius: '7px',
+            background: isSceneOutdated ? 'rgba(245, 158, 11, 0.1)' : 'rgba(34, 197, 94, 0.08)',
+            border: `1px solid ${isSceneOutdated ? 'rgba(245, 158, 11, 0.28)' : 'rgba(34, 197, 94, 0.2)'}`,
+            color: isSceneOutdated ? '#fde68a' : '#bbf7d0',
+            fontSize: '0.78rem',
+            lineHeight: 1.4,
+          }}
+        >
+          {isSceneOutdated ? <RefreshCw size={14} /> : <CheckCircle2 size={14} />}
+          <span>
+            {isSceneOutdated
+              ? 'Esta preparación guarda una versión distinta. Al trasladarla, se reemplazará su copia congelada.'
+              : storedScene
+                ? 'Esta preparación ya tiene la versión actual de la escena.'
+                : 'Esta escena se agregará al repertorio de la preparación.'}
+            {isSceneOutdated && ' En modo Repertorio, el borrador actual no cambia.'}
+          </span>
+        </div>
       )}
     </div>
   );

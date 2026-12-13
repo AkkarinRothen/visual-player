@@ -45,7 +45,7 @@ export const HandoutLibraryView: React.FC<HandoutLibraryViewProps> = ({
 
     try {
       setIsImporting(true);
-      const optimized = await optimizeImage(file, 'background');
+      const optimized = await optimizeImage(file, 'background', { keepOriginal: true });
       const baseName = file.name.replace(/\.[^/.]+$/, '');
       const isLikelyMap = baseName.toLowerCase().includes('map') || baseName.toLowerCase().includes('mapa');
 
@@ -53,7 +53,7 @@ export const HandoutLibraryView: React.FC<HandoutLibraryViewProps> = ({
         id: `handout-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         title: baseName || 'Nueva Imagen de Galería',
         type: isLikelyMap ? 'map' : 'image',
-        imageUrl: optimized.dataUrl,
+        imageUrl: optimized.originalDataUrl || optimized.dataUrl,
         revealedRects: [],
         revealedCircles: [],
         isFullyRevealed: !isLikelyMap,

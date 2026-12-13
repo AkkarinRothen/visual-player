@@ -250,6 +250,14 @@ export interface GameSessionPackage {
     name: string;
     type: 'image' | 'video' | 'audio';
     dataUrl: string;
+    thumbnailUrl?: string;
+    originalDataUrl?: string;
+    isOriginalFile?: boolean;
+    originalSize?: number;
+    optimizedSize?: number;
+    sourceDimensions?: { width: number; height: number };
+    dimensions?: { width: number; height: number };
+    sha256?: string;
   }>;
   campaignSnippet: {
     id: string;
@@ -329,10 +337,17 @@ export interface StorageAuditReport {
   retainedInTrashOrCheckpointsCount: number;
   orphanCount: number;
   orphanAssetIds: string[];
+  orphanAssets: Array<{
+    id: string;
+    name: string;
+    type: 'image' | 'audio' | 'video';
+    sizeBytes: number;
+  }>;
   reclaimableBytes: number;
   reclaimableFormatted: string;
   breakdownByType: {
     images: { count: number; bytes: number };
+    videos: { count: number; bytes: number };
     audio: { count: number; bytes: number };
   };
 }
@@ -358,6 +373,11 @@ export interface ResourcePackAsset {
   usage?: Array<'scene-background' | 'invoke-character' | 'place-token' | 'show-asset' | 'place-prop'>;
   dataUrl: string;
   thumbnailUrl?: string;
+  originalDataUrl?: string;
+  isOriginalFile?: boolean;
+  originalSize?: number;
+  optimizedSize?: number;
+  sourceDimensions?: { width: number; height: number };
   dimensions?: { width: number; height: number };
   tags?: string[];
   originalFileName?: string;

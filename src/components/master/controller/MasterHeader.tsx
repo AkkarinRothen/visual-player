@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type {
   Campaign,
   Character,
@@ -117,6 +117,9 @@ export interface MasterHeaderProps {
   onLiveDragMove?: (updates: { id: string; normalizedX: number; normalizedY: number }[]) => void;
 }
 
+/** A connection loss shorter than this is not announced, so the notice never flashes */
+const RECONNECT_TOAST_DELAY_MS = 1500;
+
 export const MasterHeader: React.FC<MasterHeaderProps> = ({
   campaign,
   roomCode,
@@ -182,6 +185,18 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
   onLiveDragMove,
 }) => {
   const [copiedRoomPin, setCopiedRoomPin] = useState(false);
+
+  // Only announce a lost Mesa if it lasts: brief reconnections would make the notice flash
+  const isMesaConnected = connectionStatus === 'connected';
+  const [showReconnectToast, setShowReconnectToast] = useState(false);
+  useEffect(() => {
+    if (isMesaConnected) return;
+    const timer = setTimeout(() => setShowReconnectToast(true), RECONNECT_TOAST_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      setShowReconnectToast(false);
+    };
+  }, [isMesaConnected]);
 
   const handleCopyHeaderRoomPin = async () => {
     if (!roomCode) return;
@@ -462,8 +477,8 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
       </div>
 
       {/* NON-INVASIVE FLOATING RECONNECTION TOAST */}
-      {connectionStatus !== 'connected' && (
-        <div style={{
+      {!isMesaConnected && showReconnectToast && (
+        <div className="master-reconnect-toast" style={{
           background: 'linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(239, 68, 68, 0.18))',
           borderBottom: '1px solid rgba(245, 158, 11, 0.3)',
           padding: '6px 16px',
@@ -474,12 +489,15 @@ export const MasterHeader: React.FC<MasterHeaderProps> = ({
           color: '#fbbf24',
           backdropFilter: 'blur(8px)',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <WifiOff size={14} className="animate-pulse" />
-            <span>
+          <div className="master-reconnect-toast-message" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <WifiOff size={14} className="animate-pulse" style={{ flexShrink: 0 }} />
+            <span className="master-reconnect-toast-long">
               {connectionStatus === 'connecting'
                 ? `Reconectando con la Mesa (${roomCode || '---'})... Los cambios se conservan.`
                 : `Sin conexión con la Mesa (${roomCode || '---'}). Tus notas y fichas siguen disponibles.`}
+            </span>
+            <span className="master-reconnect-toast-short">
+              {connectionStatus === 'connecting' ? 'Reconectando…' : 'Sin Mesa'}
             </span>
           </div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>

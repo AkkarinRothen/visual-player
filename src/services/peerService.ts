@@ -16,6 +16,7 @@ import {
 import { ReliableDeliveryQueue } from '../domain/protocol/reliableQueue';
 import { type ChaosConfig, DEFAULT_CHAOS_CONFIG } from '../domain/protocol/transport';
 import { getIceConfiguration } from './iceConfig';
+import { getPeerServerOptions } from './peerServerConfig';
 import { iceTelemetry, type IceTelemetrySnapshot } from './iceTelemetry';
 import { connectionDiagnostics } from './connectionDiagnostics';
 import { connectivityStateMachine } from './connectivityStateMachine';
@@ -46,6 +47,7 @@ class PeerService {
   private reconnectAttempts: number = 0;
   private maxReconnectAttempts: number = 10;
   private readonly heartbeatTimeoutMs: number = 16000;
+  private readonly displayIceDisconnectGraceMs: number = 12000;
   private readonly connectHandshakeTimeoutMs: number = 10000;
 
   // Anti-Storm & Single-Flight State
@@ -318,6 +320,7 @@ class PeerService {
 
         try {
           this.peer = new Peer(fullPeerId, {
+            ...getPeerServerOptions(),
             debug: 1,
             config: iceConfig,
           });
@@ -422,21 +425,51 @@ class PeerService {
         const pc = (conn as unknown as { peerConnection: RTCPeerConnection }).peerConnection;
         iceTelemetry.attach(pc);
         if (typeof pc.addEventListener === 'function') {
-          pc.addEventListener('iceconnectionstatechange', () => {
+          let disconnectGraceTimer: number | null = null;
+          const clearDisconnectGrace = () => {
+            if (disconnectGraceTimer !== null) {
+              window.clearTimeout(disconnectGraceTimer);
+              disconnectGraceTimer = null;
+            }
+          };
+          const dropDeadLink = (reason: string) => {
+            clearDisconnectGrace();
             if (generation !== this.connectionGeneration || this.isIntentionalDestroy) return;
-            if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
-              if (this.connections.get(conn.peer) !== conn) return;
-              console.warn(`[PeerDisplay] ICE state "${pc.iceConnectionState}" for Master ${conn.peer}; cleaning up dead link.`);
-              this.connections.delete(conn.peer);
-              try {
-                conn.close();
-              } catch {
-                // Ignore close error
+            if (this.connections.get(conn.peer) !== conn) return;
+            console.warn(`[PeerDisplay] ${reason} for Master ${conn.peer}; cleaning up dead link.`);
+            this.connections.delete(conn.peer);
+            try {
+              conn.close();
+            } catch {
+              // Ignore close error
+            }
+            if (this.connections.size === 0) {
+              this.notifyStatus('disconnected');
+              connectivityStateMachine.dispatch({ type: 'DATA_CHANNEL_CLOSED' });
+            }
+          };
+          pc.addEventListener('iceconnectionstatechange', () => {
+            if (generation !== this.connectionGeneration || this.isIntentionalDestroy) {
+              clearDisconnectGrace();
+              return;
+            }
+            const state = pc.iceConnectionState;
+            if (state === 'failed' || state === 'closed') {
+              dropDeadLink(`ICE state "${state}"`);
+            } else if (state === 'disconnected') {
+              // Chromium (and Android WebView) can stay in "disconnected" forever when the
+              // Master phone is killed abruptly, so the Mesa kept showing "Master Conectado".
+              // Give the link a grace period to recover before treating it as dead.
+              if (disconnectGraceTimer === null) {
+                disconnectGraceTimer = window.setTimeout(() => {
+                  disconnectGraceTimer = null;
+                  if (pc.iceConnectionState === 'disconnected') {
+                    dropDeadLink(`ICE "disconnected" for ${this.displayIceDisconnectGraceMs} ms`);
+                  }
+                }, this.displayIceDisconnectGraceMs);
               }
-              if (this.connections.size === 0) {
-                this.notifyStatus('disconnected');
-                connectivityStateMachine.dispatch({ type: 'DATA_CHANNEL_CLOSED' });
-              }
+            } else {
+              clearDisconnectGrace();
             }
           });
         }
@@ -506,6 +539,7 @@ class PeerService {
 
         try {
           this.peer = new Peer({
+            ...getPeerServerOptions(),
             debug: 1,
             config: iceConfig,
           });

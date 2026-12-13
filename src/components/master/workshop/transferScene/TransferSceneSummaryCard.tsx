@@ -5,11 +5,13 @@ import type { Scene } from '../../../../types';
 interface TransferSceneSummaryCardProps {
   scene: Scene;
   charactersCount: number;
+  imagesCount: number;
 }
 
 export const TransferSceneSummaryCard: React.FC<TransferSceneSummaryCardProps> = ({
   scene,
   charactersCount,
+  imagesCount,
 }) => {
   return (
     <div
@@ -73,6 +75,9 @@ export const TransferSceneSummaryCard: React.FC<TransferSceneSummaryCardProps> =
             <Users size={13} className="text-amber-400" />
             {charactersCount} {charactersCount === 1 ? 'figura' : 'figuras'}
           </span>
+          {imagesCount > 0 && (
+            <span>• {imagesCount} {imagesCount === 1 ? 'imagen' : 'imágenes'}</span>
+          )}
           {scene.ambientAudioUrl && (
             <span style={{ color: '#38bdf8' }}>• Con música ambiental</span>
           )}

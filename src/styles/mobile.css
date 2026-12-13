@@ -1236,6 +1236,7 @@
 }
 
 .party-mode-menu {
+  z-index: 230; /* rendered in <body>: stay above the stage buttons and the dock */
   width: min(320px, calc(100vw - 24px));
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, 0.14);

@@ -1,3 +1,4 @@
+import { SceneThumbnail } from '../ui/SceneThumbnail';
 import React, { useState, useEffect, useMemo } from 'react';
 import type {
   Campaign,
@@ -341,7 +342,7 @@ export const LiveQuickSessionView: React.FC<LiveQuickSessionViewProps> = ({
                   onClick={() => onPrepareSceneInStaging(scene)}
                   title={`Preparar "${scene.name}"`}
                 >
-                  {scene.backgroundUrl && <img src={scene.backgroundUrl} alt="" />}
+                  {scene.backgroundUrl && <SceneThumbnail src={scene.backgroundUrl} />}
                   <div className="quick-scene-chip-overlay">
                     <span className="quick-scene-chip-name">{scene.name}</span>
                   </div>

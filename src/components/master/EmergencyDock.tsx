@@ -193,7 +193,7 @@ export const EmergencyDock: React.FC<EmergencyDockProps> = ({
           title={`Estado de red: ${connectionStatus}`}
         >
           <Radio size={12} className={isConnected ? 'animate-pulse text-emerald-400' : 'text-rose-400'} />
-          <span className="net-text">{isConnected ? 'Mesa OK' : 'Sin Mesa'}</span>
+          <span className="net-text">{isConnected ? 'Mesa OK' : connectionStatus === 'connecting' ? 'Conectando…' : 'Sin Mesa'}</span>
         </div>
       </div>
     </aside>

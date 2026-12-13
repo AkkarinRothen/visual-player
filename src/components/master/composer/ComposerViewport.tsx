@@ -1,6 +1,8 @@
 import React from 'react';
 import type { CharacterOnScreen, LightingFilter } from '../../../types';
 import type { TouchMode } from './composerTypes';
+import { getSlotPositionPercent } from '../compositor/compositorTypes';
+import { backgroundOffsetTransform } from '../../../domain/display/stageCoordinates';
 import { Image as ImageIcon, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 
 export interface ComposerViewportProps {
@@ -15,6 +17,8 @@ export interface ComposerViewportProps {
   isDragging: boolean;
   backgroundUrl: string;
   backgroundType?: 'image' | 'video';
+  fitMode?: 'cover' | 'contain';
+  groundLineY?: number;
   videoPosterUrl?: string;
   lighting: LightingFilter;
   locationBanner: string;
@@ -38,6 +42,8 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
   isDragging,
   backgroundUrl,
   backgroundType = 'image',
+  fitMode = 'cover',
+  groundLineY = 0,
   videoPosterUrl,
   lighting,
   locationBanner,
@@ -48,10 +54,14 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
   onCanvasTouchMove,
   onFigureTouchStart,
 }) => {
+  const backgroundTransform = backgroundOffsetTransform(bgOffset, fitMode);
+
   return (
     <div
+      className="composer-viewport"
       style={{
         flex: 1,
+        minHeight: 0,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -69,12 +79,11 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
       {/* Contenedor estricto 16:9 */}
       <div
         ref={canvasRef}
+        className="composer-stage"
+        data-testid="composer-stage"
         style={{
           position: 'relative',
-          width: '100%',
-          maxWidth: '1000px',
-          aspectRatio: '16/9',
-          maxHeight: '100%',
+          flexShrink: 0,
           background: '#0a0f18',
           borderRadius: '12px',
           overflow: 'hidden',
@@ -97,9 +106,9 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
               style={{
                 width: '100%',
                 height: '100%',
-                objectFit: 'cover',
+                objectFit: fitMode,
                 pointerEvents: 'none',
-                transform: `translate(${bgOffset.x}px, ${bgOffset.y}px)`,
+                transform: backgroundTransform,
                 transition: isDragging ? 'none' : 'transform 0.1s ease-out',
               }}
             />
@@ -110,9 +119,9 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
               style={{
                 width: '100%',
                 height: '100%',
-                objectFit: 'cover',
+                objectFit: fitMode,
                 pointerEvents: 'none',
-                transform: `translate(${bgOffset.x}px, ${bgOffset.y}px)`,
+                transform: backgroundTransform,
                 transition: isDragging ? 'none' : 'transform 0.1s ease-out',
               }}
             />
@@ -178,20 +187,22 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
         {/* Personajes sobre el lienzo */}
         {characters.map((char, index) => {
           const isSelected = char.id === selectedCharId;
-          const x = (char.normalizedX ?? 0.5) * 100;
-          const y = (char.normalizedY ?? 0.75) * 100;
+          // Same units and anchor as the Mesa: % from the left and % up from the ground line.
+          const x = char.normalizedX ?? getSlotPositionPercent(char.position);
+          const y = (char.normalizedY ?? 0) + groundLineY;
           const scale = char.scale ?? 1;
 
           return (
             <div
               key={char.id}
+              data-character-id={char.id}
               onMouseDown={(e) => onFigureTouchStart(char.id, e)}
               onTouchStart={(e) => onFigureTouchStart(char.id, e)}
               style={{
                 position: 'absolute',
                 left: `${x}%`,
-                top: `${y}%`,
-                transform: `translate(-50%, -100%) scale(${scale}) ${char.isFlipped ? 'scaleX(-1)' : ''}`,
+                bottom: `${y}%`,
+                transform: `translate(-50%, ${char.visualAnchorOffsetY || 0}%) scale(${scale}) ${char.isFlipped ? 'scaleX(-1)' : ''}`,
                 transformOrigin: 'bottom center',
                 cursor: touchMode === 'characters' ? 'grab' : 'default',
                 zIndex: 10 + index,
@@ -232,9 +243,8 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
               <img
                 src={char.avatarUrl}
                 alt={char.name}
+                className="composer-figure-img"
                 style={{
-                  maxHeight: '160px',
-                  maxWidth: '120px',
                   objectFit: 'contain',
                   filter: isSelected && touchMode === 'characters' ? 'drop-shadow(0 4px 12px rgba(245, 158, 11, 0.5))' : 'drop-shadow(0 4px 8px rgba(0,0,0,0.6))',
                   pointerEvents: 'none',
