@@ -5,6 +5,12 @@ import * as Tooltip from '@radix-ui/react-tooltip';
 import { Toaster } from 'sonner';
 import { GlobalConfirmDialog } from './GlobalConfirmDialog';
 
+/**
+ * Save buttons, the quick bar and the emergency bar live at the bottom: a notice there would
+ * take their taps. At the top, it also leaves room for the header with Back and Exit.
+ */
+const TOAST_OFFSET = { top: 'calc(var(--sat) + 64px)' };
+
 export const VisualProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return undefined;
@@ -37,7 +43,9 @@ export const VisualProviders: React.FC<{ children: React.ReactNode }> = ({ child
       </Tooltip.Provider>
       <GlobalConfirmDialog />
       <Toaster
-        position="bottom-center"
+        position="top-center"
+        offset={TOAST_OFFSET}
+        mobileOffset={TOAST_OFFSET}
         richColors
         closeButton
         theme="dark"

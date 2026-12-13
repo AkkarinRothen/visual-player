@@ -2,6 +2,15 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — MAN-209: Los avisos ya no tapan Guardar
+
+- **Fallo encontrado:** los avisos con **Deshacer** salían abajo y tapaban **Guardar Cambios** en el Estudio de Escena. Con el puntero encima no se iban, y el toque no llegaba al botón. Lo detectó la prueba automática en GitHub.
+- **Cambio de uso:** todos los avisos aparecen ahora arriba, debajo de la cabecera. Por unos segundos pueden cubrir las pestañas de esa zona; se cierran con la **X** del aviso.
+- **Comprobado:** prueba automática y capturas del Taller y del Estudio en el navegador; **Guardar Cambios** responde con un aviso a la vista en `1280×720`, `411×890`, `360×740` y `914×387`.
+- **Alcance pendiente:** el APK 1.2.2 publicado en Drive es anterior a este arreglo. Sin probar en celular ni tablet reales.
+- **Manual:** sin cambios; no indicaba la posición de los avisos.
+- **Resultado:** corregido.
+
 ## 2026-12-12 — Publicación del APK 1.2.2 (build 2026.12.12.2) en Google Drive
 
 - **Alcance:** compilación Android con los cambios MAN-202 a MAN-208. `versionName 1.2.2`, `versionCode 6`.

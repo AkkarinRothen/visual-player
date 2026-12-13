@@ -170,6 +170,29 @@ test.describe('Escenas preparadas', () => {
     });
   }
 
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 411, height: 890 }, { width: 360, height: 740 }, { width: 914, height: 387 }]) {
+    test(`los avisos no tapan Guardar ni Volver (${viewport.width}×${viewport.height})`, async ({ browser }) => {
+      const page = await openPage(browser);
+      await page.setViewportSize(viewport);
+      await openWorkshop(page);
+      await sceneAction(page, 'Bosque de los Susurros', 'Duplicar escena');
+      const notice = page.locator('[data-sonner-toast]').filter({ hasText: 'quedó junto a la original' });
+      await expect(notice).toBeVisible();
+      // Under the pointer the notice never goes away by itself
+      await notice.hover();
+      await page.getByRole('button', { name: 'Preparar Ruinas de la Torre Quebrada' }).click();
+      await notice.hover();
+
+      const save = page.getByRole('button', { name: 'Guardar Cambios' });
+      await expect(save).toBeInViewport({ ratio: 1 });
+      const [saveBox, noticeBox] = [(await save.boundingBox())!, (await notice.boundingBox())!];
+      expect(noticeBox.y + noticeBox.height).toBeLessThanOrEqual(saveBox.y);
+      expect(noticeBox.y).toBeGreaterThanOrEqual(60);
+      await save.click({ timeout: 5_000 });
+      await expect(save).toBeHidden();
+    });
+  }
+
   test('la copia queda junto a la original y un cambio suelto sobrevive al reinicio', async ({ browser }) => {
     const page = await openPage(browser);
     await openWorkshop(page);
