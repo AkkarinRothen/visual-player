@@ -2,12 +2,22 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-12 — Publicación del APK 1.2.3 (build 2026.12.12.3) en Google Drive
+
+- **Alcance:** la 1.2.2 más el arreglo MAN-209. `versionName 1.2.3`, `versionCode 7`.
+- **Evidencia:** `npm run android:build` y `gradlew assembleProdDebug` finalizaron correctamente. Misma firma que los APK anteriores.
+- **Distribución:** agregado `VisualPlayer-v1.2.3-2026-12-12.apk` (10.754.694 bytes) en la carpeta `0.Visual player`, con enlace propio. Los APK anteriores se conservaron. `public/version.json` apunta al archivo nuevo.
+- **Límites:** no se instaló en un celular ni en una tablet.
+- **Antes de instalar:** hacer un respaldo desde **Respaldos** (ver *Compatibilidad* en MAN-208).
+- **Manual:** sin cambios de instrucciones de uso.
+- **Resultado:** APK publicado en Drive; prueba en dispositivos pendiente.
+
 ## 2026-12-12 — MAN-209: Los avisos ya no tapan Guardar
 
 - **Fallo encontrado:** los avisos con **Deshacer** salían abajo y tapaban **Guardar Cambios** en el Estudio de Escena. Con el puntero encima no se iban, y el toque no llegaba al botón. Lo detectó la prueba automática en GitHub.
 - **Cambio de uso:** todos los avisos aparecen ahora arriba, debajo de la cabecera. Por unos segundos pueden cubrir las pestañas de esa zona; se cierran con la **X** del aviso.
 - **Comprobado:** prueba automática y capturas del Taller y del Estudio en el navegador; **Guardar Cambios** responde con un aviso a la vista en `1280×720`, `411×890`, `360×740` y `914×387`.
-- **Alcance pendiente:** el APK 1.2.2 publicado en Drive es anterior a este arreglo. Sin probar en celular ni tablet reales.
+- **Alcance pendiente:** el APK 1.2.2 publicado en Drive es anterior a este arreglo, que se incluye desde la 1.2.3. Sin probar en celular ni tablet reales.
 - **Manual:** sin cambios; no indicaba la posición de los avisos.
 - **Resultado:** corregido.
 
