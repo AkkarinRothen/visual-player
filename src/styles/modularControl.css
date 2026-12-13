@@ -234,6 +234,7 @@ button.confirm-tap-btn.confirm-tap-btn {
 /* Scene Card */
 .modular-scene-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -273,7 +274,8 @@ button.confirm-tap-btn.confirm-tap-btn {
 }
 
 .modular-scene-details {
-  flex: 1;
+  /* Below this width Guardar/Editar drop to their own line instead of covering the text */
+  flex: 1 1 72px;
   min-width: 0;
   display: flex;
   flex-direction: column;

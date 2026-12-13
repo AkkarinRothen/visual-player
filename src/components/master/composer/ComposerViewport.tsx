@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import type { CharacterOnScreen, LightingFilter } from '../../../types';
 import type { TouchMode } from './composerTypes';
 import { getSlotPositionPercent } from '../compositor/compositorTypes';
+import { layoutFigureLabels, type LabelBox } from '../../../domain/display/figureLabelLayout';
 import { backgroundOffsetTransform } from '../../../domain/display/stageCoordinates';
 import { Image as ImageIcon, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 
@@ -30,6 +31,14 @@ export interface ComposerViewportProps {
   onFigureTouchStart: (charId: string, e: React.MouseEvent | React.TouchEvent) => void;
 }
 
+const FIGURE_LABEL_STYLE: React.CSSProperties = {
+  fontSize: '0.72rem',
+  fontWeight: 700,
+  padding: '2px 8px',
+  borderRadius: '6px',
+  whiteSpace: 'nowrap',
+};
+
 export const ComposerViewport: React.FC<ComposerViewportProps> = ({
   canvasRef,
   touchMode,
@@ -55,6 +64,45 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
   onFigureTouchStart,
 }) => {
   const backgroundTransform = backgroundOffsetTransform(bgOffset, fitMode);
+  const labelsRef = useRef<HTMLDivElement>(null);
+
+  // Names live in a layer above every figure. Each one starts from the hidden copy that
+  // keeps its place under the figure, and moves up when it would cover another name.
+  useLayoutEffect(() => {
+    const stage = canvasRef.current;
+    const layer = labelsRef.current;
+    if (!stage || !layer) return;
+
+    const placeLabels = () => {
+      const origin = layer.getBoundingClientRect();
+      const zoom = origin.width / layer.offsetWidth || 1;
+      const boxes: LabelBox[] = [];
+      stage.querySelectorAll<HTMLElement>('[data-label-anchor]').forEach((anchor) => {
+        const rect = anchor.getBoundingClientRect();
+        boxes.push({
+          id: anchor.dataset.labelAnchor!,
+          left: (rect.left - origin.left) / zoom,
+          top: (rect.top - origin.top) / zoom,
+          width: rect.width / zoom,
+          height: rect.height / zoom,
+        });
+      });
+      const tops = layoutFigureLabels(boxes);
+      layer.querySelectorAll<HTMLElement>('[data-label-for]').forEach((label) => {
+        const box = boxes.find((b) => b.id === label.dataset.labelFor);
+        if (!box) return;
+        label.style.left = `${box.left}px`;
+        label.style.top = `${tops.get(box.id)}px`;
+      });
+    };
+
+    placeLabels();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(placeLabels);
+    observer.observe(stage);
+    stage.querySelectorAll('[data-character-id], [data-label-anchor]').forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [canvasRef, characters, groundLineY]);
 
   return (
     <div
@@ -251,24 +299,37 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
                 }}
               />
 
-              <span
-                style={{
-                  marginTop: '4px',
-                  background: 'rgba(0,0,0,0.75)',
-                  color: isSelected && touchMode === 'characters' ? '#fbbf24' : '#fff',
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  whiteSpace: 'nowrap',
-                  transform: char.isFlipped ? 'scaleX(-1)' : 'none',
-                }}
-              >
+              {/* Keeps the name's place under the figure; the visible name is in the layer below */}
+              <span data-label-anchor={char.id} aria-hidden="true" style={{ ...FIGURE_LABEL_STYLE, marginTop: '4px', visibility: 'hidden' }}>
                 {char.name}
               </span>
             </div>
           );
         })}
+
+        {/* Nombres de las figuras, siempre por encima y sin taparse entre sí */}
+        <div ref={labelsRef} style={{ position: 'absolute', inset: 0, zIndex: 10 + characters.length, pointerEvents: 'none' }}>
+          {characters.map((char) => (
+            <span
+              key={char.id}
+              data-label-for={char.id}
+              onMouseDown={(e) => onFigureTouchStart(char.id, e)}
+              onTouchStart={(e) => onFigureTouchStart(char.id, e)}
+              style={{
+                ...FIGURE_LABEL_STYLE,
+                position: 'absolute',
+                background: 'rgba(0,0,0,0.75)',
+                color: char.id === selectedCharId && touchMode === 'characters' ? '#fbbf24' : '#fff',
+                transform: `scale(${char.scale ?? 1})`,
+                transformOrigin: 'top left',
+                cursor: touchMode === 'characters' ? 'grab' : 'default',
+                pointerEvents: 'auto',
+              }}
+            >
+              {char.name}
+            </span>
+          ))}
+        </div>
       </div>
 
       {/* Indicador y ayuda contextual para modo Viewport */}

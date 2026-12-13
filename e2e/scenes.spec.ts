@@ -193,6 +193,47 @@ test.describe('Escenas preparadas', () => {
     });
   }
 
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 411, height: 890 }]) {
+    test(`los nombres de las figuras no se tapan en el lienzo (${viewport.width}×${viewport.height})`, async ({ browser }) => {
+      const page = await openPage(browser);
+      await page.setViewportSize(viewport);
+      await openWorkshop(page);
+      await sceneAction(page, 'Bosque de los Susurros', 'Abrir lienzo táctil');
+      const stage = page.getByTestId('composer-stage');
+      await page.getByRole('button', { name: /Gromm el Tabernero/ }).click();
+      const names = stage.locator('[data-label-for]');
+      await expect(names).toHaveCount(3);
+      const overlaps = () =>
+        names.evaluateAll((els) => {
+          const boxes = els.map((el) => el.getBoundingClientRect());
+          return boxes.filter((a, i) =>
+            boxes.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
+          ).length;
+        });
+      await expect.poll(overlaps).toBe(0);
+
+      // A figure can also be dragged by its name, and the names stay apart
+      const moved = stage.locator('[data-character-id]').first();
+      const before = await moved.evaluate((el) => parseFloat(el.style.left));
+      const grab = (await names.first().boundingBox())!;
+      await page.mouse.move(grab.x + 10, grab.y + grab.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(grab.x + 60, grab.y + grab.height / 2 - 20, { steps: 8 });
+      await page.mouse.up();
+      expect(await moved.evaluate((el) => parseFloat(el.style.left))).toBeGreaterThan(before);
+      await expect.poll(overlaps).toBe(0);
+    });
+  }
+
+  test('a 640×360 el estado del mapa no queda debajo de Guardar', async ({ browser }) => {
+    const master = await openPage(browser);
+    await master.setViewportSize({ width: 640, height: 360 });
+    await connect(browser, master);
+    const tag = (await master.getByText('Mapa activo en mesa').first().boundingBox())!;
+    const save = (await master.getByTestId('modular-save-full-scene-btn').first().boundingBox())!;
+    expect(tag.y + tag.height <= save.y || tag.x + tag.width <= save.x).toBe(true);
+  });
+
   test('la copia queda junto a la original y un cambio suelto sobrevive al reinicio', async ({ browser }) => {
     const page = await openPage(browser);
     await openWorkshop(page);
