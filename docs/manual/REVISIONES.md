@@ -2,6 +2,14 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-13 — MAN-210: Packs `.vppack` fuera del repositorio
+
+- **Cambio:** se dejó de versionar la carpeta `packs/` (13 archivos `.vppack`, unos 108 MB con arte de terceros). `.gitignore` ignora `/packs/` y `*.vppack`. El generador `npm run pack:create` sigue escribiendo en `packs/` y copiando a `I:\TTRPG\Visuales\Packs_VP\` y a Google Drive; nada más cambia.
+- **Comprobación de uso:** ni la app, ni el build de Vite, ni Capacitor (`webDir: dist`), ni el CI leen `packs/`. Los packs se instalan eligiendo el archivo en el gestor **Packs**, sin descargas automáticas.
+- **Manual:** actualizado el apartado de la herramienta de creación de packs con dónde quedan los archivos y cómo pasarlos a otro dispositivo.
+- **Pendiente:** los packs siguen en el historial de Git, así que una clonación completa todavía los descarga hasta que se reescriba el historial (decisión aparte del usuario).
+- **Resultado:** actualizado.
+
 ## 2026-12-12 — Publicación del APK 1.2.3 (build 2026.12.12.3) en Google Drive
 
 - **Alcance:** la 1.2.2 más el arreglo MAN-209. `versionName 1.2.3`, `versionCode 7`.
