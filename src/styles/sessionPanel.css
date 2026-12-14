@@ -55,7 +55,6 @@
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
   user-select: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .emergency-btn:hover {
@@ -76,22 +75,19 @@
   .emergency-dock-container {
     bottom: calc(var(--vp-bottom-nav-height, 62px) + env(safe-area-inset-bottom, 0px) + 8px);
   }
+
   .emergency-dock-inner {
     padding: 4px 8px;
-    gap: 6px;
     border-radius: 999px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   }
+
   .emergency-btn {
-    min-height: 38px;
-    min-width: 38px;
     padding: 6px 8px;
     border-radius: 999px;
   }
+
   .emergency-label {
-    display: none;
-  }
-  .emergency-net-chip {
     display: none;
   }
 }
@@ -155,20 +151,12 @@
   flex-direction: column;
   gap: 16px;
   padding: 12px;
-  max-width: 1300px;
   margin: 0 auto;
-  padding-bottom: 120px; /* Clearance for Emergency Dock and Mobile Nav */
-}
-
-@media (max-width: 767px) {
-  .session-panel-root {
-    padding-bottom: calc(
-      var(--vp-bottom-nav-height, 68px) +
-      var(--vp-emergency-dock-height, 58px) +
-      env(safe-area-inset-bottom, 0px) +
-      32px
-    );
-  }
+  padding-bottom: 120px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
 }
 
 @media (min-width: 768px) {
@@ -1153,41 +1141,49 @@
 
 @keyframes elemFadeIn {
   from { opacity: 0; }
+
   to { opacity: 1; }
 }
 
 @keyframes elemFadeOut {
   from { opacity: 1; }
+
   to { opacity: 0; }
 }
 
 @keyframes elemSlideLeftIn {
   from { opacity: 0; transform: translateX(-60px); }
+
   to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes elemSlideLeftOut {
   from { opacity: 1; transform: translateX(0); }
+
   to { opacity: 0; transform: translateX(-60px); }
 }
 
 @keyframes elemSlideRightIn {
   from { opacity: 0; transform: translateX(60px); }
+
   to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes elemSlideRightOut {
   from { opacity: 1; transform: translateX(0); }
+
   to { opacity: 0; transform: translateX(60px); }
 }
 
 @keyframes elemSlideUpIn {
   from { opacity: 0; transform: translateY(60px); }
+
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes elemSlideUpOut {
   from { opacity: 1; transform: translateY(0); }
+
   to { opacity: 0; transform: translateY(60px); }
 }
 
@@ -1196,19 +1192,19 @@
   .anim-exit-fade {
     animation-duration: 1ms !important;
   }
+
   .anim-enter-slide-left,
   .anim-enter-slide-right,
   .anim-enter-slide-up {
     animation: elemFadeIn 200ms ease-out forwards !important;
   }
+
   .anim-exit-slide-left,
   .anim-exit-slide-right,
   .anim-exit-slide-up {
     animation: elemFadeOut 200ms ease-out forwards !important;
   }
 }
-
-
 
 /* SESSION IDENTITY HEADER */
 
@@ -1225,6 +1221,7 @@
     overflow: hidden;
     width: 100vw;
     height: 100dvh;
+    background: #020617 !important;
   }
 
   .compositor-modal {
@@ -1235,32 +1232,15 @@
     min-height: 0;
     border: 0 !important;
     border-radius: 0 !important;
-    background: #090f1d !important;
   }
 
   body:has(.compositor-modal) {
     overflow: hidden;
   }
 
-  .compositor-header {
-    flex: 0 0 auto;
-    min-height: calc(52px + var(--sat));
-    padding: calc(7px + var(--sat)) 10px 7px !important;
-    gap: 8px;
-  }
-
   .compositor-header > div:first-child {
-    min-width: 0;
     flex: 1 1 auto;
-    gap: 6px;
-  }
-
-  .compositor-header h2 {
-    min-width: 0;
     overflow: hidden;
-    font-size: 0.88rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .compositor-header > div:last-child {
@@ -1273,63 +1253,13 @@
   }
 
   .compositor-header button[aria-label="Cerrar compositor"] {
-    min-width: 44px;
     min-height: 44px;
-  }
-
-  .compositor-body {
-    min-height: 0;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    padding: 8px !important;
-    gap: 8px !important;
-    width: 100%;
-    height: calc(100dvh - 132px);
-    flex: 1 1 auto;
-    display: grid !important;
-    grid-template-rows: minmax(220px, min(42dvh, 360px)) minmax(180px, 1fr);
-    box-sizing: border-box;
-  }
-
-  .compositor-stage-panel {
-    flex: none !important;
-    width: 100%;
-    height: min(42dvh, 360px);
-    min-height: 220px;
-    min-width: 0;
-  }
-
-  .compositor-stage-panel .stage-viewport {
-    width: 100%;
-    max-width: none !important;
-    min-width: 0;
-    height: 100%;
-    aspect-ratio: auto !important;
-    border-width: 1px;
-  }
-
-  .compositor-stage-panel .stage-viewport img {
-    max-height: 42vh;
   }
 
   .compositor-controls {
     width: 100% !important;
     min-height: 0;
-    max-height: none;
     height: 100%;
-    min-width: 0;
-    overflow-y: auto;
-    padding: 8px !important;
-  }
-
-  .compositor-controls .char-list {
-    max-height: 86px;
-  }
-
-  .compositor-footer {
-    flex: 0 0 auto;
-    padding: 8px 10px max(8px, var(--sab)) !important;
-    gap: 7px !important;
   }
 
   .compositor-footer > div {
@@ -1337,30 +1267,12 @@
     flex: 1 1 auto;
   }
 
-  .compositor-footer button {
-    min-height: 44px;
-    padding: 7px 9px !important;
-    font-size: 0.7rem;
-  }
-
   .compositor-footer > div:last-child {
     justify-content: flex-end;
   }
 
-  .compositor-header > div:first-child {
-    overflow: hidden;
-  }
-
-  .compositor-header h2 {
-    max-width: 47vw;
-  }
-
   .compositor-header > div:first-child > span {
     flex: 0 0 auto;
-    max-width: 34vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }
 
@@ -1372,7 +1284,10 @@
   max-height: 95dvh;
   overflow: hidden;
   color: #e2e8f0;
-  background: #0f172a;
+  border-color: rgba(71, 85, 105, 0.8) !important;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(37, 99, 235, 0.08), transparent 34%),
+    #08101f !important;
 }
 
 .compositor-modal button {
@@ -1388,9 +1303,11 @@
   justify-content: space-between;
   gap: 10px;
   min-width: 0;
-  padding: 10px 12px;
   border-bottom: 1px solid #334155;
-  background: #0b1220;
+  min-height: 64px;
+  padding: 11px 16px !important;
+  border-bottom-color: rgba(71, 85, 105, 0.58) !important;
+  background: rgba(7, 13, 25, 0.96) !important;
 }
 
 .compositor-header > div:first-child,
@@ -1426,17 +1343,17 @@
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
-  gap: 12px;
-  padding: 12px;
   overflow: auto;
+  gap: 14px !important;
+  padding: 14px !important;
 }
 
 .compositor-stage-panel {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  align-items: center;
   min-width: 0;
+  align-items: stretch;
 }
 
 .stage-viewport {
@@ -1492,7 +1409,8 @@
   padding: 10px;
   border: 1px solid #1e293b;
   border-radius: 12px;
-  background: #0b1220;
+  border-color: rgba(51, 65, 85, 0.8) !important;
+  background: rgba(7, 13, 25, 0.72) !important;
 }
 
 .compositor-controls .char-list {
@@ -1596,9 +1514,9 @@
 .compositor-add-character-strip {
   margin: 8px 0;
   padding: 8px;
-  border: 1px solid #334155;
+  border: 1px solid rgba(71, 85, 105, 0.65);
   border-radius: 10px;
-  background: #111827;
+  background: rgba(15, 23, 42, 0.82);
 }
 
 .compositor-control-label {
@@ -1664,7 +1582,9 @@
   gap: 8px;
   padding: 9px 12px;
   border-top: 1px solid #334155;
-  background: #0b1220;
+  min-height: 64px;
+  border-top-color: rgba(71, 85, 105, 0.58) !important;
+  background: rgba(7, 13, 25, 0.97) !important;
 }
 
 .compositor-footer > div {
@@ -1678,28 +1598,9 @@
   display: none;
 }
 
-.compositor-modal {
-  border-color: rgba(71, 85, 105, 0.8) !important;
-  background:
-    radial-gradient(circle at 18% 0%, rgba(37, 99, 235, 0.08), transparent 34%),
-    #08101f !important;
-}
-
-.compositor-header {
-  min-height: 64px;
-  padding: 11px 16px !important;
-  border-bottom-color: rgba(71, 85, 105, 0.58) !important;
-  background: rgba(7, 13, 25, 0.96) !important;
-}
-
 .compositor-heading > svg {
   flex: 0 0 auto;
   color: #fbbf24;
-}
-
-.compositor-mode-badge {
-  flex: 0 0 auto;
-  line-height: 1.15;
 }
 
 .compositor-header button[aria-label="Cerrar compositor"] {
@@ -1709,15 +1610,6 @@
   min-width: 42px;
   padding: 0 !important;
   place-items: center;
-}
-
-.compositor-body {
-  gap: 14px !important;
-  padding: 14px !important;
-}
-
-.compositor-stage-panel {
-  align-items: stretch;
 }
 
 .compositor-stage-panel .stage-viewport {
@@ -1842,11 +1734,6 @@
   flex: 0 0 auto;
 }
 
-.compositor-controls {
-  border-color: rgba(51, 65, 85, 0.8) !important;
-  background: rgba(7, 13, 25, 0.72) !important;
-}
-
 .compositor-layers-heading {
   min-height: 38px;
 }
@@ -1856,17 +1743,6 @@
   color: #f1f5f9;
   font-size: 0.8rem;
   letter-spacing: 0.04em;
-}
-
-.compositor-add-character-strip {
-  border-color: rgba(71, 85, 105, 0.65);
-  background: rgba(15, 23, 42, 0.82);
-}
-
-.compositor-footer {
-  min-height: 64px;
-  border-top-color: rgba(71, 85, 105, 0.58) !important;
-  background: rgba(7, 13, 25, 0.97) !important;
 }
 
 .compositor-publish-button {
@@ -1880,13 +1756,9 @@
 }
 
 @media (max-width: 767px) {
-  .modal-backdrop:has(.compositor-modal) {
-    background: #020617 !important;
-  }
-
   .compositor-header {
-    min-height: calc(58px + var(--sat));
     padding: calc(7px + var(--sat)) 12px 7px !important;
+    min-height: calc(56px + var(--sat));
   }
 
   .compositor-header > div:first-child {
@@ -1894,6 +1766,7 @@
   }
 
   .compositor-header h2 {
+    min-width: 0;
     max-width: none;
     font-size: 1rem;
     overflow: hidden;
@@ -1919,6 +1792,9 @@
   .compositor-mode-badge {
     padding: 5px 8px !important;
     font-size: 0.7rem !important;
+    border-color: rgba(34, 211, 238, 0.3) !important;
+    color: #67e8f9 !important;
+    background: rgba(8, 145, 178, 0.12) !important;
   }
 
   .compositor-header button[aria-label="Cerrar compositor"] {
@@ -1928,18 +1804,22 @@
   }
 
   .compositor-body {
+    overflow-x: hidden !important;
+    width: 100%;
+    grid-template-rows: minmax(220px, min(42dvh, 360px)) minmax(180px, 1fr);
+    box-sizing: border-box;
     display: flex !important;
     flex-direction: column;
     height: auto;
     overscroll-behavior: contain;
     overflow-y: auto !important;
-    padding: 10px !important;
     gap: 12px !important;
     scrollbar-width: thin;
+    padding: 8px 8px 14px !important;
   }
 
   .compositor-stage-panel {
-    flex: 0 0 auto;
+    flex: none !important;
     width: 100%;
     height: auto !important;
     min-height: 0 !important;
@@ -1947,16 +1827,21 @@
     top: 0;
     z-index: 20;
     padding: 0 0 8px;
-    background: linear-gradient(180deg, #08101f 0%, #08101f 92%, rgba(8, 16, 31, 0) 100%);
   }
 
   .compositor-stage-panel .stage-viewport {
+    max-width: none !important;
+    min-width: 0;
+    border-width: 1px;
     width: 100%;
     height: auto !important;
     min-height: 0;
     max-height: none;
-    aspect-ratio: 16 / 9 !important;
     border-radius: 11px;
+    aspect-ratio: 16 / 9 !important;
+    background-position: center !important;
+    background-size: contain !important;
+    background-color: #02040a !important;
   }
 
   .compositor-stage-panel .stage-viewport img {
@@ -2030,7 +1915,6 @@
 
   .compositor-controls {
     flex: 0 0 auto;
-    width: 100%;
     max-height: none;
     padding: 10px !important;
     gap: 10px !important;
@@ -2097,10 +1981,6 @@
     padding: 7px 9px;
   }
 
-  .compositor-controls .selected-controls {
-    padding-top: 10px;
-  }
-
   .compositor-controls .selected-controls button {
     min-height: 44px;
   }
@@ -2110,6 +1990,7 @@
   }
 
   .compositor-footer {
+    gap: 7px !important;
     display: grid !important;
     grid-template-columns: auto minmax(0, 1fr);
     min-height: calc(68px + var(--sab));
@@ -2121,6 +2002,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     margin-left: 0;
+    align-items: center;
   }
 
   .compositor-footer button {
@@ -2176,6 +2058,7 @@
     font-size: 1.25rem;
   }
 }
+
 /* Classic live editor is the primary Android control surface. */
 .live-panel {
   min-width: 0;
@@ -2289,17 +2172,9 @@
   }
 
   .master-header {
+    max-width: 100vw;
     padding: calc(6px + var(--sat)) 8px 6px;
     overflow: hidden;
-  }
-
-  .master-header .app-title {
-    max-width: calc(100vw - 175px);
-    min-width: 0;
-    font-size: clamp(0.82rem, 4vw, 1.05rem);
-    line-height: 1.08;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 
   .master-header .connection-group .icon-action-btn,
@@ -2311,10 +2186,6 @@
 
   .master-header .connection-group .icon-action-btn:nth-child(n + 4) {
     display: none;
-  }
-
-  .master-header .mini-preview-header {
-    padding: 5px 7px;
   }
 
   .master-header .preview-tab-btn {
@@ -2333,7 +2204,6 @@
   }
 
   .session-panel-root {
-    width: 100%;
     min-width: 0;
     gap: 10px;
     padding: 0 0 calc(118px + var(--sab));
@@ -2467,6 +2337,8 @@
 
 /* Stage-first mobile compositor: the canvas stays complete while contextual controls lead. */
 .compositor-mode-badge {
+  flex: 0 0 auto;
+  line-height: 1.15;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -2528,30 +2400,9 @@
 }
 
 @media (max-width: 767px) {
-  .compositor-header {
-    min-height: calc(56px + var(--sat));
-  }
-
-  .compositor-mode-badge {
-    border-color: rgba(34, 211, 238, 0.3) !important;
-    color: #67e8f9 !important;
-    background: rgba(8, 145, 178, 0.12) !important;
-  }
-
-  .compositor-body {
-    padding: 8px 8px 14px !important;
-  }
-
   .compositor-stage-panel {
     padding-bottom: 10px;
     background: linear-gradient(180deg, #08101f 0%, #08101f 92%, rgba(8, 16, 31, 0) 100%);
-  }
-
-  .compositor-stage-panel .stage-viewport {
-    aspect-ratio: 16 / 9 !important;
-    background-position: center !important;
-    background-size: contain !important;
-    background-color: #02040a !important;
   }
 
   .compositor-controls .selected-controls {
@@ -2580,10 +2431,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  .compositor-footer > div:last-child {
-    align-items: center;
-  }
 }
 
 @media (max-width: 390px) {
@@ -2592,15 +2439,7 @@
   }
 }
 
-
-
 /* Compact inline view-mode switcher inside SessionIdentityHeader (responsive safe) */
-.session-panel-root {
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  overflow-x: hidden;
-}
 
 .session-identity-header {
   flex-wrap: wrap;

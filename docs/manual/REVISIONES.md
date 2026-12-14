@@ -2,6 +2,29 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-13 — MAN-212: Orden interno de los estilos del celular
+
+- **Sin cambios de uso; manual revisado.** No cambian botones, ubicaciones, tamaños ni pasos.
+- **Detalle técnico:** las reglas del área de control que son solo para celular quedaron en `src/styles/mobileControlArea.css`. Cada tipo de pantalla aparece una sola vez, de lo general a lo específico. `modularControl.css` conserva el aspecto base, tablet y escritorio. En esos dos archivos y en `sessionPanel.css`, `mobile.css` y `modals.css` se quitaron valores que otra regla ya reemplazaba y se juntaron reglas repetidas.
+- **Comprobado en el código:** un programa comparó el resultado de cada regla antes y después en 360 combinaciones de ancho, alto, orientación y tipo de puntero. Las diferencias que quedaron se revisaron una por una y no afectan controles visibles.
+- **Comprobado visualmente:** navegador (Chrome sin ventana), con el Master sin Mesa conectada, en `360×740`, `411×890`, `320×568`, `740×360`, `640×360`, `914×412`, `768×1024`, `1024×768` y `1366×768`. 133 pantallas (Lobby, Taller, Estudio, Control en Simple y Completo, efectos, herramientas del mapa, Modo mesa, selector y Campañas) sin diferencias de estilo entre antes y después. Las animaciones y transiciones se revisaron solo en el código.
+- **Pruebas automáticas:** 796 de 796 unitarias y 21 de 21 de navegador con Master y Mesa.
+- **Límites:** no se probó en un celular ni en una tablet físicos. El compositor de escenas anterior (`compositor-*`) no se abrió en pantalla; se revisó solo en el código.
+- **Próxima comprobación:** abrir el área de control en un celular real, vertical y horizontal, en **Simple** y **Completo**.
+- **Resultado:** sin cambios de uso.
+
+## 2026-12-13 — MAN-211: Nombres legibles en el lienzo y tarjeta del mapa en pantallas chicas
+
+- **Walkthrough y entorno:** navegador (Chrome sin ventana) en la computadora. Lienzo táctil en `1280×720`, `411×890` y `640×360`; tarjeta **Mapa y escena** con una Mesa conectada en la misma máquina, en `640×360`, `740×360`, `360×740`, `914×387` y `1280×720`. **No se probó en un celular ni en una tablet físicos.**
+- **Cambios de uso:**
+  1. En el lienzo táctil, si los nombres de dos figuras se tapan, uno sube un renglón. Los nombres quedan siempre por encima de las figuras. Las figuras no cambian de lugar, ni en el lienzo ni en la Mesa.
+  2. En **Mapa y escena**, cuando no entra todo en un renglón (`640×360` y `740×360`), **Guardar** y **Editar** pasan abajo del nombre y de «Mapa activo en mesa». En los otros tamaños no cambió la disposición. Resuelve el pendiente anotado en MAN-203.
+- **Comprobado:** capturas de antes y después; tres figuras juntas, zoom del lienzo y arrastre de una figura desde su nombre.
+- **Pruebas automáticas:** 796 de 796 unitarias y 18 de 18 de navegador con el cambio; después se agregaron 3 de navegador para estos dos casos, también correctas.
+- **Límites:** si no queda lugar libre arriba dentro del lienzo, un nombre puede seguir tapando a otro. A `640×360`, el botón **Llenar** de la cabecera de **Mapa y escena** sigue cortado a la derecha; ya pasaba antes.
+- **Manual:** agregada la aclaración sobre los nombres en el Compositor de Escenas. La tarjeta **Mapa y escena** no necesitó cambios.
+- **Resultado:** actualizado; prueba en dispositivos pendiente.
+
 ## 2026-12-13 — MAN-210: Packs `.vppack` fuera del repositorio
 
 - **Cambio:** se dejó de versionar la carpeta `packs/` (13 archivos `.vppack`, unos 108 MB con arte de terceros). `.gitignore` ignora `/packs/` y `*.vppack`. El generador `npm run pack:create` sigue escribiendo en `packs/` y copiando a `I:\TTRPG\Visuales\Packs_VP\` y a Google Drive; nada más cambia.
