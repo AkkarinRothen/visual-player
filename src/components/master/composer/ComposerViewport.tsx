@@ -67,7 +67,7 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
   const labelsRef = useRef<HTMLDivElement>(null);
 
   // Names live in a layer above every figure. Each one starts from the hidden copy that
-  // keeps its place under the figure, and moves up when it would cover another name.
+  // keeps its place under the figure, and moves to the closest free place when it would cover another name.
   useLayoutEffect(() => {
     const stage = canvasRef.current;
     const layer = labelsRef.current;
@@ -87,12 +87,12 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
           height: rect.height / zoom,
         });
       });
-      const tops = layoutFigureLabels(boxes);
+      const places = layoutFigureLabels(boxes, { width: layer.offsetWidth, height: layer.offsetHeight });
       layer.querySelectorAll<HTMLElement>('[data-label-for]').forEach((label) => {
-        const box = boxes.find((b) => b.id === label.dataset.labelFor);
-        if (!box) return;
-        label.style.left = `${box.left}px`;
-        label.style.top = `${tops.get(box.id)}px`;
+        const place = places.get(label.dataset.labelFor!);
+        if (!place) return;
+        label.style.left = `${place.left}px`;
+        label.style.top = `${place.top}px`;
       });
     };
 

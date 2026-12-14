@@ -93,7 +93,7 @@ export const HandoutViewerModal: React.FC<HandoutViewerModalProps> = ({
           onInteractOutside={(event) => event.preventDefault()}
           className="fixed inset-0 z-[240] flex items-center justify-center p-2 sm:p-4 outline-none"
         >
-          <div className="relative w-full max-w-5xl h-[94vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="handout-window relative w-full max-w-5xl h-[94vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
             <Dialog.Title className="sr-only">Visor de Handout</Dialog.Title>
 
             {/* MODAL HEADER WITH TABS */}

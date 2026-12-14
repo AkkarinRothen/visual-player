@@ -20,6 +20,32 @@ Este registro documenta la revisión del manual. No reemplaza el historial de ca
 - **Pruebas automáticas:** 799 de 799 unitarias, con 3 nuevas. De navegador, 32 de 34 en la corrida completa; las otras dos fallaron al conectar la Mesa con el Master por primera vez. Repetidas 51 veces con este cambio y 51 sin él, fallaron 3 en cada caso: el problema ya existía.
 - **Manual:** agregado el aviso nuevo en *Problemas habituales*.
 - **Próxima comprobación:** medir el arranque en el celular y la tablet reales, y abrir ventanas sin Internet con la app ya cargada.
+
+## 2026-12-14 — MAN-216: Prueba automática de una partida completa desde el celular
+
+- **Sin cambios de uso; manual revisado.** Solo se agregó una prueba de navegador: `e2e/phone-session.spec.ts`.
+- **Recorrido comprobado:** navegador (Chrome sin ventana) imitando un celular táctil, en `360×740` y `740×360`, con una Mesa conectada en la misma máquina: abrir otra escena, sumar un personaje con **Invocar**, pausar y reproducir la música, **Iniciar Combate** y **Siguiente turno**. Cada paso se comprueba en la Mesa. **No se probó en un celular ni en una tablet físicos.**
+- **Audio:** la música externa se reemplaza por un archivo de silencio. La prueba comprueba que la Mesa lo reproduce y lo pausa, no que se escuche.
+- **Pruebas automáticas:** las 2 nuevas pasaron 10 de 10 repeticiones con Chrome, y 2 de 2 con el Chromium de Playwright. El CI ya corre toda la carpeta `e2e/`, así que las incluye sin cambiar su configuración; todavía no se ejecutaron ahí.
+- **Incidencias observadas, sin corregir:**
+  - La primera conexión entre el celular y la Mesa a veces falla y la app reintenta sola. La prueba le da hasta un minuto.
+  - En la Mesa, durante un combate, el orden de iniciativa queda encima del cartel con el nombre de la escena.
+- **Próxima comprobación:** el mismo recorrido en un celular y una tablet reales, escuchando la música.
+- **Resultado:** sin cambios de uso.
+
+## 2026-12-14 — MAN-215: Márgenes de las ventanas y nombres amontonados en el lienzo
+
+- **Walkthrough y entorno:** navegador (Chrome sin ventana) imitando un celular, en `360×740` y `640×360`, y en `1280×800`, con una Mesa conectada en la misma máquina. Se compararon capturas de antes y después de las ventanas de **Herramientas de mesa**, el Control en **Simple** y **Completo**, Lobby, Taller, Estudio y lienzo. **No se probó en un celular ni en una tablet físicos.**
+- **Cambios de uso:**
+  1. Las ventanas que se veían apretadas (**Iluminación**, **Música ambiental**, **Panel de sonidos**, **Mostrar recurso**, **Diálogos**, **Recap de campaña**, **Preparar sesión** y **Packs de recursos**) tienen margen interno, también en computadora. Cierra la incidencia anotada en MAN-213 y MAN-214.
+  2. En el celular, los botones de arriba de **Mostrar recurso** y **Diálogos** pasan a otro renglón cuando no entran. Con el celular acostado, **Mostrar recurso** se desplaza hacia abajo para llegar a la imagen completa y a **Proyectar**.
+  3. **Packs de recursos** queda por encima de la barra inferior y de los botones flotantes, que tapaban **Listo**.
+  4. En el lienzo táctil, un nombre tapado pasa al lugar libre más cercano: arriba, abajo o al costado. Antes solo podía subir y, sin lugar arriba, seguía tapando a otro. Cierra el límite anotado en MAN-211.
+- **Detalle técnico:** la regla general que pone en cero márgenes y rellenos estaba fuera de las capas de estilo y anulaba las clases de espaciado. Ahora está en la capa de menor prioridad.
+- **Pruebas automáticas:** 799 de 799 unitarias (3 nuevas). De navegador: 38 de 38, con 6 nuevas (cinco figuras amontonadas y margen de siete ventanas, en tres tamaños).
+- **Límites:** un nombre solo puede seguir tapando a otro si el lienzo entero no tiene lugar libre. El cartel con el nombre de la escena no se tiene en cuenta y puede quedar debajo de un nombre. En **Editar escena** y en la vista previa del Control, los nombres de figuras muy juntas todavía se tapan: usan otro dibujo y no se cambiaron.
+- **Manual:** actualizada la aclaración sobre los nombres en el Compositor de Escenas. Las ventanas no necesitaron cambios.
+- **Próxima comprobación:** abrir estas ventanas en un celular real, vertical y horizontal.
 - **Resultado:** actualizado; prueba en dispositivos pendiente.
 
 ## 2026-12-14 — MAN-214: Añadir NPC y ventanas del Control sin datos de la campaña

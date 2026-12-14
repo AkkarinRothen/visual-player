@@ -18,8 +18,8 @@ export const HandoutHeader: React.FC<HandoutHeaderProps> = ({
   onClose,
 }) => {
   return (
-    <header className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950/80 gap-2">
-      <div className="flex items-center gap-2.5">
+    <header className="flex flex-wrap sm:flex-nowrap items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950/80 gap-2">
+      <div className="flex items-center gap-2.5 flex-1 sm:flex-none min-w-0">
         <FileText size={18} className="text-amber-400" />
         <span className="font-bold text-slate-100 text-sm sm:text-base">
           Visor de Handouts y Cartas
@@ -39,7 +39,7 @@ export const HandoutHeader: React.FC<HandoutHeaderProps> = ({
 
       {/* VIEW MODE TABS */}
       {onTabChange && (
-        <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-xs font-semibold">
+        <div className="order-last sm:order-none max-sm:w-full max-sm:justify-center flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-xs font-semibold">
           <button
             type="button"
             onClick={() => onTabChange('library')}

@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { layoutFigureLabels, type LabelBox } from './figureLabelLayout';
 
+const STAGE = { width: 600, height: 300 };
 const box = (id: string, left: number, top = 200, width = 100, height = 20): LabelBox => ({ id, left, top, width, height });
 
-function expectNoOverlap(boxes: LabelBox[]) {
-  const tops = layoutFigureLabels(boxes);
-  const placed = boxes.map((b) => ({ ...b, top: tops.get(b.id)! }));
+function expectNoOverlap(boxes: LabelBox[], stage = STAGE) {
+  const places = layoutFigureLabels(boxes, stage);
+  const placed = boxes.map((b) => ({ ...b, ...places.get(b.id)! }));
   for (const a of placed) {
+    expect(a.top, a.id).toBeGreaterThanOrEqual(0);
+    expect(a.top + a.height, a.id).toBeLessThanOrEqual(stage.height);
     for (const b of placed) {
       if (a.id >= b.id) continue;
       const apart =
@@ -18,13 +21,14 @@ function expectNoOverlap(boxes: LabelBox[]) {
 
 describe('layoutFigureLabels', () => {
   it('leaves names alone when they do not touch', () => {
-    expect([...layoutFigureLabels([box('a', 0), box('b', 150)]).values()]).toEqual([200, 200]);
+    const places = layoutFigureLabels([box('a', 0), box('b', 150)], STAGE);
+    expect([...places.values()]).toEqual([{ left: 0, top: 200 }, { left: 150, top: 200 }]);
   });
 
   it('moves the second name above the first', () => {
-    const tops = layoutFigureLabels([box('a', 0), box('b', 50)]);
-    expect(tops.get('a')).toBe(200);
-    expect(tops.get('b')).toBe(178);
+    const places = layoutFigureLabels([box('a', 0), box('b', 50)], STAGE);
+    expect(places.get('a')).toEqual({ left: 0, top: 200 });
+    expect(places.get('b')).toEqual({ left: 50, top: 178 });
   });
 
   it('separates crowded figures, figures at different heights and identical positions', () => {
@@ -34,11 +38,27 @@ describe('layoutFigureLabels', () => {
   });
 
   it('reuses the lower row when a later name fits there', () => {
-    const tops = layoutFigureLabels([box('a', 0), box('b', 60), box('c', 120)]);
-    expect(tops.get('c')).toBe(200);
+    const places = layoutFigureLabels([box('a', 0), box('b', 60), box('c', 120)], STAGE);
+    expect(places.get('c')).toEqual({ left: 120, top: 200 });
   });
 
-  it('keeps the original position when there is no room above', () => {
-    expect(layoutFigureLabels([box('a', 0, 5), box('b', 10, 5)]).get('b')).toBe(5);
+  it('moves down when there is no room above', () => {
+    const places = layoutFigureLabels([box('a', 0, 5), box('b', 10, 5)], STAGE);
+    expect(places.get('b')).toEqual({ left: 10, top: 27 });
+  });
+
+  it('moves sideways when its column is full', () => {
+    const low = { width: 600, height: 50 };
+    expectNoOverlap([box('a', 200, 25), box('b', 200, 25), box('c', 200, 25), box('d', 200, 25)], low);
+  });
+
+  it('fits a large group into the stage of a small phone', () => {
+    const phone = { width: 328, height: 184 };
+    expectNoOverlap(Array.from({ length: 12 }, (_, i) => box(`n${i + 10}`, 120 + (i % 3) * 10, 160, 90, 18)), phone);
+  });
+
+  it('keeps the original place when the stage has no room left', () => {
+    const tiny = { width: 110, height: 24 };
+    expect(layoutFigureLabels([box('a', 0, 2), box('b', 5, 2)], tiny).get('b')).toEqual({ left: 5, top: 2 });
   });
 });

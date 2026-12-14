@@ -28,10 +28,16 @@
   --sar: env(safe-area-inset-right, 0px);
 }
 
+/* The spacing reset sits in the lowest layer: outside a layer it would beat every Tailwind p-* and m-* class. */
+@layer reset {
+  * {
+    margin: 0;
+    padding: 0;
+  }
+}
+
 * {
   box-sizing: border-box;
-  margin: 0;
-  padding: 0;
   -webkit-tap-highlight-color: transparent;
 }
 
