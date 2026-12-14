@@ -32,7 +32,7 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   onClose,
 }) => {
   return (
-    <div className="flex items-center justify-between p-3.5 sm:p-4 border-b border-slate-800 bg-slate-950/80 shrink-0">
+    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 p-3.5 sm:p-4 border-b border-slate-800 bg-slate-950/80 shrink-0">
       <div className="flex items-center gap-2.5">
         <MessageSquare size={18} className="text-amber-400" />
         <div>
@@ -45,7 +45,7 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end">
         <button
           onClick={onUndo}
           disabled={historyLength === 0}

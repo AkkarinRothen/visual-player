@@ -226,6 +226,85 @@ test.describe('Escenas preparadas', () => {
     });
   }
 
+  for (const [width, height] of [[360, 740], [640, 360], [1280, 720]]) {
+    test(`con muchas figuras amontonadas se leen todos los nombres (${width}×${height})`, async ({ browser }) => {
+      const page = await openPage(browser);
+      await openWorkshop(page);
+      await sceneAction(page, 'Bosque de los Susurros', 'Abrir lienzo táctil');
+      const stage = page.getByTestId('composer-stage');
+      for (const name of [/Bromir Rompehierro/, /Gromm el Tabernero/, /Vaelthazar el Devorador/]) {
+        await page.getByRole('button', { name }).first().click({ timeout: 10_000 });
+        await page.getByTitle('Cerrar ajustes y volver a las herramientas').click({ timeout: 10_000 });
+      }
+      const names = stage.locator('[data-label-for]');
+      await expect(names).toHaveCount(5);
+      await page.setViewportSize({ width, height });
+      // Pile every figure on the same spot, low on the stage
+      const figure = stage.locator('[data-character-id]');
+      const target = (await stage.boundingBox())!;
+      for (let i = 0; i < 5; i++) {
+        const grab = (await names.nth(i).boundingBox())!;
+        const from = { x: grab.x + grab.width / 2, y: grab.y + grab.height / 2 };
+        const box = (await figure.nth(i).boundingBox())!;
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        await page.mouse.move(from.x + target.x + target.width / 2 - (box.x + box.width / 2), from.y, { steps: 6 });
+        await page.mouse.up();
+      }
+      const badNames = () =>
+        names.evaluateAll((els) => {
+          const limits = document.querySelector('[data-testid="composer-stage"]')!.getBoundingClientRect();
+          const boxes = els.map((el) => el.getBoundingClientRect());
+          return boxes.filter((a, i) =>
+            a.top < limits.top || a.bottom > limits.bottom || a.left < limits.left || a.right > limits.right ||
+            boxes.some((b, j) => j !== i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
+          ).length;
+        });
+      await expect.poll(badNames).toBe(0);
+    });
+  }
+
+  for (const [width, height] of [[360, 740], [640, 360], [1280, 800]]) {
+    test(`las ventanas del Control tienen margen y sus botones entran (${width}×${height})`, async ({ browser }) => {
+      const master = await openPage(browser);
+      await connect(browser, master);
+      const windows: [string, RegExp, string][] = [
+        ['Escena', /^Iluminación/, 'Presets de Iluminación'],
+        ['Escena', /^Música ambiental/, 'Selector de Banda Sonora'],
+        ['Escena', /^Panel de sonidos/, 'Soundboard'],
+        ['Escena', /^Mostrar recurso/, 'Visor de Handouts'],
+        ['Partida', /^Diálogos/, 'Nueva Conversación'],
+        ['Partida', /^Recap de campaña/, 'Crónica de Apertura'],
+        ['Sistema', /^Packs de recursos/, 'Packs de Recursos'],
+      ];
+      for (const [tab, tool, title] of windows) {
+        await master.setViewportSize({ width: 360, height: 740 });
+        if (title === 'Presets de Iluminación') await master.getByText('Completo', { exact: true }).first().click();
+        await master.locator('nav[aria-label="Navegación Móvil del Master"]').getByRole('button', { name: 'Más' }).click();
+        await master.getByRole('button', { name: /Herramientas de mesa/ }).click();
+        await master.getByRole('tab', { name: tab }).click();
+        await master.getByRole('button', { name: tool }).first().click();
+        const dialog = master.getByRole('dialog').filter({ hasText: title });
+        await expect(dialog).toBeVisible();
+        await master.setViewportSize({ width, height });
+
+        // The close button is the one in the top right corner: nothing may cover or cut it
+        const close = dialog.locator('button:has(svg.lucide-x)').first();
+        await expect(close, title).toBeInViewport({ ratio: 1 });
+        const measured = await close.evaluate((button) => {
+          const r = button.getBoundingClientRect();
+          const frame = button.closest('[role=dialog]')!.querySelector(':scope > div')!.getBoundingClientRect();
+          const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return { margin: frame.right - r.right, onTop: button.contains(top) };
+        });
+        expect(measured.margin, title).toBeGreaterThanOrEqual(10);
+        expect(measured.onTop, title).toBe(true);
+        await close.click();
+        await expect(dialog).toHaveCount(0);
+      }
+    });
+  }
+
   test('a 640×360 el estado del mapa no queda debajo de Guardar', async ({ browser }) => {
     const master = await openPage(browser);
     await master.setViewportSize({ width: 640, height: 360 });
