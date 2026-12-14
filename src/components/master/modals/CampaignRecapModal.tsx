@@ -348,13 +348,13 @@ export const CampaignRecapModal: React.FC<CampaignRecapModalProps> = ({
                         type="text"
                         value={slide.imageUrl}
                         onChange={(e) => handleUpdateSlide(index, { imageUrl: e.target.value })}
-                        className="flex-1 bg-slate-950 border border-slate-800 text-slate-400 rounded px-2 py-0.5 text-[11px]"
+                        className="flex-1 min-w-0 bg-slate-950 border border-slate-800 text-slate-400 rounded px-2 py-0.5 text-[11px]"
                         placeholder="URL de imagen o ilustración"
                       />
                       <button
                         type="button"
                         onClick={() => handleGoTo(index)}
-                        className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-medium"
+                        className="shrink-0 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-medium"
                       >
                         Enfocar #{index + 1}
                       </button>

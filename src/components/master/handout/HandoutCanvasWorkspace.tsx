@@ -37,7 +37,7 @@ export const HandoutCanvasWorkspace: React.FC<HandoutCanvasWorkspaceProps> = ({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      className={`relative flex-1 bg-slate-950 overflow-hidden flex items-center justify-center select-none ${
+      className={`handout-workspace relative flex-1 bg-slate-950 overflow-hidden flex items-center justify-center select-none ${
         touchMode === 'pan' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
       }`}
       style={{ touchAction: 'none' }}
