@@ -96,12 +96,12 @@ export const SceneEntryCameraPreviewModal: React.FC<SceneEntryCameraPreviewModal
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm" />
+        <Dialog.Overlay className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm" />
         <Dialog.Content
           aria-describedby="scene-entry-camera-description"
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
-          className="fixed inset-0 z-[70] flex items-center justify-center p-3 outline-none"
+          className="entry-camera-dialog fixed inset-0 z-[120] flex items-center justify-center p-3 outline-none"
         >
           <div className="w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl">
             <header className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">

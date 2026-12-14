@@ -91,7 +91,7 @@ export const CompositorStage: React.FC<CompositorStageProps> = ({
           aspectGuide === '16:10' ? 'max-w-[90%]' : aspectGuide === '4:3' ? 'max-w-[75%]' : ''
         }`}
         style={{
-          backgroundImage: `url(${backgroundUrl || initialState.backgroundUrl})`,
+          backgroundImage: `url("${(backgroundUrl || initialState.backgroundUrl || '').replace(/"/g, '%22')}")`,
           backgroundPosition: `${initialState.focalPoint?.x ?? 50}% ${initialState.focalPoint?.y ?? 50}%`,
           backgroundSize: initialState.fitMode === 'contain' ? 'contain' : 'cover',
           backgroundRepeat: 'no-repeat',

@@ -39,6 +39,7 @@ export const TransferTargetSessionPicker: React.FC<TransferTargetSessionPickerPr
         </label>
         <button
           type="button"
+          className="transfer-new-session"
           onClick={() => setShowNewSessionInput(!showNewSessionInput)}
           style={{
             background: 'transparent',

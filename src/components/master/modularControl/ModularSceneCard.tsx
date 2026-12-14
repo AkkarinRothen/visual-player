@@ -148,12 +148,12 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
 
   return (
     <section className="modular-card" aria-label="Escena actual">
-      <div className="modular-card-header">
+      <div className="modular-card-header modular-scene-header">
         <div className="modular-card-title-group">
           <MapIcon size={18} className="modular-card-icon" />
           <span>Mapa y escena</span>
         </div>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+        <div className="modular-scene-header-actions" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
           {(nextHiddenProp || hasHiddenCharacters) && onRevealNextSceneCue && (
             <button type="button" className="stage-fx-pill" onClick={onRevealNextSceneCue} title={`Revela ${presentationStep?.label || 'el siguiente grupo de imágenes o personajes'}`}>
               <Eye size={13} /><span>{presentationStep ? `${presentationStep.index}/${presentationStep.total} · ${presentationStep.label}` : 'Siguiente momento'}</span>
@@ -512,7 +512,7 @@ export const ModularSceneCard: React.FC<ModularSceneCardProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div className="modular-quick-map-heading" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Cambio rápido de mapa ({scenes.length})
               </span>

@@ -173,7 +173,7 @@ export const ModularAudioCard: React.FC<ModularAudioCardProps> = ({
             )}
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+          <div className="modular-chip-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
             {AMBIENT_LAYER_PRESETS.map((item) => {
               const activePreset = ambientLayer?.playing ? ambientLayer.preset : 'none';
               const isSelected = activePreset === item.id;

@@ -387,7 +387,7 @@ const SortableSceneCard: React.FC<SortableSceneCardProps> = ({
             <MoreHorizontal size={15} />
           </button>
           {showMoreActions && (
-            <div id={`scene-actions-${scene.id}`} className="workshop-scene-menu" aria-label={`Acciones de ${scene.name}`} onKeyDown={(event) => { if (event.key === 'Escape') setShowMoreActions(false); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShowMoreActions(false); }} style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 30, width: '210px', padding: '5px', border: '1px solid rgba(148,163,184,0.3)', borderRadius: '9px', background: '#0f172a', boxShadow: '0 12px 28px rgba(0,0,0,0.55)', display: 'grid', gap: '3px' }}>
+            <div id={`scene-actions-${scene.id}`} className="workshop-scene-menu" aria-label={`Acciones de ${scene.name}`} onClick={(event) => { if (event.target === event.currentTarget) setShowMoreActions(false); }} onKeyDown={(event) => { if (event.key === 'Escape') setShowMoreActions(false); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShowMoreActions(false); }} style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 30, width: '210px', padding: '5px', border: '1px solid rgba(148,163,184,0.3)', borderRadius: '9px', background: '#0f172a', boxShadow: '0 12px 28px rgba(0,0,0,0.55)', display: 'grid', gap: '3px' }}>
               <button type="button" onClick={() => runMenuAction(() => onComposeScene(scene))} style={menuActionStyle}>
                 <SlidersHorizontal size={14} /> Abrir lienzo táctil
               </button>

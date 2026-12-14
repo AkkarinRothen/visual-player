@@ -134,7 +134,7 @@ export const ModularAtmosphereCard: React.FC<ModularAtmosphereCardProps> = ({
           {getWeatherIcon()}
           <span>{getWeatherLabel()}</span>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+        <div className="modular-chip-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
           {WEATHER_CHIPS.map((w) => {
             const isSelected = weather === w.id;
             return (

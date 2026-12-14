@@ -120,7 +120,7 @@ export const ComposerBottomTabs: React.FC<ComposerBottomTabsProps> = ({
 
         {/* TAB 2: PERSONAJES */}
         {activeBottomTab === 'characters' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', overflowX: 'auto', paddingBottom: '4px' }}>
+          <div className="composer-character-list" style={{ display: 'flex', alignItems: 'center', gap: '12px', overflowX: 'auto', paddingBottom: '4px' }}>
             <button
               type="button"
               onClick={onOpenQuickCharModal}

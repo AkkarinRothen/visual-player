@@ -417,6 +417,7 @@ export const ComposerViewport: React.FC<ComposerViewportProps> = ({
 
       {/* Controles de Zoom del Editor */}
       <div
+        className="composer-zoom"
         onClick={(e) => e.stopPropagation()}
         style={{
           position: 'absolute',
