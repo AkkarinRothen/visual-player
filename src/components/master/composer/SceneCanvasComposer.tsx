@@ -35,7 +35,7 @@ import { ComposerViewport } from './ComposerViewport';
 import { ComposerSelectedCharPanel } from './ComposerSelectedCharPanel';
 import { ComposerBottomTabs } from './ComposerBottomTabs';
 import { ComposerModals } from './ComposerModals';
-import { ComposerDialogueQuickModal } from './ComposerDialogueQuickModal';
+import { ComposerDialogueQuickModal } from '../../common/lazyWindows';
 import { ApplyTemplateModal } from './ApplyTemplateModal';
 import { CinematicDialogueLayer } from '../../display/CinematicDialogueLayer';
 import { cloneCharactersOnScreen, resolveSuggestedCharacters } from '../../../domain/display/sceneStateSnapshot';

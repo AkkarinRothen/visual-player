@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Scene, SceneProp } from '../../../types';
-import { AssetPickerModal, type SelectedAssetResult } from '../../common/AssetPickerModal';
+import type { SelectedAssetResult } from '../../common/AssetPickerModal';
+import { AssetPickerModal } from '../../common/lazyWindows';
 import { ConfirmTapButton } from '../../common/ConfirmTapButton';
 import { optimizeImage } from '../../../utils/imageOptimizer';
 import { registerImmutableAsset, registerOptimizedAsset } from '../../../db';

@@ -870,6 +870,7 @@ El control **Mute Total** se ofrece para silenciar y cambia a **Reactivar**. En 
 | No se escucha música | Habilitá sonido en la Mesa, revisá su volumen, que la escena tenga audio, que esté en reproducción y que no esté silenciado. |
 | Se escucha en el control pero no en la Mesa | Revisá si activaste el ensayo privado. También comprobá el sonido y la conexión de la Mesa. |
 | No carga una imagen o una pista | Revisá el enlace y su disponibilidad desde el dispositivo que debe mostrarla o reproducirla. |
+| Aparece «No se pudo abrir esta ventana» | La ventana todavía no se había descargado y falló la conexión a Internet. Revisá la conexión y volvé a abrirla. |
 | Todo se ve negro | Revisá si está activo **Blackout** y tocá **Encender**. |
 | Falta un botón avanzado | Algunas opciones requieren personajes, un combate activo o recursos configurados. Probá la vista indicada en el catálogo; la disposición en celular está pendiente de comprobación. |
 | El personaje quedó fuera del encuadre | Usá **Cámara → Restablecer** y revisá su posición en el Compositor. |

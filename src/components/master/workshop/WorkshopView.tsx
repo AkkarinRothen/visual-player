@@ -18,15 +18,18 @@ import {
   saveCampaignScene,
   updateCampaign,
 } from '../../../db/campaignDb';
-import { SceneCanvasComposer } from '../composer/SceneCanvasComposer';
-import { CharacterEditModal } from '../modals/CharacterEditModal';
-import { AssetPickerModal } from '../../common/AssetPickerModal';
-import { TransferSceneModal } from './TransferSceneModal';
-import { BackupManagerModal } from '../modals/BackupManagerModal';
-import { StorageAuditModal } from '../modals/StorageAuditModal';
-import { ResourcePacksModal } from '../modals/ResourcePacksModal';
-import { SceneEditModal } from '../modals/SceneEditModal';
-import { ScenePreviewModal } from '../modals/ScenePreviewModal';
+import {
+  AssetPickerModal,
+  BackupManagerModal,
+  CharacterEditModal,
+  ResourcePacksModal,
+  SceneCanvasComposer,
+  SceneEditModal,
+  ScenePreviewModal,
+  StorageAuditModal,
+  TransferSceneModal,
+} from '../../common/lazyWindows';
+import { preloadWindows } from '../../common/lazyWindow';
 import { WorkshopScenesTab } from './WorkshopScenesTab';
 import { WorkshopCharactersTab } from './WorkshopCharactersTab';
 import { WorkshopAssetsTab } from './WorkshopAssetsTab';
@@ -91,6 +94,9 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onExitToLobby, onOpe
     storage: typeof window !== 'undefined' ? window.localStorage : undefined,
     panelIds: ['workshop-navigation', 'workshop-content'],
   });
+
+  // With the screen already in use, bring the windows so they open at once
+  useEffect(() => preloadWindows(), []);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;

@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Character } from '../../../../types';
-import { CharacterEditModal } from '../../modals/CharacterEditModal';
-import { AssetPickerModal, type SelectedAssetResult } from '../../../common/AssetPickerModal';
+import type { SelectedAssetResult } from '../../../common/AssetPickerModal';
+import { AssetPickerModal, CharacterEditModal } from '../../../common/lazyWindows';
 
 interface LiveModalsSectionProps {
   isCreatingCharacter: boolean;
