@@ -15,7 +15,7 @@ import { CompositorModals } from '../compositor/CompositorModals';
 import { CompositorHeader } from '../compositor/CompositorHeader';
 import { CompositorFooter } from '../compositor/CompositorFooter';
 import { useCompositorEntities } from '../compositor/useCompositorEntities';
-import { AssetPickerModal } from '../../common/AssetPickerModal';
+import { AssetPickerModal } from '../../common/lazyWindows';
 import { recoverSceneCompositionPresetImageSources } from '../../../domain/display/sceneImageSources';
 import {
   applySceneLayoutTemplate,

@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { Character } from '../../../types';
 import { registerImmutableAsset, registerOptimizedAsset } from '../../../db';
-import { AssetPickerModal } from '../../common/AssetPickerModal';
+import { AssetPickerModal } from '../../common/lazyWindows';
 import { TokenCreatorModal } from '../../common/TokenCreatorModal';
 import { ModalErrorBoundary } from '../../common/ModalErrorBoundary';
 import { optimizeUploadedImage } from '../../../utils/imageOptimizer';

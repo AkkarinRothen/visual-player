@@ -25,7 +25,7 @@ import {
   Move,
 } from 'lucide-react';
 import { StageViewport } from '../display/StageViewport';
-import { CharacterDirectorOverlay } from './CharacterDirectorOverlay';
+import { CharacterDirectorOverlay } from '../common/lazyWindows';
 import type { MesaTelemetryInfo } from '../../services/sessionCommandBus';
 
 export interface LiveMiniPreviewProps {

@@ -29,13 +29,11 @@ import type {
 } from '../../types';
 import { gameSessionService, type BackupStatus } from '../../services/gameSessionService';
 import { SessionIdentityHeader } from './sessionPanel/SessionIdentityHeader';
-import { SessionClassicConsoleView } from './sessionPanel/SessionClassicConsoleView';
 import { OverwriteStagingModal } from './sessionPanel/OverwriteStagingModal';
 import { calculateRemainingTimerSeconds } from '../../domain/combat/combatTimerCoordinator';
 import { ScenePickerDialog } from './ScenePickerDialog';
 import { LiveModularControlPanel } from './modularControl/LiveModularControlPanel';
-import { ComposerDialogueQuickModal } from './composer/ComposerDialogueQuickModal';
-import { LiveQuickSessionView } from './LiveQuickSessionView';
+import { ComposerDialogueQuickModal, LiveQuickSessionView, SessionClassicConsoleView } from '../common/lazyWindows';
 
 export interface SessionPanelProps {
   campaign: Campaign | null;

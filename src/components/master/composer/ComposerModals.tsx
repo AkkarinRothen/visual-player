@@ -2,7 +2,8 @@ import React from 'react';
 import { Users, X, Image as ImageIcon, Plus, Sparkles } from 'lucide-react';
 import type { Campaign, Scene } from '../../../types';
 import type { SceneDraftState } from '../../../services/draftStorageService';
-import { AssetPickerModal, type SelectedAssetResult } from '../../common/AssetPickerModal';
+import type { SelectedAssetResult } from '../../common/AssetPickerModal';
+import { AssetPickerModal } from '../../common/lazyWindows';
 import { TransferSceneModal } from '../workshop/TransferSceneModal';
 
 export interface ComposerModalsProps {

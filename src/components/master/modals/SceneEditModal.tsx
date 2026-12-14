@@ -45,10 +45,9 @@ import type {
   ScenePresentationCueSettings,
 } from '../../../types';
 import type { CameraTransform } from '../../../types';
-import { AssetPickerModal } from '../../common/AssetPickerModal';
+import { AssetPickerModal, ScenePreviewModal } from '../../common/lazyWindows';
 import { SceneCompositorModal } from './SceneCompositorModal';
 import { SceneEntryCameraPreviewModal } from './SceneEntryCameraPreviewModal';
-import { ScenePreviewModal } from './ScenePreviewModal';
 import { createSceneVisibilityBaseline, getSceneRevealCueSequence } from '../../../domain/display/sceneVisibility';
 import { recoverSceneImageSources } from '../../../domain/display/sceneImageSources';
 import { formatBytes, optimizeUploadedImage } from '../../../utils/imageOptimizer';

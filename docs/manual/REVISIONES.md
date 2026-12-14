@@ -2,6 +2,26 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-14 — MAN-217: La app arranca más rápido
+
+- **Walkthrough y entorno:** navegador (Chrome sin ventana) en computadora y con tamaño de celular, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos.**
+- **Cambio:** las ventanas grandes (editores de escena y personaje, selector de imágenes, lienzo, copias de seguridad, entre otras) ya no se descargan al entrar. Se descargan unos segundos después, de a una, o al abrirlas por primera vez. No cambian botones, ubicaciones ni pasos.
+- **Aviso nuevo:** si una ventana no se puede descargar, aparece «No se pudo abrir esta ventana. Revisá la conexión y volvé a intentar.».
+- **Tiempo hasta ver cada pantalla**, en la primera visita y simulando un celular lento (procesador 4 veces más lento, 1,6 Mbps, 150 ms de demora; mediana de cinco cargas):
+
+  | Pantalla | Antes | Ahora | Código descargado antes | Ahora |
+  | --- | --- | --- | --- | --- |
+  | Lobby | 4,11 s | 2,73 s | 493 kB | 217 kB |
+  | Mesa | 4,49 s | 3,28 s | 539 kB | 316 kB |
+  | Taller | 5,46 s | 3,45 s | 621 kB | 278 kB |
+  | Control | 5,46 s | 4,26 s | 694 kB | 440 kB |
+
+- **Detalle técnico:** el archivo más grande pasó de 617 kB a 415 kB, sin comprimir. La lista de archivos para usar sin Internet incluye todas las ventanas; se revisó en el código generado, no se probó el uso sin conexión.
+- **Pruebas automáticas:** 799 de 799 unitarias, con 3 nuevas. De navegador, 32 de 34 en la corrida completa; las otras dos fallaron al conectar la Mesa con el Master por primera vez. Repetidas 51 veces con este cambio y 51 sin él, fallaron 3 en cada caso: el problema ya existía.
+- **Manual:** agregado el aviso nuevo en *Problemas habituales*.
+- **Próxima comprobación:** medir el arranque en el celular y la tablet reales, y abrir ventanas sin Internet con la app ya cargada.
+- **Resultado:** actualizado; prueba en dispositivos pendiente.
+
 ## 2026-12-14 — MAN-214: Añadir NPC y ventanas del Control sin datos de la campaña
 
 - **Walkthrough y entorno:** navegador (Chrome sin ventana) con una Mesa conectada en la misma máquina, en `360×740` y `640×360`; **Añadir NPC** también en `1280×800`. **No se probó en un celular ni en una tablet físicos.**

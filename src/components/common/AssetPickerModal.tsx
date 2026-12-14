@@ -7,7 +7,7 @@ import { X, Upload, Image as ImageIcon, Link as LinkIcon, FolderHeart, Check } f
 import { db, registerImmutableAsset, registerOptimizedAsset, type StoredAsset } from '../../db';
 import { formatBytes, type OptimizedImageResult } from '../../utils/imageOptimizer';
 import { type VideoValidationResult } from '../../utils/videoOptimizer';
-import { ResourcePacksModal } from '../master/modals/ResourcePacksModal';
+import { ResourcePacksModal } from './lazyWindows';
 import { ModalErrorBoundary } from './ModalErrorBoundary';
 import { AssetPickerDeviceTab } from './assetPicker/AssetPickerDeviceTab';
 import { AssetPickerLibraryTab } from './assetPicker/AssetPickerLibraryTab';

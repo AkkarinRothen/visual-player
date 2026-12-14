@@ -14,8 +14,7 @@ import type {
   WeatherType,
 } from '../../../types';
 import { BUILTIN_SFX, saveEncounter, getCampaignEncounters, deleteEncounter, updateCampaign } from '../../../db';
-import { CombatTab } from '../CombatTab';
-import { MomentsTab } from '../MomentsTab';
+import { CombatTab, MomentsTab } from '../../common/lazyWindows';
 import {
   Sparkles,
   Music,

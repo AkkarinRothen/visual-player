@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { EmergencyDock } from './EmergencyDock';
 import { SessionFavoritesBar } from './SessionFavoritesBar';
@@ -6,6 +6,9 @@ import { SessionPanel } from './SessionPanel';
 import type { Campaign, DisplayState } from '../../types';
 
 describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
+  // These views are downloaded when shown: have them at hand so the tests do not depend on import speed
+  beforeAll(() => Promise.all([import('./LiveQuickSessionView'), import('./sessionPanel/SessionClassicConsoleView')]), 60_000);
+
   const dummyState: DisplayState = {
     currentSceneId: 'sc-1',
     sceneName: 'Taverna del Dragón Verde',
@@ -229,7 +232,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
   });
 
   describe('3. SessionPanel Contextual Cards', () => {
-    it('renders Active Scene Card and Next Suggested Scene Card', () => {
+    it('renders Active Scene Card and Next Suggested Scene Card', async () => {
       render(
         <SessionPanel
           campaign={dummyCampaign}
@@ -260,7 +263,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
       );
 
       // Active Scene Card
-      expect(screen.getByText(/ESCENA EN MESA/i)).toBeDefined();
+      expect(await screen.findByText(/ESCENA EN MESA/i)).toBeDefined();
       expect(screen.getAllByText('Taverna del Dragón Verde').length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText('1 NPCs')).toBeDefined();
 
@@ -323,7 +326,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
         />
       );
 
-      expect(screen.getAllByText(/3 cambio\(s\)/i).length).toBeGreaterThanOrEqual(1);
+      expect((await screen.findAllByText(/3 cambio\(s\)/i)).length).toBeGreaterThanOrEqual(1);
       const sendBtn = screen.getByTitle(/Publicar todo a la pantalla de los jugadores/i);
       await act(async () => {
         fireEvent.click(sendBtn);
@@ -331,7 +334,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
       expect(onPublish).toHaveBeenCalledTimes(1);
     });
 
-    it('displays active combatant info and advances combat turns', () => {
+    it('displays active combatant info and advances combat turns', async () => {
       const onNextTurn = vi.fn();
       render(
         <SessionPanel
@@ -363,7 +366,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
         />
       );
 
-      expect(screen.getByText(/COMBATE EN CURSO \(RONDA 2\)/i)).toBeDefined();
+      expect(await screen.findByText(/COMBATE EN CURSO \(RONDA 2\)/i)).toBeDefined();
       expect(screen.getAllByText('Goblin Líder').length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText(/24 \/ 35 HP/i)).toBeDefined();
 
@@ -372,7 +375,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
       expect(onNextTurn).toHaveBeenCalledTimes(1);
     });
 
-    it('renders LiveModularControlPanel when initialViewMode is "modular" and allows toggling to Consola Clásica', () => {
+    it('renders LiveModularControlPanel when initialViewMode is "modular" and allows toggling to Consola Clásica', async () => {
       render(
         <SessionPanel
           campaign={dummyCampaign}
@@ -411,7 +414,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
       fireEvent.click(consoleTab);
 
       // Verify classical console section is now rendered
-      expect(screen.getByText(/ESCENA EN MESA/i)).toBeDefined();
+      expect(await screen.findByText(/ESCENA EN MESA/i)).toBeDefined();
     });
 
     it('defaults to Panel Modular and exposes Vista Clásica toggle', () => {
@@ -450,7 +453,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
       expect(onToggleClassic).toHaveBeenCalledTimes(1);
     });
 
-    it('renders LiveQuickSessionView when initialViewMode is "quick" and allows switching', () => {
+    it('renders LiveQuickSessionView when initialViewMode is "quick" and allows switching', async () => {
       render(
         <SessionPanel
           campaign={dummyCampaign}
@@ -481,7 +484,7 @@ describe('Phase 1: Session Panel, Emergency Dock & DM Favorites Suite', () => {
       );
 
       // Verify Hoy juego view is rendered
-      expect(screen.getByRole('region', { name: /Pantalla Hoy juego/i })).toBeDefined();
+      expect(await screen.findByRole('region', { name: /Pantalla Hoy juego/i })).toBeDefined();
       expect(screen.getByText('En Mesa')).toBeDefined();
 
       // Click "Hoy juego" active tab check

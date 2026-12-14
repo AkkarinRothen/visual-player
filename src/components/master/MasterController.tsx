@@ -73,7 +73,8 @@ import { SessionPanel } from './SessionPanel';
 import { EmergencyDock } from './EmergencyDock';
 import { MasterAuxiliaryModals } from './modals/MasterAuxiliaryModals';
 import { MasterBottomNav } from './navigation/MasterBottomNav';
-import { MobileToolsDrawer } from './navigation/MobileToolsDrawer';
+import { MobileToolsDrawer } from '../common/lazyWindows';
+import { preloadWindows } from '../common/lazyWindow';
 import { MasterCommandPalette } from './navigation/MasterCommandPalette';
 import { useMasterModalStore } from '../../stores/useMasterModalStore';
 
@@ -137,6 +138,9 @@ export const MasterController: React.FC<MasterControllerProps> = ({
   initialSessionId,
   initialSceneId,
 }) => {
+  // With the screen already in use, bring the windows so they open at once
+  useEffect(() => preloadWindows(), []);
+
   // Keep screen awake during live Master directing
   useEffect(() => {
     const bridge = getPlatformBridge();

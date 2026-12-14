@@ -21,28 +21,14 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return;
-          const normalizedId = id.replace(/\\/g, '/');
-          if (id.includes('@radix-ui')) return 'radix-vendor';
-          if (id.includes('@floating-ui')) return 'floating-vendor';
-          if (
-            normalizedId.includes('/node_modules/react/') ||
-            normalizedId.includes('/node_modules/react-dom/') ||
-            normalizedId.includes('/node_modules/scheduler/')
-          ) {
-            return 'react-vendor';
-          }
-          if (id.includes('konva') || id.includes('react-konva')) return 'canvas-vendor';
-          if (id.includes('html5-qrcode')) return 'qrcode-scanner-vendor';
-          if (
-            id.includes('dexie') ||
-            id.includes('howler') ||
-            id.includes('peerjs')
-          ) {
-            return 'runtime-vendor';
-          }
-          return 'vendor';
+        codeSplitting: {
+          // Only what every screen uses is grouped. Every other library stays with the screens
+          // and windows that use it: grouping them made the Lobby download all of them.
+          groups: [
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 2 },
+            // One file instead of one per icon
+            { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 1 },
+          ],
         },
       },
     },
