@@ -348,7 +348,7 @@ export const ConnectionDiagnosticModal: React.FC<ConnectionDiagnosticModalProps>
 
           {/* Herramientas de Auditoría y Resincronización de Mesa */}
           <div className="p-4 rounded-xl border border-neutral-800 bg-neutral-950/40 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-xs font-semibold text-neutral-200 flex items-center gap-1.5">
                   <RotateCcw className="w-4 h-4 text-sky-400" /> Auditoría y Resincronización de Mesa
@@ -357,7 +357,7 @@ export const ConnectionDiagnosticModal: React.FC<ConnectionDiagnosticModalProps>
                   Comprueba el estado exacto de la pantalla o restaura la instantánea pública sin repetir efectos sonoros ni alterar temporizadores.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={handleTriggerAudit}
                   disabled={auditing || metrics.status === 'OFFLINE'}

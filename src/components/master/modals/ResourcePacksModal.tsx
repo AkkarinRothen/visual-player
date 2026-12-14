@@ -161,11 +161,11 @@ export const ResourcePacksModal: React.FC<ResourcePacksModalProps> = ({
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md animate-fadeIn" />
+        <Dialog.Overlay className="fixed inset-0 z-[240] bg-black/80 backdrop-blur-md animate-fadeIn" />
         <Dialog.Content
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 outline-none"
+          className="fixed inset-0 z-[240] flex items-center justify-center p-3 sm:p-6 outline-none"
         >
           <div className="relative w-full max-w-4xl max-h-[90vh] bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100">
         {/* Cabecera del modal */}

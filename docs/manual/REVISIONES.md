@@ -2,6 +2,21 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-14 — MAN-215: Márgenes de las ventanas y nombres amontonados en el lienzo
+
+- **Walkthrough y entorno:** navegador (Chrome sin ventana) imitando un celular, en `360×740` y `640×360`, y en `1280×800`, con una Mesa conectada en la misma máquina. Se compararon capturas de antes y después de las ventanas de **Herramientas de mesa**, el Control en **Simple** y **Completo**, Lobby, Taller, Estudio y lienzo. **No se probó en un celular ni en una tablet físicos.**
+- **Cambios de uso:**
+  1. Las ventanas que se veían apretadas (**Iluminación**, **Música ambiental**, **Panel de sonidos**, **Mostrar recurso**, **Diálogos**, **Recap de campaña**, **Preparar sesión** y **Packs de recursos**) tienen margen interno, también en computadora. Cierra la incidencia anotada en MAN-213 y MAN-214.
+  2. En el celular, los botones de arriba de **Mostrar recurso** y **Diálogos** pasan a otro renglón cuando no entran. Con el celular acostado, **Mostrar recurso** se desplaza hacia abajo para llegar a la imagen completa y a **Proyectar**.
+  3. **Packs de recursos** queda por encima de la barra inferior y de los botones flotantes, que tapaban **Listo**.
+  4. En el lienzo táctil, un nombre tapado pasa al lugar libre más cercano: arriba, abajo o al costado. Antes solo podía subir y, sin lugar arriba, seguía tapando a otro. Cierra el límite anotado en MAN-211.
+- **Detalle técnico:** la regla general que pone en cero márgenes y rellenos estaba fuera de las capas de estilo y anulaba las clases de espaciado. Ahora está en la capa de menor prioridad.
+- **Pruebas automáticas:** 799 de 799 unitarias (3 nuevas). De navegador: 38 de 38, con 6 nuevas (cinco figuras amontonadas y margen de siete ventanas, en tres tamaños).
+- **Límites:** un nombre solo puede seguir tapando a otro si el lienzo entero no tiene lugar libre. El cartel con el nombre de la escena no se tiene en cuenta y puede quedar debajo de un nombre. En **Editar escena** y en la vista previa del Control, los nombres de figuras muy juntas todavía se tapan: usan otro dibujo y no se cambiaron.
+- **Manual:** actualizada la aclaración sobre los nombres en el Compositor de Escenas. Las ventanas no necesitaron cambios.
+- **Próxima comprobación:** abrir estas ventanas en un celular real, vertical y horizontal.
+- **Resultado:** actualizado; prueba en dispositivos pendiente.
+
 ## 2026-12-14 — MAN-214: Añadir NPC y ventanas del Control sin datos de la campaña
 
 - **Walkthrough y entorno:** navegador (Chrome sin ventana) con una Mesa conectada en la misma máquina, en `360×740` y `640×360`; **Añadir NPC** también en `1280×800`. **No se probó en un celular ni en una tablet físicos.**
