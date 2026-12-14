@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import { test, expect, type Browser, type Page } from '@playwright/test';
 
 /** Scenes prepared in the Taller must reach the Mesa exactly as they were left (MAN-204). */
@@ -232,6 +233,123 @@ test.describe('Escenas preparadas', () => {
     const tag = (await master.getByText('Mapa activo en mesa').first().boundingBox())!;
     const save = (await master.getByTestId('modular-save-full-scene-btn').first().boundingBox())!;
     expect(tag.y + tag.height <= save.y || tag.x + tag.width <= save.x).toBe(true);
+  });
+
+  for (const [width, height] of [[640, 360], [740, 360], [360, 740]]) {
+    test(`los botones de Mapa y escena entran en la tarjeta a ${width}×${height}`, async ({ browser }) => {
+      const master = await openPage(browser);
+      await master.setViewportSize({ width, height });
+      await connect(browser, master);
+      const card = master.locator('section[aria-label="Escena actual"]').first();
+      const fit = card.getByTestId('modular-fit-mode-btn');
+      const edges = () =>
+        card.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return [...el.querySelectorAll('.modular-card-header button')].filter((button) => {
+            const r = button.getBoundingClientRect();
+            return r.left < box.left || r.right > box.right || r.right > window.innerWidth;
+          }).length;
+        });
+      await expect(fit).toContainText('Llenar');
+      expect(await edges()).toBe(0);
+      await fit.click();
+      await expect(fit).toContainText('Mapa entero');
+      expect(await edges()).toBe(0);
+    });
+  }
+
+  for (const [width, height] of [[360, 740], [640, 360], [1280, 800]]) {
+    test(`el lienzo abierto desde el Estudio queda por encima a ${width}×${height}`, async ({ browser }) => {
+      const page = await openPage(browser);
+      await page.setViewportSize({ width, height });
+      await openWorkshop(page);
+      await page.getByRole('button', { name: 'Preparar Bosque de los Susurros' }).click();
+      await page.getByTestId('scene-edit-tab-props').click();
+      await page.getByRole('button', { name: 'Editar en lienzo' }).click();
+      const apply = page.getByRole('button', { name: 'Aplicar a escena' });
+      const isOnTop = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return Boolean(top && el.contains(top)) && Number(getComputedStyle(el.closest('[role=dialog]')!).zIndex) >
+          Number(getComputedStyle(document.querySelector('.modal-overlay')!).zIndex);
+      };
+      await expect.poll(() => apply.evaluate(isOnTop)).toBe(true);
+      await apply.click();
+      await expect(page.locator('.compositor-modal')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Guardar Cambios' })).toBeVisible();
+    });
+  }
+
+  for (const [width, height] of [[360, 740], [640, 360], [1280, 800]]) {
+    test(`Añadir NPC desde el Control suma el personaje en la Mesa (${width}×${height})`, async ({ browser }) => {
+      const master = await openPage(browser);
+      await master.setViewportSize({ width: 360, height: 740 });
+      const mesa = await connect(browser, master);
+      await expect(figures(mesa)).toHaveCount(2);
+      await master.locator('nav[aria-label="Navegación Móvil del Master"]').getByRole('button', { name: 'Escena' }).click();
+      // The bar with «Escena» only shows upright: the window has to survive turning the phone
+      await master.setViewportSize({ width, height });
+      const npcs = master.locator('.compositor-add-character-button');
+      await expect(npcs).toHaveCount(5);
+      const name = await npcs.nth(2).innerText();
+      await npcs.nth(2).click();
+      await master.getByRole('button', { name: 'Listo', exact: true }).click();
+      await expect(figures(mesa)).toHaveCount(3);
+      await expect(mesa.getByTestId('player-display-root').getByText(name).first()).toBeAttached();
+    });
+  }
+
+  test('las ventanas del Control reciben la campaña y guardan en ella', async ({ browser }) => {
+    const master = await openPage(browser);
+    await master.setViewportSize({ width: 360, height: 740 });
+    await connect(browser, master);
+    await master.getByText('Completo', { exact: true }).first().click();
+    const openTool = async (tab: string, tool: RegExp) => {
+      await master.locator('nav[aria-label="Navegación Móvil del Master"]').getByRole('button', { name: 'Más' }).click();
+      await master.getByRole('button', { name: /Herramientas de mesa/ }).click();
+      await master.getByRole('tab', { name: tab }).click();
+      await master.getByRole('button', { name: tool }).first().click();
+    };
+
+    await openTool('Partida', /^Diálogos/);
+    const dialogue = master.getByRole('dialog').filter({ hasText: 'Nueva Conversación' });
+    await dialogue.locator('input').first().fill('Charla de prueba');
+    await dialogue.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(dialogue).toHaveCount(0);
+
+    await openTool('Partida', /^Recap de campaña/);
+    const recap = master.getByRole('dialog').filter({ hasText: 'Crónica de Apertura' });
+    await recap.getByRole('button', { name: 'Guardar en Campaña' }).click();
+    await master.keyboard.press('Escape');
+    await expect(recap).toHaveCount(0);
+
+    const saved = () => master.evaluate(async () => {
+      const { getAllCampaigns } = await import('/src/db/index.ts' as string);
+      const [campaign] = await getAllCampaigns();
+      return [campaign.savedConversations?.map((c: { title: string }) => c.title), Boolean(campaign.savedRecap), campaign.scenes.length, campaign.characters.length];
+    });
+    await expect.poll(saved).toEqual([['Charla de prueba'], true, 4, 5]);
+
+    await openTool('Sistema', /^Biblioteca de sesiones/);
+    const library = master.locator('.session-library-modal');
+    const close = library.getByRole('button', { name: 'Cerrar biblioteca' });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await library.locator('.session-card button').last().click();
+    await master.getByText('Duplicar', { exact: false }).first().click();
+    await expect(master.locator('.session-dialog')).toBeInViewport();
+    await master.keyboard.press('Escape');
+    await close.click();
+    await expect(library).toHaveCount(0);
+  });
+
+  test('el menú de una escena se cierra al tocar afuera en el celular', async ({ browser }) => {
+    const page = await openPage(browser);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openWorkshop(page);
+    await page.getByRole('button', { name: 'Más acciones para Bosque de los Susurros' }).click();
+    await expect(page.getByText('Eliminar escena', { exact: true })).toBeInViewport();
+    await page.mouse.click(180, 100);
+    await expect(page.locator('.workshop-scene-menu')).toHaveCount(0);
   });
 
   test('la copia queda junto a la original y un cambio suelto sobrevive al reinicio', async ({ browser }) => {

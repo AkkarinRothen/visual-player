@@ -1210,18 +1210,11 @@
 
 /* Full-screen tactile scene editor on Android phones. */
 @media (max-width: 767px) {
-  .modal-backdrop:has(.compositor-modal) {
-    position: fixed;
-    inset: 0;
-    z-index: 240;
-    display: flex;
+  .compositor-dialog {
     align-items: stretch;
     justify-content: stretch;
     padding: 0;
-    overflow: hidden;
-    width: 100vw;
-    height: 100dvh;
-    background: #020617 !important;
+    background: #020617;
   }
 
   .compositor-modal {
@@ -1274,6 +1267,47 @@
   .compositor-header > div:first-child > span {
     flex: 0 0 auto;
   }
+}
+
+/* Above the Estudio de Escena it can be opened from, and above the buttons that float over the Control */
+.compositor-backdrop,
+.compositor-dialog {
+  z-index: 240;
+}
+
+.compositor-subdialog-backdrop,
+.compositor-subdialog {
+  z-index: 250;
+}
+
+/* The global reset cancels the utility paddings in these small windows */
+.compositor-subdialog {
+  padding: 12px;
+}
+
+.compositor-subdialog > div {
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.compositor-subdialog button,
+.compositor-subdialog input,
+.compositor-subdialog textarea {
+  min-height: 44px;
+  padding: 6px 12px;
+  color: #f1f5f9;
+}
+
+.compositor-subdialog button:not([class*='bg-']) {
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+}
+
+.compositor-subdialog label {
+  display: block;
+  margin: 8px 0 4px;
 }
 
 /* The compositor also works without utility-class CSS (important for Capacitor builds). */
@@ -1658,6 +1692,15 @@
   max-height: 56cqh;
 }
 
+/* SVG art without its own size would shrink to nothing */
+.compositor-stage-character-image[src^='data:image/svg'] {
+  height: 68cqh;
+}
+
+.compositor-stage-prop-image[src^='data:image/svg'] {
+  height: 56cqh;
+}
+
 .compositor-tactical-canvas {
   position: absolute;
   inset: 0;
@@ -1842,10 +1885,6 @@
     background-position: center !important;
     background-size: contain !important;
     background-color: #02040a !important;
-  }
-
-  .compositor-stage-panel .stage-viewport img {
-    max-height: none;
   }
 
   .compositor-stage-panel .compositor-stage-character-image {
@@ -2553,5 +2592,79 @@
     min-height: 36px;
     gap: 8px;
     flex-shrink: 0;
+  }
+}
+
+/* Rotated phones: the scene on the left, its controls scroll on the right */
+@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .compositor-dialog {
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .compositor-modal {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .compositor-header {
+    min-height: 0;
+    padding: calc(2px + var(--sat)) 10px 2px !important;
+  }
+
+  .compositor-header button[aria-label='Cerrar compositor'] {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+  }
+
+  .compositor-body {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.25fr) minmax(250px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden !important;
+    gap: 8px !important;
+    padding: 6px 8px !important;
+  }
+
+  .compositor-stage-panel {
+    position: static;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .compositor-stage-panel .stage-viewport {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: calc(100% - 56px);
+  }
+
+  .compositor-stage-toolbar {
+    flex: 0 0 auto;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+  }
+
+  .compositor-controls {
+    width: 100% !important;
+    height: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .compositor-controls button {
+    min-height: 44px;
+  }
+
+  .compositor-footer {
+    min-height: 0;
+    padding: 4px 10px calc(4px + var(--sab));
   }
 }

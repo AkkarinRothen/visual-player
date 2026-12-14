@@ -88,7 +88,7 @@ export const WorkshopCharactersTab: React.FC<WorkshopCharactersTabProps> = ({
       </div>
 
       {characters.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '14px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '14px' }} className="workshop-scene-search">
           <div style={{ display: 'flex', flex: '2 1 220px', alignItems: 'center', gap: '7px', padding: '0 10px', minHeight: '38px', border: '1px solid rgba(148,163,184,0.25)', borderRadius: '8px', background: 'rgba(15,23,42,0.65)' }}>
             <Search size={15} color="#94a3b8" />
             <input
@@ -187,11 +187,12 @@ export const WorkshopCharactersTab: React.FC<WorkshopCharactersTabProps> = ({
               <strong style={{ display: 'block', fontSize: '0.95rem', color: '#fff', lineHeight: 1.2, overflowWrap: 'anywhere' }}>
                 {ch.name}
               </strong>
-              <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{ch.roleOrTitle}</span>
+              <span style={{ display: 'block', fontSize: '0.8rem', color: '#94a3b8' }}>{ch.roleOrTitle}</span>
               {characterScenes.length > 0 ? (
                 <>
                   <button
                     type="button"
+                    className="workshop-character-scenes"
                     aria-expanded={isSceneListOpen}
                     aria-controls={sceneListId}
                     aria-label={`Ver ${characterScenes.length} escenas de ${ch.name}`}
@@ -202,7 +203,7 @@ export const WorkshopCharactersTab: React.FC<WorkshopCharactersTabProps> = ({
                     <ChevronDown size={12} style={{ transform: isSceneListOpen ? 'rotate(180deg)' : undefined, transition: 'transform 0.15s' }} />
                   </button>
                   {isSceneListOpen && (
-                    <div id={sceneListId} aria-label={`Escenas de ${ch.name}`} style={{ display: 'grid', gap: '4px', marginTop: '6px' }}>
+                    <div id={sceneListId} className="workshop-character-scene-list" aria-label={`Escenas de ${ch.name}`} style={{ display: 'grid', gap: '4px', marginTop: '6px' }}>
                       {characterScenes.map((scene) => (
                         <button
                           key={scene.id}
@@ -225,7 +226,7 @@ export const WorkshopCharactersTab: React.FC<WorkshopCharactersTabProps> = ({
               )}
             </div>
 
-            <div style={{ display: 'flex', gap: '4px' }}>
+            <div className="workshop-character-actions" style={{ display: 'flex', gap: '4px' }}>
               <button
                 type="button"
                 onClick={() => onEditCharacter(ch)}

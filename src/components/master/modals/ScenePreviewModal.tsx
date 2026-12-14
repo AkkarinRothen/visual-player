@@ -164,10 +164,10 @@ export const ScenePreviewModal: React.FC<ScenePreviewModalProps> = ({
           aria-describedby="scene-preview-description"
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
-          className="fixed inset-0 z-[120] flex items-center justify-center p-3 outline-none"
+          className="scene-preview fixed inset-0 z-[120] flex items-center justify-center p-3 outline-none"
         >
           <div className="w-full max-w-6xl overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl">
-            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
+            <header className="scene-preview-header flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
               <div className="flex min-w-0 items-center gap-2">
                 <Eye size={18} className="shrink-0 text-amber-400" />
                 <div className="min-w-0">
@@ -207,7 +207,7 @@ export const ScenePreviewModal: React.FC<ScenePreviewModalProps> = ({
                 </button>
               </div>
             </header>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-2">
+            <div className="scene-preview-toolbar flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-2">
               <div className="flex gap-2">
                 <button type="button" onClick={() => setIsPresentationMode(false)} aria-pressed={!isPresentationMode} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${!isPresentationMode ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>
                   Vista de entrada
@@ -242,12 +242,12 @@ export const ScenePreviewModal: React.FC<ScenePreviewModalProps> = ({
                   ) : (
                     <span>No hay elementos ocultos para revelar en esta preparación.</span>
                   )}
-                  <span className="ml-2 text-slate-500">← anterior · → o espacio: siguiente</span>
+                  <span className="workshop-desktop-only ml-2 text-slate-500">← anterior · → o espacio: siguiente</span>
                 </div>
               )}
             </div>
-            <div className="p-3 sm:p-5">
-              <div className="mx-auto aspect-video w-full overflow-hidden rounded-xl border border-slate-700 bg-black">
+            <div className="scene-preview-body p-3 sm:p-5">
+              <div className="scene-preview-stage mx-auto aspect-video w-full overflow-hidden rounded-xl border border-slate-700 bg-black">
                 <StageViewport
                   key={selectedVariantId}
                   state={previewState}

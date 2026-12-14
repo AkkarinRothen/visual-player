@@ -313,12 +313,12 @@ export const SceneCompositorModal: React.FC<SceneCompositorModalProps> = ({
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) handleClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/80 backdrop-blur-md" />
+        <Dialog.Overlay className="compositor-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/80 backdrop-blur-md" />
         <Dialog.Content
           aria-describedby={undefined}
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 outline-none"
+          className="compositor-dialog fixed inset-0 z-50 flex items-center justify-center p-3 outline-none"
         >
           <div className="compositor-modal bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-5xl max-h-[95vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
             <Dialog.Title className="sr-only">Compositor de Escena</Dialog.Title>

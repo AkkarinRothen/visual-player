@@ -56,11 +56,11 @@ export const CompositorModals: React.FC<CompositorModalsProps> = ({
       {showAddPropModal && (
         <Dialog.Root open onOpenChange={(open) => { if (!open) setShowAddPropModal(false); }}>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-60 bg-black/75" />
+            <Dialog.Overlay className="compositor-subdialog-backdrop fixed inset-0 z-60 bg-black/75" />
             <Dialog.Content
               onPointerDownOutside={(event) => event.preventDefault()}
               onInteractOutside={(event) => event.preventDefault()}
-              className="fixed inset-0 z-60 flex items-center justify-center p-4 outline-none"
+              className="compositor-subdialog fixed inset-0 z-60 flex items-center justify-center p-4 outline-none"
             >
           <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-md w-full p-4 shadow-2xl">
             <div className="flex justify-between items-center mb-3">
@@ -172,11 +172,11 @@ export const CompositorModals: React.FC<CompositorModalsProps> = ({
       {showSavePresetModal && (
         <Dialog.Root open onOpenChange={(open) => { if (!open) setShowSavePresetModal(false); }}>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-60 bg-black/75" />
+            <Dialog.Overlay className="compositor-subdialog-backdrop fixed inset-0 z-60 bg-black/75" />
             <Dialog.Content
               onPointerDownOutside={(event) => event.preventDefault()}
               onInteractOutside={(event) => event.preventDefault()}
-              className="fixed inset-0 z-60 flex items-center justify-center p-4 outline-none"
+              className="compositor-subdialog fixed inset-0 z-60 flex items-center justify-center p-4 outline-none"
             >
           <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-sm w-full p-4 shadow-2xl">
             <Dialog.Title className="font-bold text-white text-sm mb-2 flex items-center gap-2">
@@ -231,11 +231,11 @@ export const CompositorModals: React.FC<CompositorModalsProps> = ({
       {showLoadPresetModal && campaign?.savedCompositions && (
         <Dialog.Root open onOpenChange={(open) => { if (!open) setShowLoadPresetModal(false); }}>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-60 bg-black/75" />
+            <Dialog.Overlay className="compositor-subdialog-backdrop fixed inset-0 z-60 bg-black/75" />
             <Dialog.Content
               onPointerDownOutside={(event) => event.preventDefault()}
               onInteractOutside={(event) => event.preventDefault()}
-              className="fixed inset-0 z-60 flex items-center justify-center p-4 outline-none"
+              className="compositor-subdialog fixed inset-0 z-60 flex items-center justify-center p-4 outline-none"
             >
           <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-md w-full p-4 shadow-2xl max-h-[80vh] flex flex-col">
             <div className="flex justify-between items-center p-3 border-b border-slate-800">

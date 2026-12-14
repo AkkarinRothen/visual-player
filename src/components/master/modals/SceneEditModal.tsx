@@ -3076,7 +3076,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
                 <span style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
                   Elegí cuáles empiezan ocultas y ordená cómo las vas a revelar. «Revelar siguiente» muestra la próxima oculta.
                 </span>
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '6px' }}>
+                <div className="scene-studio-image-tools" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '6px' }}>
                   <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', margin: 0, color: '#94a3b8', fontSize: '0.72rem' }}>
                     Mostrar:
                     <select
@@ -4305,7 +4305,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
                   </div>
                   {form.activeCharacters.filter((character) => matchesCharacterSearch(character.name)
                     && matchesCharacterVisibility(character)).map((character) => (
-                    <div key={character.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', padding: '6px 8px', borderRadius: '8px', background: 'rgba(15,23,42,0.72)' }}>
+                    <div key={character.id} className="scene-studio-reveal-row" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', padding: '6px 8px', borderRadius: '8px', background: 'rgba(15,23,42,0.72)' }}>
                       <span style={{ flex: 1, minWidth: 0, color: '#e2e8f0', fontSize: '0.76rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{character.name}</span>
                       <input
                         aria-label={`Grupo de revelación para ${character.name}`}
@@ -4479,7 +4479,7 @@ export const SceneEditModal: React.FC<SceneEditModalProps> = ({
                         : form.characterRevealSettings[character.id]?.isHidden !== true))).map((character) => {
                     const setting = form.characterRevealSettings[character.id] || {};
                     return (
-                      <div key={character.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', padding: '6px 8px', borderRadius: '8px', background: 'rgba(15,23,42,0.72)' }}>
+                      <div key={character.id} className="scene-studio-reveal-row" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', padding: '6px 8px', borderRadius: '8px', background: 'rgba(15,23,42,0.72)' }}>
                         <span style={{ flex: 1, minWidth: 0, color: '#e2e8f0', fontSize: '0.76rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{character.name}</span>
                         <input
                           aria-label={`Grupo de revelación para ${character.name}`}

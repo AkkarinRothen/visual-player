@@ -2,6 +2,40 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-14 — MAN-214: Añadir NPC y ventanas del Control sin datos de la campaña
+
+- **Walkthrough y entorno:** navegador (Chrome sin ventana) con una Mesa conectada en la misma máquina, en `360×740` y `640×360`; **Añadir NPC** también en `1280×800`. **No se probó en un celular ni en una tablet físicos.**
+- **Causa:** el Control no les pasaba la campaña abierta a sus ventanas. Cierra la incidencia anotada en MAN-213.
+- **Fallos corregidos:**
+  1. **Editar escena → Añadir NPC** aparecía vacío. Ahora muestra los personajes de la campaña y el elegido aparece en la Mesa.
+  2. **Diálogos**, **Preparar sesión**, **Recap de campaña**, **Biblioteca de sesiones**, **Insertar preset** y **Guardar preset** no se abrían desde **Herramientas de mesa**. La ventana **Campaña** recibe ahora la lista de campañas.
+  3. **Biblioteca de sesiones** y sus ventanas de confirmación quedaban detrás del fondo oscuro. En vertical, además, no se veía el botón de cerrar.
+  4. En el celular, la barra inferior y los botones flotantes tapaban los botones de **Diálogos**, **Recap**, **Mostrar recurso**, **Iluminación**, **Música ambiental** y **Panel de sonidos**. El botón de **Modo Partida** se oculta mientras hay una ventana abierta que podría tapar.
+- **Comprobado con Mesa conectada:** añadir un NPC; guardar una conversación y un recap sin perder escenas ni personajes; abrir y cerrar la Biblioteca y su ventana **Duplicar**. Las demás ventanas del punto 2 solo se abrieron y se miraron.
+- **Revisado solo en el código:** crear y editar escenas o personajes, **Invocar NPC**, **Favoritos** y **Diario de revelaciones** usaban el mismo dato faltante y ahora lo reciben.
+- **Pruebas automáticas:** 796 de 796 unitarias y 32 de 32 de navegador, con 4 nuevas.
+- **Incidencia pendiente:** los márgenes internos anulados que se anotaron en MAN-213 siguen en varias de estas ventanas: se ven apretadas, pero se pueden usar.
+- **Manual:** revisado, sin cambios; ya describía estas funciones como ahora se comportan.
+- **Próxima comprobación:** usar estas ventanas en un celular real durante una partida.
+- **Resultado:** sin cambios en el manual; prueba en dispositivos pendiente.
+
+## 2026-12-14 — MAN-213: Revisión del celular en vertical y horizontal
+
+- **Walkthrough y entorno:** navegador (Chrome sin ventana) imitando un celular, en `360×740`, `640×360` y `740×360`. Lobby, Taller, Estudio de Escena, lienzo táctil y Control en **Simple** y **Completo**, con una Mesa conectada en la misma máquina. La tarjeta **Mapa y escena** se midió además en `320×568`, `568×320` y `800×360`. **No se probó en un celular ni en una tablet físicos.**
+- **Fallos corregidos:**
+  1. **Mapa y escena:** en horizontal, **Llenar** quedaba cortado y la flecha **›** quedaba fuera de la tarjeta. Ahora el título y la flecha van arriba, y los botones abajo. Cierra el límite anotado en MAN-211.
+  2. **Editar en lienzo** y **Ajustar encuadre de entrada**, en el Estudio, se abrían detrás de la ventana y la app parecía trabada. Pasaba también en computadora.
+  3. **Editar escena**, en el Control: la barra inferior y los botones de emergencia tapaban controles y **Listo**; en horizontal casi no se podía usar. Además, el fondo y las figuras de la campaña de ejemplo no se veían.
+  4. **Vista previa:** botones muy chicos y, en horizontal, la escena se salía de la pantalla.
+- **Otros cambios de uso:** el menú **⋯** de una escena se abre como panel inferior; la búsqueda del Taller ocupa un renglón en horizontal; los botones de **Personajes**, **Ambiente** y **Audio** son más grandes; el zoom del lienzo tiene su propio lugar; los personajes del lienzo se ven en lista en horizontal; en el Estudio, el nombre de cada personaje se lee entero y guardar queda siempre abajo.
+- **Pruebas automáticas:** 796 de 796 unitarias. De navegador, 27 de 28 en la corrida completa, con 7 nuevas. La restante (*el Master pierde Internet un momento*) falló al conectar por primera vez, antes de llegar a lo que prueba; repetida cinco veces, pasó las cinco.
+- **Incidencias pendientes:**
+  - En **Editar escena** desde el Control, **Añadir NPC** aparece vacío: la ventana no recibe la campaña. Desde el Estudio sí muestra los personajes. No se corrigió. En el código, otras ventanas del Control dependen del mismo dato; falta comprobarlas.
+  - Una regla general de estilos anula los márgenes internos de varias ventanas, también en computadora. Se corrigió solo en las ventanas de este recorrido.
+- **Manual:** actualizados *Editor de escena en el celular* y *Preparar escenas desde el celular*.
+- **Próxima comprobación:** repetir el recorrido en un celular real, girándolo con el Estudio y **Editar escena** abiertos.
+- **Resultado:** actualizado; prueba en dispositivos pendiente.
+
 ## 2026-12-13 — MAN-212: Orden interno de los estilos del celular
 
 - **Sin cambios de uso; manual revisado.** No cambian botones, ubicaciones, tamaños ni pasos.

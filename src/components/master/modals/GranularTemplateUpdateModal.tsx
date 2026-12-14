@@ -91,7 +91,7 @@ export const GranularTemplateUpdateModal: React.FC<GranularTemplateUpdateModalPr
   };
 
   return (
-    <div className="modal-overlay session-library-overlay" onClick={onClose}>
+    <div className="modal-overlay session-library-overlay" style={{ pointerEvents: 'auto' }} onClick={onClose}>
       <div
         className="session-library-modal"
         style={{ maxWidth: 680 }}

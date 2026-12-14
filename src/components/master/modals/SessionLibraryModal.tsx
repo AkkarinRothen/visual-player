@@ -439,7 +439,7 @@ export const SessionLibraryModal: React.FC<SessionLibraryModalProps> = ({
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="modal-overlay session-library-overlay" />
+        <Dialog.Overlay className="modal-overlay session-library-overlay">
         <Dialog.Content
           aria-describedby={undefined}
           onPointerDownOutside={(event) => event.preventDefault()}
@@ -540,6 +540,7 @@ export const SessionLibraryModal: React.FC<SessionLibraryModalProps> = ({
           />
         )}
         </Dialog.Content>
+        </Dialog.Overlay>
 
       {/* Sub-Dialogs */}
       {preflightSession && (

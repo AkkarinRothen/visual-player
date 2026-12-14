@@ -429,6 +429,49 @@
   .modular-control-container .modular-btn-action svg {
     flex-shrink: 0;
   }
+
+  /* Buttons that don't fit go to the next line instead of leaving the card */
+  .modular-scene-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .modular-scene-header > .modular-card-title-group {
+    flex: 1 1 60px;
+    min-width: 0;
+  }
+
+  .modular-scene-header-actions {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .modular-quick-map-heading {
+    flex-wrap: wrap;
+  }
+
+  /* Weather, light and sound chips */
+  .modular-chip-row > button {
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: 12px !important;
+  }
+
+  .modular-mood-swatches {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .modular-mood-circle,
+  .modular-control-scroll-area .modular-audio-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .modular-audio-volume-row > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1092,6 +1135,30 @@
   .modular-mobile-collapse-stage-pill {
     display: none !important;
   }
+
+  /* Narrow column: title and arrow first, the buttons on their own line */
+  .modular-scene-header-actions {
+    display: contents !important;
+  }
+
+  .modular-scene-header > .modular-card-title-group {
+    flex: 1 1 calc(100% - 56px);
+    order: -2;
+  }
+
+  .modular-scene-header .modular-card-arrow {
+    order: -1;
+  }
+
+  .modular-scene-header .stage-fx-pill {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 6px;
+  }
+
+  .modular-quick-map-heading > span:first-child {
+    flex: 1 0 100%;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1104,3 +1171,6 @@
     display: none !important;
   }
 }
+
+/* The Modo Partida button floats over everything: with a window open it covered its buttons */
+body:has(.modal-overlay) .party-mode-control:not(.open) { display: none; }

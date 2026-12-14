@@ -121,12 +121,12 @@ export const SoundboardModal: React.FC<SoundboardModalProps> = ({
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md animate-fade-in" />
+        <Dialog.Overlay className="fixed inset-0 z-[240] bg-black/85 backdrop-blur-md animate-fade-in" />
         <Dialog.Content
           aria-describedby={undefined}
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
-          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 outline-none"
+          className="fixed inset-0 z-[240] flex items-center justify-center p-2 sm:p-4 outline-none"
         >
           <div className="relative w-full max-w-3xl flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden max-h-[92vh]">
             <Dialog.Title className="sr-only">Soundboard: Matriz Rápida de SFX</Dialog.Title>
