@@ -2,6 +2,18 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-14 — MAN-216: Prueba automática de una partida completa desde el celular
+
+- **Sin cambios de uso; manual revisado.** Solo se agregó una prueba de navegador: `e2e/phone-session.spec.ts`.
+- **Recorrido comprobado:** navegador (Chrome sin ventana) imitando un celular táctil, en `360×740` y `740×360`, con una Mesa conectada en la misma máquina: abrir otra escena, sumar un personaje con **Invocar**, pausar y reproducir la música, **Iniciar Combate** y **Siguiente turno**. Cada paso se comprueba en la Mesa. **No se probó en un celular ni en una tablet físicos.**
+- **Audio:** la música externa se reemplaza por un archivo de silencio. La prueba comprueba que la Mesa lo reproduce y lo pausa, no que se escuche.
+- **Pruebas automáticas:** las 2 nuevas pasaron 10 de 10 repeticiones con Chrome, y 2 de 2 con el Chromium de Playwright. El CI ya corre toda la carpeta `e2e/`, así que las incluye sin cambiar su configuración; todavía no se ejecutaron ahí.
+- **Incidencias observadas, sin corregir:**
+  - La primera conexión entre el celular y la Mesa a veces falla y la app reintenta sola. La prueba le da hasta un minuto.
+  - En la Mesa, durante un combate, el orden de iniciativa queda encima del cartel con el nombre de la escena.
+- **Próxima comprobación:** el mismo recorrido en un celular y una tablet reales, escuchando la música.
+- **Resultado:** sin cambios de uso.
+
 ## 2026-12-14 — MAN-215: Márgenes de las ventanas y nombres amontonados en el lienzo
 
 - **Walkthrough y entorno:** navegador (Chrome sin ventana) imitando un celular, en `360×740` y `640×360`, y en `1280×800`, con una Mesa conectada en la misma máquina. Se compararon capturas de antes y después de las ventanas de **Herramientas de mesa**, el Control en **Simple** y **Completo**, Lobby, Taller, Estudio y lienzo. **No se probó en un celular ni en una tablet físicos.**
