@@ -280,6 +280,68 @@ test.describe('Escenas preparadas', () => {
     });
   }
 
+  for (const [width, height] of [[360, 740], [640, 360], [1280, 800]]) {
+    test(`Añadir NPC desde el Control suma el personaje en la Mesa (${width}×${height})`, async ({ browser }) => {
+      const master = await openPage(browser);
+      await master.setViewportSize({ width: 360, height: 740 });
+      const mesa = await connect(browser, master);
+      await expect(figures(mesa)).toHaveCount(2);
+      await master.locator('nav[aria-label="Navegación Móvil del Master"]').getByRole('button', { name: 'Escena' }).click();
+      // The bar with «Escena» only shows upright: the window has to survive turning the phone
+      await master.setViewportSize({ width, height });
+      const npcs = master.locator('.compositor-add-character-button');
+      await expect(npcs).toHaveCount(5);
+      const name = await npcs.nth(2).innerText();
+      await npcs.nth(2).click();
+      await master.getByRole('button', { name: 'Listo', exact: true }).click();
+      await expect(figures(mesa)).toHaveCount(3);
+      await expect(mesa.getByTestId('player-display-root').getByText(name).first()).toBeAttached();
+    });
+  }
+
+  test('las ventanas del Control reciben la campaña y guardan en ella', async ({ browser }) => {
+    const master = await openPage(browser);
+    await master.setViewportSize({ width: 360, height: 740 });
+    await connect(browser, master);
+    await master.getByText('Completo', { exact: true }).first().click();
+    const openTool = async (tab: string, tool: RegExp) => {
+      await master.locator('nav[aria-label="Navegación Móvil del Master"]').getByRole('button', { name: 'Más' }).click();
+      await master.getByRole('button', { name: /Herramientas de mesa/ }).click();
+      await master.getByRole('tab', { name: tab }).click();
+      await master.getByRole('button', { name: tool }).first().click();
+    };
+
+    await openTool('Partida', /^Diálogos/);
+    const dialogue = master.getByRole('dialog').filter({ hasText: 'Nueva Conversación' });
+    await dialogue.locator('input').first().fill('Charla de prueba');
+    await dialogue.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(dialogue).toHaveCount(0);
+
+    await openTool('Partida', /^Recap de campaña/);
+    const recap = master.getByRole('dialog').filter({ hasText: 'Crónica de Apertura' });
+    await recap.getByRole('button', { name: 'Guardar en Campaña' }).click();
+    await master.keyboard.press('Escape');
+    await expect(recap).toHaveCount(0);
+
+    const saved = () => master.evaluate(async () => {
+      const { getAllCampaigns } = await import('/src/db/index.ts' as string);
+      const [campaign] = await getAllCampaigns();
+      return [campaign.savedConversations?.map((c: { title: string }) => c.title), Boolean(campaign.savedRecap), campaign.scenes.length, campaign.characters.length];
+    });
+    await expect.poll(saved).toEqual([['Charla de prueba'], true, 4, 5]);
+
+    await openTool('Sistema', /^Biblioteca de sesiones/);
+    const library = master.locator('.session-library-modal');
+    const close = library.getByRole('button', { name: 'Cerrar biblioteca' });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await library.locator('.session-card button').last().click();
+    await master.getByText('Duplicar', { exact: false }).first().click();
+    await expect(master.locator('.session-dialog')).toBeInViewport();
+    await master.keyboard.press('Escape');
+    await close.click();
+    await expect(library).toHaveCount(0);
+  });
+
   test('el menú de una escena se cierra al tocar afuera en el celular', async ({ browser }) => {
     const page = await openPage(browser);
     await page.setViewportSize({ width: 360, height: 740 });

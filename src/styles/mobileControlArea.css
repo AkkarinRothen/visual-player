@@ -1171,3 +1171,6 @@
     display: none !important;
   }
 }
+
+/* The Modo Partida button floats over everything: with a window open it covered its buttons */
+body:has(.modal-overlay) .party-mode-control:not(.open) { display: none; }

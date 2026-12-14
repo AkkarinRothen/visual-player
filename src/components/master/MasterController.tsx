@@ -1649,6 +1649,10 @@ export const MasterController: React.FC<MasterControllerProps> = ({
 
       {/* PRIMARY MODALS LAYER (Modularized with Zustand) */}
       <MasterPrimaryModals
+        campaign={campaign}
+        setCampaign={setCampaign}
+        campaignList={campaignList}
+        setCampaignList={setCampaignList}
         previewTab={previewTab}
         setPreviewTab={setPreviewTab}
         currentScene={currentScene}
@@ -1696,6 +1700,8 @@ export const MasterController: React.FC<MasterControllerProps> = ({
 
       {/* AUXILIARY CREATIVE & SESSION MODALS LAYER (Modularized with Zustand) */}
       <MasterAuxiliaryModals
+        campaign={campaign}
+        setCampaign={setCampaign}
         onSaveFavorites={handleSaveFavorites}
         onSaveCompositorCharacters={handleSaveCompositorCharacters}
         onPreviewCompositorCharacters={handlePreviewCompositorCharacters}
