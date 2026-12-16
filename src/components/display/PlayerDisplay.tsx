@@ -228,7 +228,16 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
     }
 
     reconnectTimerRef.current = window.setTimeout(async () => {
+      reconnectTimerRef.current = null;
       if (isIntentionalExitRef.current) return;
+      // The room may have opened on its own while we waited (for example the first setup
+      // finished). Re-creating it now would drop a Master that is connecting at this moment.
+      if (typeof peerService.isDisplayReady === 'function' && peerService.isDisplayReady()) {
+        reconnectAttemptsRef.current = 0;
+        setReconnectAttempt(0);
+        setIsReconnecting(false);
+        return;
+      }
       try {
         console.log('[PlayerDisplay] Attempting reconnect with room code:', codeToReconnect);
         const code = await peerService.initDisplay(codeToReconnect);
@@ -320,6 +329,21 @@ export const PlayerDisplay: React.FC<PlayerDisplayProps> = ({ initialRoomCode, o
           window.clearTimeout(reconnectTimerRef.current);
           reconnectTimerRef.current = null;
         }
+      } else if (
+        status === 'disconnected' &&
+        typeof peerService.isDisplayReady === 'function' &&
+        peerService.isDisplayReady()
+      ) {
+        // Room open and waiting for the Master: cancel any pending re-creation of the room.
+        // On startup the listener fires before the room exists and schedules one; if it ran
+        // after the room opened it would cut off the Master's first connection attempt.
+        if (reconnectTimerRef.current !== null) {
+          window.clearTimeout(reconnectTimerRef.current);
+          reconnectTimerRef.current = null;
+        }
+        reconnectAttemptsRef.current = 0;
+        setReconnectAttempt(0);
+        setIsReconnecting(false);
       } else if (
         (status === 'error' ||
           (status === 'disconnected' &&
