@@ -2,6 +2,16 @@
 
 Este registro documenta la revisión del manual. No reemplaza el historial de cambios de la aplicación.
 
+## 2026-12-15 — MAN-218: La primera conexión entre la Mesa y el Master ya no se corta
+
+- **Sin cambios de uso; manual revisado.**
+- **Walkthrough y entorno:** navegador (Chromium sin ventana) con la Mesa y el Master en la misma máquina y un servidor de enlace local. **No se probó en un celular ni en una tablet físicos.**
+- **Causa encontrada:** al abrir la Mesa, el aviso de estado llegaba antes de que la sala existiera y dejaba programado un reintento. Un segundo después, aunque la sala ya estaba abierta, la Mesa la cerraba y la volvía a abrir. Si el Master llamaba justo en ese segundo, su llamada se perdía y la app tardaba unos 13 segundos en conectar, en vez de 2. Pasaba sobre todo al abrir o reiniciar la Mesa con el Master ya esperando.
+- **Cambio:** cuando la sala queda abierta esperando al Master, la Mesa cancela ese reintento pendiente y no vuelve a crear la sala.
+- **Pruebas automáticas:** primera conexión repetida 40 veces sin el cambio: 2 tardaron 13 segundos y en 1 de cada 4 la Mesa rehizo la sala. Con el cambio, 60 de 60 conectaron en menos de 2,4 segundos y la sala se abrió una sola vez. Navegador: 40 de 40 en la corrida completa y `master-mesa.spec.ts` 50 de 50 (10 vueltas). Unitarias: 803 de 803, con 1 nueva (`displayStartupReconnect.test.tsx`), que falla sin el cambio.
+- **Próxima comprobación:** abrir la app en la tablet con el celular ya esperando y confirmar que se enlaza en pocos segundos.
+- **Resultado:** sin cambios de uso.
+
 ## 2026-12-14 — MAN-217: La app arranca más rápido
 
 - **Walkthrough y entorno:** navegador (Chrome sin ventana) en computadora y con tamaño de celular, con una Mesa conectada en la misma máquina. **No se probó en un celular ni en una tablet físicos.**
